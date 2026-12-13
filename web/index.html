@@ -1194,34 +1194,42 @@ function ztTexture(v, iv){
 const DOW = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], MON = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 // 3D cloud deck: at the top of the lowest layer where there is one, otherwise (clouds higher than the model levels) at 5.500 m, thinner
 let DECK = null;
-const DECKV = `uniform sampler2D uD;uniform vec4 uG;varying float vA;varying vec2 vP;
+const NSL = 7;   // horizontal slices between cloud base and cloud top
+const DECKV = `uniform sampler2D uD;uniform vec4 uG;uniform float uK;varying float vA,vC,vT;varying vec2 vP;
 #include <common>
 #include <logdepthbuf_pars_vertex>
-varying float vC;
-void main(){vec3 p=position;vec4 d=texture2D(uD,vec2((p.x-uG.x)/uG.z,(p.z-uG.y)/uG.w));p.y=(d.r*255.+d.g)*20./1000.;vA=d.a;vC=d.b;vP=p.xz;
+void main(){vec3 p=position;vec4 d=texture2D(uD,vec2((p.x-uG.x)/uG.z,(p.z-uG.y)/uG.w));float zt=d.r*5100.,zb=d.g*5100.;p.y=mix(zb,zt,uK)/1000.;vA=d.a;vC=d.b;vT=zt-zb;vP=p.xz;
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 #include <logdepthbuf_vertex>
 }`;
-const DECKF = `varying float vA,vC;varying vec2 vP;
+const DECKF = `uniform float uK;varying float vA,vC,vT;varying vec2 vP;
 #include <common>
 #include <logdepthbuf_pars_fragment>
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
 void main(){
 #include <logdepthbuf_fragment>
-float n=clamp((fbm(vP*.13+3.7)-.22)/.56,0.,1.);float th=1.-vC;float a=vA*smoothstep(th-.06,th+.1,n);if(a<.02)discard;
-float sh=.8+.2*smoothstep(th,th+.35,n);gl_FragColor=vec4(vec3(.98,.985,1.)*sh,a);}`;
+if(vA<.02)discard;
+float n=clamp((fbm(vP*.13+3.7)-.2)/.52,0.,1.);float th=1.-vC;
+float dome=uK*uK*.28;                                  // upper slices cover less: rounded cloud tops seen from the side
+float a=vA*smoothstep(th+dome-.05,th+dome+.08,n);if(a<.02)discard;
+float thick=smoothstep(300.,3000.,vT);                 // thick clouds look darker, as in nature
+float lit=mix(.58,1.,uK)*(1.-.42*thick*(1.-uK*.5))*(.86+.14*smoothstep(th,th+.4,n));
+gl_FragColor=vec4(vec3(.97,.98,1.)*lit,a*(uK>.99?.75:.42));}`;
 function deckTexture(s){
-  const g = ZT.pts, W = g.gw, H = g.gh, N = g.p.length, z = new Float32Array(N), a = new Float32Array(N), cv = new Float32Array(N);
+  const g = ZT.pts, W = g.gw, H = g.gh, N = g.p.length, zt = new Float32Array(N), zb = new Float32Array(N), a = new Float32Array(N), cv = new Float32Array(N);
   for (let k = 0; k < N; k++) {
     const c = isNaN(s.c[k]) ? 0 : s.c[k] / 100, b = s.b[k], t = s.tp[k];
-    if (t > b + 1) { z[k] = t; a[k] = .95; cv[k] = Math.max(.5, c); } else if (c > .1) { z[k] = 5500; a[k] = .8; cv[k] = c; } else { z[k] = NaN; a[k] = 0; cv[k] = 0; }
+    if (t > b + 1) { zt[k] = t; zb[k] = Math.max(b, t - 4000); a[k] = .95; cv[k] = Math.max(.5, c); }
+    else if (c > .1) { zt[k] = 5800; zb[k] = 5200; a[k] = .8; cv[k] = c; }        // high clouds: thin veil (their real height is not in the data)
+    else { zt[k] = zb[k] = NaN; a[k] = 0; cv[k] = 0; }
   }
-  // points without clouds take the mean height of their cloudy neighbours (no walls at the edge of a cloud)
-  for (let k = 0; k < N; k++) if (isNaN(z[k])) { let sw = 0, sz = 0; g.p.forEach((q, m) => { if (!isNaN(z[m]) && a[m] > 0) { const d = (q[0] - g.p[k][0]) ** 2 + (q[1] - g.p[k][1]) ** 2; if (d <= 8) { sw += 1 / d; sz += z[m] / d; } } }); z[k] = sw ? sz / sw : 3000; }
-  const Z = gridFill(z), A = gridFill(a), CV = gridFill(cv), d = new Uint8Array(W * H * 4);
-  for (let i = 0; i < W * H; i++) { const q = Math.max(0, Math.min(65535, Math.round(Z[i] / 20 * 256))); d[i * 4] = q >> 8; d[i * 4 + 1] = q & 255; d[i * 4 + 2] = Math.round(CV[i] * 255); d[i * 4 + 3] = Math.round(A[i] * 255); }
+  // points without clouds take the mean heights of their cloudy neighbours (no walls at the edge of a cloud)
+  for (let k = 0; k < N; k++) if (isNaN(zt[k])) { let sw = 0, st = 0, sb = 0; g.p.forEach((q, m) => { if (a[m] > 0) { const d = (q[0] - g.p[k][0]) ** 2 + (q[1] - g.p[k][1]) ** 2; if (d <= 8) { sw += 1 / d; st += zt[m] / d; sb += zb[m] / d; } } }); zt[k] = sw ? st / sw : 3000; zb[k] = sw ? sb / sw : 3000; }
+  const T = gridFill(zt), B = gridFill(zb), A = gridFill(a), CV = gridFill(cv), d = new Uint8Array(W * H * 4);
+  const q = z => Math.max(0, Math.min(255, Math.round(z / 20)));
+  for (let i = 0; i < W * H; i++) { d[i * 4] = q(T[i]); d[i * 4 + 1] = q(B[i]); d[i * 4 + 2] = Math.round(CV[i] * 255); d[i * 4 + 3] = Math.round(A[i] * 255); }
   const t = new THREE.DataTexture(d, W, H); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 function deckShow(s){
@@ -1230,11 +1238,16 @@ function deckShow(s){
   if (!DECK) {
     const geo = new THREE.PlaneGeometry(W, H, g.gw * 6, g.gh * 6); geo.rotateX(-Math.PI / 2);
     geo.translate((g.x0 - cx) / 1000 + W / 2, 0, -(g.y0 - cy) / 1000 + H / 2);
-    const mat = new THREE.ShaderMaterial({uniforms:{uD:{value:null}, uG:{value:new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, W, H)}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
-    DECK = new THREE.Mesh(geo, mat); DECK.frustumCulled = false; DECK.renderOrder = 3; scene.add(DECK);
+    DECK = new THREE.Group(); DECK.userData.tex = {value:null};
+    const uG = {value:new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, W, H)};
+    for (let k = 0; k < NSL; k++) {
+      const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uG, uK:{value:k / (NSL - 1)}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 3 + k / 100; DECK.add(m);
+    }
+    scene.add(DECK);
   }
-  if (DECK.material.uniforms.uD.value) DECK.material.uniforms.uD.value.dispose();
-  DECK.material.uniforms.uD.value = deckTexture(s); DECK.visible = true;
+  if (DECK.userData.tex.value) DECK.userData.tex.value.dispose();
+  DECK.userData.tex.value = deckTexture(s); DECK.visible = true;
 }
 function ztApply(){
   $('ztOn').setAttribute('aria-pressed', ZT.on);
