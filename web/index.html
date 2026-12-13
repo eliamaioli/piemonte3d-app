@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
   <div id="ztbox"><span class="lab">Meteo</span>
   <div class="mtype" role="group" aria-label="Mappe meteo"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
-  <p class="hint" id="ztInfo" style="margin-top:4px"></p><div class="row"><button id="ztUp">Aggiorna ora le previsioni</button></div></div>
+  <p class="hint" id="ztInfo" style="margin-top:4px"></p></div>
   <span class="lab">Nomi e sentieri (OpenStreetMap)</span>
   <div class="row">
     <button id="nmPeak" aria-pressed="true">Cime e colli</button>
@@ -1032,12 +1032,15 @@ async function metModel(name){
   const img = async n => { const b = await fetch(MET + name + '/' + n + '?' + m.run).then(r => { if (!r.ok) throw new Error(name); return r.blob(); });
     const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
     const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height).data; };
-  const [A, B] = await Promise.all([img('a.png'), img('b.png')]);
+  const [A, B, Cl] = await Promise.all([img('a.png'), img('b.png'), m.alt ? img('c.png') : null]), NL = m.alt ? m.alt.length : 0;
   if (!ZT.g) ZT.g = {gw:m.gw, gh:m.gh, x0:m.x0, y0:m.y0, res:m.res};
   const N = m.gw * m.gh, r0 = new Date(m.run);
-  const steps = m.hours.map((h, n) => { const v = new Float32Array(N), iv = new Float32Array(N), b = new Float32Array(N), tp = new Float32Array(N), c = new Float32Array(N);
-    for (let k = 0; k < N; k++) { const o = (n * N + k) * 4; v[k] = A[o] * 20; iv[k] = A[o + 1] * 20; c[k] = A[o + 2]; b[k] = B[o] * 20; tp[k] = B[o + 1] * 20; }
-    return {t:new Date(r0.getTime() + h * 36e5), src:name === 'arome' ? 'AROME' : 'ECMWF', v, iv, b, tp, c}; });
+  const steps = m.hours.map((h, n) => { const v = new Float32Array(N), iv = new Float32Array(N), b = new Float32Array(N), tp = new Float32Array(N), c = new Float32Array(N), hc = new Float32Array(N);
+    for (let k = 0; k < N; k++) { const o = (n * N + k) * 4; v[k] = A[o] * 20; iv[k] = A[o + 1] * 20; c[k] = A[o + 2]; b[k] = B[o] * 20; tp[k] = B[o + 1] * 20; hc[k] = B[o + 2] === 255 ? 0 : B[o + 2]; }
+    // cloud cover at the heights m.alt: band n of c.png, tile t = level / 3, channel = level % 3
+    const cl = new Float32Array(NL * N), W4 = 4 * m.gw;
+    for (let a = 0; a < NL; a++) { const t = Math.floor(a / 3), ch = a % 3; for (let j = 0; j < m.gh; j++) for (let i = 0; i < m.gw; i++) cl[a * N + j * m.gw + i] = Cl[((n * m.gh + j) * W4 + t * m.gw + i) * 4 + ch]; }
+    return {t:new Date(r0.getTime() + h * 36e5), src:name === 'arome' ? 'AROME' : 'ECMWF', v, iv, b, tp, c, cl, hc}; });
   return ZT.runs[name] = {run:m.run, made:m.made, steps};
 }
 async function ztLoad(){
@@ -1058,7 +1061,7 @@ async function ztLoad(){
         if (!q || q.src !== p.src) continue;
         const g = Math.round((q.t - p.t) / 36e5); if (g < 2 || g > 6) continue;
         for (let h = 1; h < g; h++) { const f = h / g, t = new Date(p.t.getTime() + h * 36e5);
-          if (keep({t})) out.push({t, src:p.src, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f)}); }
+          if (keep({t})) out.push({t, src:p.src, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f), cl:lerp(p.cl, q.cl, f), hc:lerp(p.hc, q.hc, f)}); }
       }
       steps = out; }
     ZT.steps = steps;
@@ -1094,16 +1097,16 @@ function ztTexture(s){
 const DOW = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], MON = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 // 3D cloud deck: at the top of the lowest layer where there is one, otherwise (clouds higher than the model levels) at 5.500 m, thinner
 let DECK = null;
-const NSL = 7;   // horizontal slices between cloud base and cloud top
-const DECKV = `uniform sampler2D uD;uniform vec4 uG;uniform float uK;varying float vA,vC,vT;varying vec2 vP;
+const CL0 = 500, CLD = 500, CLN = 13;           // cover at 500..6000 m every 500 m, then high clouds (above 6 km) drawn at 6500-7000 m
+const NSL = 27, SLD = 250;                        // slices every 250 m between 500 and 7000 m
+const DECKV = `uniform vec3 uC;uniform float uZ;varying vec3 vW;
 #include <common>
 #include <logdepthbuf_pars_vertex>
-uniform vec3 uC;
-void main(){vec3 p=position;p.xz=uC.xy+p.xz*uC.z;vec2 uv=vec2((p.x-uG.x)/uG.z,(p.z-uG.y)/uG.w);vec4 d=texture2D(uD,uv);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)d.a=0.;float zt=d.r*5100.,zb=d.g*5100.;float w=sin(p.x*.41+uK*5.3)*sin(p.z*.37-uK*3.1)+.5*sin(p.x*1.13-p.z*.97+uK*9.);p.y=(mix(zb,zt,uK)+w*min(zt-zb+200.,1500.)*.22)/1000.;vA=d.a;vC=d.b;vT=zt-zb;vP=p.xz;
+void main(){vec3 p=position;p.xz=uC.xy+p.xz*uC.z;p.y=uZ/1000.;vW=p;
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 #include <logdepthbuf_vertex>
 }`;
-const DECKF = `uniform float uK;varying float vA,vC,vT;varying vec2 vP;
+const DECKF = `uniform sampler2D uD;uniform vec4 uG;uniform float uZ,uR;varying vec3 vW;
 #include <common>
 #include <logdepthbuf_pars_fragment>
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1111,53 +1114,49 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i)
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
 void main(){
 #include <logdepthbuf_fragment>
-if(vA<.02)discard;
-float n=clamp((fbm(vP*.13+3.7)-.2)/.52,0.,1.);float th=1.-vC;
-float dome=uK*uK*.28;                                  // upper slices cover less: rounded cloud tops seen from the side
-float a=vA*smoothstep(th+dome-.05,th+dome+.08,n);if(a<.02)discard;
-float thick=smoothstep(300.,3000.,vT);                 // thick clouds look darker, as in nature
-float lit=mix(.58,1.,uK)*(1.-.42*thick*(1.-uK*.5))*(.86+.14*smoothstep(th,th+.4,n));
-gl_FragColor=vec4(vec3(.97,.98,1.)*lit,a*(uK>.99?.75:.42));}`;
+vec2 uv=vec2((vW.x-uG.x)/uG.z,(vW.z-uG.y)/uG.w);if(uv.x<.01||uv.y<.01||uv.x>.99||uv.y>.99)discard;
+float dc=distance(cameraPosition,vW);float fade=1.-smoothstep(uR*.55,uR,dc);if(fade<.01)discard;
+float L=clamp((uZ-${CL0}.)/${CLD}.,0.,${CLN - 1}.),L0=floor(L),L1=min(L0+1.,${CLN - 1}.);
+vec4 a0=texture2D(uD,vec2(uv.x,(L0+uv.y)/${CLN}.)),a1=texture2D(uD,vec2(uv.x,(L1+uv.y)/${CLN}.));vec4 d=mix(a0,a1,L-L0);
+float cv=d.r;if(cv<.04)discard;
+float n=clamp((fbm(vW.xz*.13+vec2(uZ*.00031,-uZ*.00023)+3.7)-.2)/.52,0.,1.);   // noise changes slowly with height: one continuous volume
+float a=smoothstep(1.-cv-.06,1.-cv+.1,n);if(a<.02)discard;
+float above=d.g;                                   // cloud above this point: darker underneath, bright on top
+float lit=(1.-.55*above)*(.88+.12*smoothstep(1.-cv,1.-cv+.4,n));
+gl_FragColor=vec4(vec3(.97,.98,1.)*lit,a*.34*fade*(L>11.5?.55:1.));}`;
+// texture gw x (gh*13): block L = cover at height L (R; block 12 = high clouds) and cover piled above it (G, 3 full levels = 1)
 function deckTexture(s){
-  const g = ZT.g, W = g.gw, H = g.gh, N = W * H, zt = new Float32Array(N), zb = new Float32Array(N), a = new Float32Array(N), cv = new Float32Array(N);
-  for (let k = 0; k < N; k++) {
-    const c = s.c[k] / 100, b = s.b[k], t = s.tp[k];
-    if (t > b + 1) { zt[k] = t; zb[k] = Math.max(b, t - 4000); a[k] = .95; cv[k] = Math.max(.5, c); }
-    else if (c > .1) { zt[k] = 5800; zb[k] = 5200; a[k] = .8; cv[k] = c; }        // high clouds: thin veil (their real height is not in the data)
-    else { zt[k] = zb[k] = NaN; a[k] = 0; cv[k] = 0; }
-  }
-  // cells without clouds take the mean heights of their cloudy neighbours within 28 km (no walls at the edge of a cloud)
-  const R = Math.round(28000 / g.res), R2 = R * R, z2 = Float32Array.from(zt), b2 = Float32Array.from(zb);
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!isNaN(zt[k])) continue; let sw = 0, st = 0, sb = 0;
-    for (let jj = Math.max(0, j - R); jj <= Math.min(H - 1, j + R); jj++) for (let ii = Math.max(0, i - R); ii <= Math.min(W - 1, i + R); ii++) { const m = jj * W + ii; if (!(a[m] > 0)) continue; const d = (ii - i) ** 2 + (jj - j) ** 2; if (d <= R2) { sw += 1 / d; st += zt[m] / d; sb += zb[m] / d; } }
-    z2[k] = sw ? st / sw : 3000; b2[k] = sw ? sb / sw : 3000; }
-  return gridTex((d, o, i) => { d[o] = q20(z2[i]); d[o + 1] = q20(b2[i]); d[o + 2] = Math.round(cv[i] * 255); d[o + 3] = Math.round(a[i] * 255); });
+  const g = ZT.g, W = g.gw, H = g.gh, N = W * H, d = new Uint8Array(N * CLN * 4);
+  for (let k = 0; k < N; k++) { let up = 0;
+    for (let a = CLN - 1; a >= 0; a--) { const c = (a === CLN - 1 ? s.hc[k] : s.cl[a * N + k]) / 100, o = (a * N + k) * 4; d[o] = Math.round(c * 255); d[o + 1] = Math.round(Math.min(1, up / 3) * 255); d[o + 3] = 255; up += c; } }
+  const t = new THREE.DataTexture(d, W, H * CLN); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 function deckShow(s){
-  if (!ZT.cl || !s) { if (DECK) DECK.visible = false; return; }
+  if (!ZT.cl || !s || !s.cl || !s.cl.length) { if (DECK) DECK.visible = false; return; }
   const g = ZT.g, W = g.gw * g.res / 1000, H = g.gh * g.res / 1000;
   if (!DECK) {
-    const geo = new THREE.PlaneGeometry(1, 1, 110, 110); geo.rotateX(-Math.PI / 2);   // unit square, moved and scaled around the view every frame
-    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()};
+    const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);   // unit square, moved and scaled around the view every frame
+    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()}; DECK.userData.r = {value:30};
     const uG = {value:new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, W, H)};
     for (let k = 0; k < NSL; k++) {
-      const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uG, uC:DECK.userData.c, uK:{value:k / (NSL - 1)}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
-      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 3 + k / 100; DECK.add(m);
+      const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uG, uC:DECK.userData.c, uR:DECK.userData.r, uZ:{value:CL0 + k * SLD}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.z = CL0 + k * SLD; DECK.add(m);
     }
     scene.add(DECK);
   }
   if (DECK.userData.tex.value) DECK.userData.tex.value.dispose();
   DECK.userData.tex.value = deckTexture(s); DECK.visible = true; deckFollow();
 }
-// the cloud square follows the camera: centred a bit ahead of the target, as large as what can be seen
+// clouds only near what is being looked at: a square around the target, faded out beyond uR km from the camera
 const dfw = new THREE.Vector3();
 window.deckFollow = deckFollow;
 function deckFollow(){
   if (!DECK || !DECK.visible) return;
-  const D = cam.position.distanceTo(ctl.target), S = Math.min(600, Math.max(12, D * 4));
+  const D = cam.position.distanceTo(ctl.target), R = Math.min(180, Math.max(15, D * 1.6)), S = R * 2.2;
   cam.getWorldDirection(dfw); dfw.y = 0; if (dfw.lengthSq() > 1e-6) dfw.normalize();
-  DECK.userData.c.value.set(ctl.target.x + dfw.x * S * .3, ctl.target.z + dfw.z * S * .3, S);
-  DECK.children.forEach((m, k) => { m.visible = D < 120 || k % 2 === 0; });   // far away: half the slices
+  DECK.userData.c.value.set(ctl.target.x + dfw.x * R * .45, ctl.target.z + dfw.z * R * .45, S); DECK.userData.r.value = R;
+  const camZ = cam.position.y * 1000;
+  DECK.children.forEach((m, k) => { m.visible = D < 120 || k % 2 === 0; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
 }
 function ztApply(){
   $('ztOn').setAttribute('aria-pressed', ZT.on);
@@ -1166,7 +1165,7 @@ function ztApply(){
   U.uMet.value = ZT.on && s ? 1 : 0; U.uCl.value = ZT.cl && s ? 1 : 0;
   if (s) {
     U.uZT.value = ztTexture(s); [...$('metDays').children].forEach(x => x.classList.toggle('on', +x.dataset.k === dayKey(s.t))); U.uCT.value = clTexture(s); deckShow(s);
-    $('ztHv').textContent = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]}, ore ${String(s.t.getHours()).padStart(2, '0')} · ${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 25 km'}`;
+    $('ztHv').textContent = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]}, ore ${String(s.t.getHours()).padStart(2, '0')} · ${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 9 km'}`;
     ztUpdTxt();
   }
   dirty = 3;
@@ -1178,14 +1177,12 @@ function ztUpdTxt(){
     + `<br>${A ? 'AROME corsa delle ' + hm(new Date(A.run)) : 'AROME non disponibile'} · ${E ? 'ECMWF corsa delle ' + hm(new Date(E.run)) : 'ECMWF non disponibile'}`;
 }
 // new runs: the repository computes them every hour; the page looks every 10 minutes and when it comes back on screen
-function ztCheck(force){
-  if (force) { ztLoad(); return; }
+function ztCheck(){
   Promise.all(['arome', 'ecmwf'].map(n => metMeta(n).catch(() => null))).then(([a, e]) => {
     if ((a && (!ZT.runs.arome || a.run !== ZT.runs.arome.run)) || (e && (!ZT.runs.ecmwf || e.run !== ZT.runs.ecmwf.run))) ztLoad(); });
 }
 $('ztOn').onclick = () => { ZT.on = !ZT.on; ztApply(); };
 $('clOn').onclick = () => { ZT.cl = !ZT.cl; ztApply(); };
-$('ztUp').onclick = () => ztCheck(true);
 $('ztH').addEventListener('input', e => { ZT.i = +e.target.value; ZT.picked = true; ztApply(); });
 const ztStep = d => { const n = Math.max(0, Math.min(ZT.steps.length - 1, ZT.i + d)); if (n === ZT.i) return; ZT.i = n; ZT.picked = true; $('ztH').value = n; ztApply(); };
 $('ztPrev').onclick = () => ztStep(-1); $('ztNext').onclick = () => ztStep(1);
@@ -1197,13 +1194,13 @@ function ztTip(X, Y){
   if (ZT.cl) out += `<br>nuvole ${Math.round(s.c[k])}%` + (s.tp[k] > s.b[k] + 1 ? ` · strato ${fmtI(Math.round(s.b[k] / 50) * 50)}–${fmtI(Math.round(s.tp[k] / 50) * 50)} m` : '');
   return out + ` <small>(${s.src})</small>`;
 }
-setInterval(() => ztCheck(false), 10 * 60 * 1000);
+setInterval(() => ztCheck(), 10 * 60 * 1000);
 window.appUpd = v => { $('upd').hidden = false; };
 $('updGo').onclick = () => { if (window.App && App.ricarica) App.ricarica(); else location.reload(); };
 try { if (window.App) {
   const av = App.appVersione ? App.appVersione() : '4.4 o precedente';
   $('ver').textContent = 'App ' + av + ' · Mappa ' + (App.versione ? App.versione() : '?'); } } catch (e) {}
-document.addEventListener('visibilitychange', () => { if (!document.hidden) ztCheck(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ztCheck(); });
 legend();
 
 (async () => {
@@ -1224,7 +1221,7 @@ legend();
     ov = build(meta, z, meta.res, H0, otex); scene.add(ov.mesh);
     { const [t0, p0] = homeView(); ctl.target.copy(t0); cam.position.copy(p0); ctl.update(); }
     $('load').style.display = 'none';
-    ztLoad().then(() => ztCheck(false));
+    ztLoad().then(() => ztCheck());
   } catch (e) { $('load').style.pointerEvents = 'auto'; $('load').innerHTML = '<div style="max-width:90vw;text-align:center">Il modello non si è caricato.<br><span style="font:14px system-ui;color:#b3261e">' + String(e && (e.message || e)).replace(/</g, '&lt;') + '</span></div>'; }
 })();
 }
