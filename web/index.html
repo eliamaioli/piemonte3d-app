@@ -1254,7 +1254,7 @@ function ztCheck(force){
   if (!window.App || !App.meteoEta) return;
   const age = App.meteoEta();
   if (age < 0) { $('ztBar').hidden = false; return; }
-  if (force || age > 3 * 36e5 || (ZT.t && ZT.v < 3 && Date.now() - (+localStorage.getItem('metV3t') || 0) > 2 * 36e5 && (localStorage.setItem('metV3t', Date.now()), true))) { if (navigator.onLine === false && !force) return; App.meteoAggiorna(); metProg(0, ''); }
+  if (force || age > 3 * 36e5 || (ZT.t && ZT.v < (App.meteoOrario ? 4 : 3) && Date.now() - (+localStorage.getItem('metV3t') || 0) > 2 * 36e5 && (localStorage.setItem('metV3t', Date.now()), true))) { if (navigator.onLine === false && !force) return; App.meteoAggiorna(); metProg(0, ''); }
   else if (ZT.t && Date.now() - age > ZT.t + 6e4) ztLoad();   // the background job brought new data
 }
 $('ztOn').onclick = () => { ZT.on = !ZT.on; ztApply(); };
