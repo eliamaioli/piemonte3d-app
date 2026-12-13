@@ -4,14 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Piemonte montano 3D</title>
-<meta name="claude:search" content="Mappa 3D interattiva del rilievo del Piemonte montano costruita dal modello digitale del terreno regionale, con dettaglio fino a 5 metri sopra i 1500 metri. Si sposta trascinando, si ruota, si inclina e si zooma il terreno: avvicinandosi il dettaglio passa da 250 a 50 a 5 metri. Le quote sono colorate a fasce fini con curve di livello, le aree pianeggianti in quota sono evidenziate in blu e la quota si legge al passaggio del mouse. Un cursore sfuma tra la foto aerea drappeggiata sul terreno e la vista altimetrica a colori. Simile a Google Earth, a un plastico o a una carta ipsometrica in rilievo.">
-<link media="print" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE: sobrio e tecnico, come una tavola cartografica alpina
-   IDEA: un plastico in rilievo da tavolo che si fa più nitido man mano che ci si avvicina
-   PICTURE: il terreno 3D a tutto schermo, è lui il soggetto
-   COLOUR and TYPE: cielo chiaro, rampa ad alta sensibilità sopra la soglia, grigio sotto; Barlow Condensed per titoli, Barlow per testo
-   LAYOUT: pannello compatto in alto a sinistra sopra il terreno; sotto i 600 px il pannello scende in basso */
 :root{color-scheme:light dark;--bg:light-dark(#e9eef1,#0f1418);--sky1:light-dark(#dfe8ee,#141c22);--sky2:light-dark(#f6f8f9,#0b0f12);--ink:light-dark(#1b2024,#e6eaec);--mut:light-dark(#5b646b,#9aa5ad);--pan:light-dark(rgba(255,255,255,.92),rgba(20,27,32,.92));--line:light-dark(#d3dadf,#2a343b);--acc:#b5482a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -35,7 +28,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .bar{height:12px;border-radius:3px}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:2px}
 
-#ztH{width:100%}#ztInfo b{color:var(--ink);font-weight:500}
+#ztInfo b{color:var(--ink);font-weight:500}
 .hint{font-size:12.5px;color:var(--mut);margin:10px 0 0}
 .mtype{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .mtype button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 3px 6px;min-height:0;font-size:12px}
@@ -53,11 +46,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .nm.hut{color:#8a1c12}.nm.water,.nm.glacier{color:#1d5f9e;font-style:italic}.nm.ref{color:#b3261e;font-size:11px;font-weight:600}
 .tleg{font:12px Barlow,sans-serif;color:#555;margin:2px 0 6px}.tleg i{display:inline-block;width:14px;height:3px;margin:0 3px 3px 6px;vertical-align:middle}
 #load{position:fixed;inset:0;display:grid;place-items:center;z-index:5;pointer-events:none;font:600 18px "Barlow Condensed",sans-serif;color:var(--mut)}
-.src{position:fixed;right:10px;bottom:6px;font-size:11.5px;color:var(--mut);z-index:2}
-#pbtn,#gps{display:none}
-.app #pbtn,.app #gps,.app #cmp{display:grid;place-items:center;position:fixed;right:16px;z-index:4;width:58px;height:58px;border-radius:50%;background:#fff;color:#1b2024;border:0;box-shadow:0 2px 6px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.2);padding:0}
+#gps{display:none}
+.app #gps,.app #cmp{display:grid;place-items:center;position:fixed;right:16px;z-index:4;width:58px;height:58px;border-radius:50%;background:#fff;color:#1b2024;border:0;box-shadow:0 2px 6px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.2);padding:0}
 .app #gps,.app #cmp{left:14px;right:auto;width:52px;height:52px}.app #cmp{top:calc(74px + env(safe-area-inset-top))}.app #gps{top:calc(138px + env(safe-area-inset-top))}.app #gps svg{width:30px;height:30px}.app #gps[aria-pressed=true]{color:#1a73e8}
-.app #pbtn{display:none}
 #cmp{display:none}#cmp svg{width:34px;height:34px;transition:transform .05s linear}
 .app .panel{display:block;position:fixed;top:0;bottom:0;left:auto;right:0;width:min(330px,86vw);max-height:none;border-radius:14px 0 0 14px;padding-top:calc(14px + env(safe-area-inset-top));transform:translateX(100%);transition:transform .25s ease;z-index:6}
 .app .panel.open{transform:translateX(0)}.app .panel.drag{transition:none}
@@ -83,14 +74,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #metDays{position:relative;height:24px}
 #metDays span{position:absolute;top:0;height:24px;box-sizing:border-box;border-radius:6px;background:#eef0f2;color:var(--mut);font:500 12.5px/24px Barlow,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;cursor:pointer}
 #metDays span.on{background:#0847d9;color:#fff}
-#metbar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:4px 0 0;display:block;background:transparent}
-#metbar input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#d5d9de}
-#metbar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#0847d9;border:3px solid #fff;box-shadow:0 1px 4px #0006}
+#tlw{position:relative;margin-top:6px}#tlw::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:#0847d9;pointer-events:none}
+#tl{height:36px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}#tl::-webkit-scrollbar{display:none}
+#tlIn{padding:0 50%;height:100%;box-sizing:content-box}#tlR{position:relative;height:100%}
+#tlR i{position:absolute;top:0;width:16px;height:100%;margin-left:-8px;scroll-snap-align:center}
+#tlR i::before{content:"";position:absolute;left:7.5px;top:0;width:1px;height:7px;background:#b6bcc4}#tlR i.h3::before{height:12px;background:#6b737c}#tlR i.d0::before{height:36px;width:2px;left:7px;background:#1b2024}
+#tlR i b{position:absolute;top:14px;left:50%;transform:translateX(-50%);font:500 11.5px Barlow,sans-serif;color:var(--mut);white-space:nowrap}#tlR i.d0 b{left:6px;transform:none;color:var(--ink);font-weight:600}
 #metbar button{min-height:44px;width:40px;padding:0;font-size:22px;flex:none;align-self:center}
-.mb #gpsinfo{bottom:calc(100px + env(safe-area-inset-bottom))}
+
+.mb #gpsinfo{bottom:calc(118px + env(safe-area-inset-bottom))}
 #upd{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:7;background:#1b2024;color:#fff;border-radius:22px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;font:500 14px Barlow,sans-serif;box-shadow:0 3px 12px #0005}#upd[hidden]{display:none!important}#upd button{background:#fff;color:#1b2024;border:0;min-height:34px;border-radius:17px}
 #gpsinfo{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;display:none}
-@media(max-width:600px){.panel{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:12px 12px 0 0;max-height:44vh}h1{font-size:22px}.src{display:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -133,20 +127,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <label for="tilt">Angolo sull'orizzonte <b id="tiltv">45°</b></label>
   <input id="tilt" type="range" min="4" max="90" step="1" value="45">
   <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
-  <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:14px 0 4px"></p>
+  <p style="font-size:11px;color:var(--mut);margin:14px 0 0">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME (Licence Ouverte 2.0) ed ECMWF (CC BY 4.0)</p>
+  <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:8px 0 4px"></p>
 </div>
 <div id="tip"></div>
-<button id="pbtn" aria-label="Mostra o nascondi il pannello">☰</button>
 <button id="cmp" aria-label="Bussola: tocca per mettere il nord in alto"><svg viewBox="0 0 34 34"><path d="M17 2 L22 17 L12 17 Z" fill="#e3342f"/><path d="M17 32 L22 17 L12 17 Z" fill="#fff" stroke="#9aa0a6" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
 <div id="sbar"><input id="sq" type="search" placeholder="Cerca cime, paesi, rifugi, laghi…" autocomplete="off" enterkeyhint="search"><div id="sres"></div></div>
 <div id="edge"></div><div id="ptab" role="button" aria-label="Apri il pannello"></div>
 <button id="gps" aria-pressed="false" aria-label="La mia posizione"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="15" cy="15" r="8.5"/><path d="M15 2.5v4M15 23.5v4M2.5 15h4M23.5 15h4"/></svg></button>
 <div id="me"></div>
 <div id="upd" hidden>Nuova versione della mappa scaricata <button id="updGo">Ricarica</button></div>
-<div id="metbar" hidden><button id="ztPrev" aria-label="Ora precedente">‹</button><div class="mid"><b id="ztHv">–</b><div id="metDays"></div><input id="ztH" type="range" min="0" max="0" step="1" value="0" aria-label="Giorno e ora della previsione"></div><button id="ztNext" aria-label="Ora successiva">›</button></div>
+<div id="metbar" hidden><button id="ztPrev" aria-label="Ora precedente">‹</button><div class="mid"><b id="ztHv">–</b><div id="metDays"></div><div id="tlw"><div id="tl" aria-label="Ora della previsione: scorri"><div id="tlIn"><div id="tlR"></div></div></div></div></div><button id="ztNext" aria-label="Ora successiva">›</button></div>
 <div id="gpsinfo"></div>
 <div id="prof"><button class="x" id="pfx" aria-label="Chiudi">×</button><div class="rd" id="pfrd"></div><h3 id="pft"></h3><div class="st" id="pfs"></div><canvas id="pfc"></canvas></div>
-<div class="src">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME ed ECMWF via Open-Meteo (CC BY 4.0) · UTM 32N · app Android</div>
 
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
@@ -155,11 +148,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
 const U = {uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}};
-const st = {ex:1, lbl:false, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
+const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
 let cx = 0, cy = 0, ov = null, idx50 = [], idx5 = [];
-let HI5 = new Set(), HI50 = new Set();
+let HI5 = new Set();
 const L1 = new Map(), L2 = new Map();
 
 const stage = $('stage');
@@ -170,7 +163,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(45, 1, 0.003, 3000);
 document.documentElement.classList.add('app');
 const ctl = new THREE.OrbitControls(cam, renderer.domElement);
-ctl.enableDamping = true; ctl.mouseButtons = {LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE}; ctl.touches = {ONE: THREE.TOUCH.PAN, TWO: -1}; ctl.listenToKeyEvents(window); ctl.keyPanSpeed = 25; ctl.maxPolarAngle = Math.PI * 0.48; ctl.screenSpacePanning = false; ctl.panSpeed = 1.6; ctl.minDistance = 0.25; ctl.maxDistance = 900;
+ctl.enableDamping = true; ctl.touches = {ONE: THREE.TOUCH.PAN, TWO: -1}; ctl.maxPolarAngle = Math.PI * 0.48; ctl.screenSpacePanning = false; ctl.panSpeed = 1.6; ctl.minDistance = 0.25; ctl.maxDistance = 900;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1, -0.8); scene.add(sun);
 
@@ -343,35 +336,14 @@ function want(list, res, x, z, R, cap){
   return list.map(t => ({t, d:rdist(sceneRect(t, res), x, z)})).filter(o => o.d <= R).sort((a, b) => a.d - b.d).slice(0, cap).map(o => o.t);
 }
 function sync(L, wanted, res, H, dir, odir){
-  const keep = new Set(wanted.map(t => dir + t.f + (t.step === 2 ? '@2' : '') + (t.lo ? '@l' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''))), wantF = new Set(wanted.map(t => t.f));
+  const keep = new Set(wanted.map(t => dir + t.f + (t.step === 2 ? '@2' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''))), wantF = new Set(wanted.map(t => t.f));
   for (const [k, e] of L) if (keep.has(k)) e.stale = false;
   for (const [k, e] of L) if (!keep.has(k)) { if (e.v && wantF.has(e.t.f) && !e.stale) { e.stale = true; continue; } if (e.stale && wantF.has(e.t.f)) continue; rmEntry(L, k, e); }
-  wanted.forEach(t => { const k = dir + t.f + (t.step === 2 ? '@2' : '') + (t.lo ? '@l' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''); if (!L.has(k)) { const e = {t}; L.set(k, e); queue.push({e, k, L, res, H, dir, odir}); } });
+  wanted.forEach(t => { const k = dir + t.f + (t.step === 2 ? '@2' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''); if (!L.has(k)) { const e = {t}; L.set(k, e); queue.push({e, k, L, res, H, dir, odir}); } });
   pump();
 }
 function rmEntry(L, k, e){ { if (e.trails) { scene.remove(e.trails); e.trails.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); e.trails = null; } if (e.v) { scene.remove(e.v.mesh); if (Object.values(sharedIdx).includes(e.v.mesh.geometry.index)) e.v.mesh.geometry.index = null; e.v.mesh.geometry.dispose(); const mp = e.v.mesh.material.map; if (mp !== WHITE && (!mp.userData.shared || mp.userData.orphan) && ![...L2.values()].some(o => o !== e && o.v && o.v.mesh.material.map === mp) && ![...gtc.values()].some(c => c.tex === mp)) mp.dispose(); e.v.mesh.material.dispose(); } e.dead = true; L.delete(k); }
 }
-// 5 m data come in 10 km blocks (one PNG + one photo per block, 2x2 sub-tiles of 5 km)
-const gcache = new Map();
-function loadGroup(g){
-  if (gcache.has(g)) { const c = gcache.get(g); gcache.delete(g); gcache.set(g, c); return c.p; }
-  const c = {p: Promise.all([loadPNG('g5/' + g + '.png'), loadTex('go5/' + g + '.jpg')]).then(([zb, tex]) => { if (tex) tex.userData.shared = true; c.tex = tex; return {zb, tex}; })};
-  gcache.set(g, c);
-  while (gcache.size > 4) {
-    const [old, oc] = gcache.entries().next().value;
-    if ([...L2.values()].some(e => e.t.g === old && !e.v)) break;
-    gcache.delete(old);
-    if (oc.tex && ![...L2.values()].some(e => e.t.g === old)) oc.tex.dispose(); else if (oc.tex) oc.tex.userData.orphan = true;
-  }
-  return c.p;
-}
-async function subTile(t){
-  const {zb, tex} = await loadGroup(t.g), G = 2001, z = new Float32Array(1001 * 1001), b = new Uint8Array(1001 * 1001);
-  for (let j = 0; j < 1001; j++) { const o = (t.sy * 1000 + j) * G + t.sx * 1000; z.set(zb.z.subarray(o, o + 1001), j * 1001); b.set(zb.b.subarray(o, o + 1001), j * 1001); }
-  if (t.hd && HI5.has(t.f)) { const ht = await loadTex('hi5/' + t.f.replace(':', '_') + '.jpg'); if (ht) return [{z, b}, ht, null]; }
-  return [{z, b}, tex, {ou: t.sx * 1000 / G, ov: t.sy * 1000 / G, s: 1 / G}];
-}
-
 // ---- background workers: decode heightmaps and build mesh arrays off the main thread
 const WSRC = `
 const cache = new Map();
@@ -510,7 +482,7 @@ async function jobW(job){
     return [d, tex];
   }
   const [d, tex] = await Promise.all([wbuild(t.f, {url: job.dir + t.f + '.png', crop: null, step: 1, ox, oz, r: job.res / 1000, uvo: null, bs: false}),
-    (HI50.has(t.f) && !t.lo ? loadTex('hi50/' + t.f + '.jpg').then(x => x || loadTex(job.odir + t.f + '.jpg')) : loadTex(job.odir + t.f + '.jpg'))]);
+    loadTex(job.odir + t.f + '.jpg')]);
   return [d, tex];
 }
 async function loadTrails(e){
@@ -534,11 +506,9 @@ function pump(){
   if (queue.length > 1) { const tg = ctl.target; const pr = j => rdist(sceneRect(j.e.t, j.res), tg.x, tg.z) - (j.res === 5 && j.e.t.step === 1 ? 1.5 : 0); queue.sort((a, b) => pr(a) - pr(b)); }
   while (busy < 3 && queue.length) {
     const job = queue.shift(); if (job.e.dead) continue; busy++;
-    const legacy = () => (job.res === 5 ? subTile(job.e.t) : Promise.all([loadPNG(job.dir + job.e.t.f + '.png'), (HI50.has(job.e.t.f) && !job.e.t.lo ? loadTex('hi50/' + job.e.t.f + '.jpg').then(x => x || loadTex(job.odir + job.e.t.f + '.jpg')) : loadTex(job.odir + job.e.t.f + '.jpg'))]).then(([z, tex]) => [z, tex, null])).then(([z, tex, uvo]) => ({z, tex, uvo}));
-    (WK ? jobW(job).then(([d, tex]) => ({d, tex})).catch(() => legacy()) : legacy()).then(o => { ready.push(() => {
-      const tex = o.tex;
+    jobW(job).then(([d, tex]) => { ready.push(() => {
       if (job.e.dead) { if (tex && !tex.userData.shared) tex.dispose(); return; }
-      job.e.v = o.d ? buildFrom(job.e.t, o.d, job.res, job.H, tex) : build(job.e.t, o.z, job.res, job.H, tex, o.uvo); scene.add(job.e.v.mesh);
+      job.e.v = buildFrom(job.e.t, d, job.res, job.H, tex); scene.add(job.e.v.mesh);
       for (const [k2, e2] of job.L) if (e2 !== job.e && e2.stale && e2.t.f === job.e.t.f) rmEntry(job.L, k2, e2);
       holes();
       status(); }); }).catch(() => {}).finally(() => { busy--; pump(); status(); });
@@ -569,7 +539,7 @@ function lod(now){
   if (now - lastLod < 250 || !ov) return; lastLod = now;
   const t = ctl.target, d = cam.position.distanceTo(t);
   trailsLod(t, d);
-  sync(L1, (d < 90 ? want(idx50, 50, t.x, t.z, d * .8 + 8, 5) : []).map((tt, i) => Object.assign(Object.create(tt), {lo: HI50.has(tt.f)})), 50, H1, 't50/', 'o50/');
+  sync(L1, (d < 90 ? want(idx50, 50, t.x, t.z, d * .8 + 8, 5) : []), 50, H1, 't50/', 'o50/');
   const w5 = d < 16 ? want(idx5, 5, t.x, t.z, d * .55 + 2, 4) : [];
   const L2w = []; let nhd = 0;
   w5.forEach((tt, i) => {
@@ -795,14 +765,8 @@ $('cmp').onclick = () => { fly = null; orbit(q => { q.theta = 0; }); };
   $('sq').addEventListener('keydown', e => { if (e.key === 'Enter') { const f = $('sres').querySelector('button:not([disabled])'); if (f) f.click(); } });
   renderer.domElement.addEventListener('touchstart', () => { $('sres').style.display = 'none'; $('sq').blur(); }, {passive: true});
 }
-window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
-  const k = e.key.toLowerCase();
-  if (k === 'q') orbit(q => { q.theta += Math.PI / 36; }); else if (k === 'e') orbit(q => { q.theta -= Math.PI / 36; });
-  else if (k === 'r') orbit(q => { q.phi -= Math.PI / 60; }); else if (k === 'f') orbit(q => { q.phi += Math.PI / 60; });
-});
 ctl.addEventListener('change', () => { if (tiltDrag) return; off.copy(cam.position).sub(ctl.target); sph.setFromVector3(off); const el = Math.round(90 - sph.phi * 180 / Math.PI); if (+$('tilt').value !== el) { $('tilt').value = el; $('tiltv').textContent = el + '°'; } });
-// ---- gestures: touch (2 fingers: vertical = zoom, pinch = zoom, twist = rotate; 3 fingers vertical = tilt) and trackpad fallbacks
+// ---- gestures: 2 fingers = pinch zoom, twist rotate, up/down together tilt; 3 fingers up/down = tilt
 function dolly(f){ off.copy(cam.position).sub(ctl.target); const L = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, off.length() * f)); off.setLength(L); cam.position.copy(ctl.target).add(off); ctl.update(); }
 let tg = null;
 function tstate(ts){
@@ -841,15 +805,6 @@ cvs.addEventListener('touchmove', e => {
   }
   tg = c;
 }, {passive:false});
-// trackpad: two-finger vertical scroll or pinch = zoom (built in); Safari twist = rotate; horizontal scroll = rotate; Shift + scroll = tilt
-stage.addEventListener('wheel', e => {
-  const h = Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2;
-  if (e.shiftKey) { e.preventDefault(); e.stopPropagation(); fly = null; orbit(q => { q.phi += (e.deltaY || e.deltaX) * 0.003; }); }
-  else if (h && !e.ctrlKey) { e.preventDefault(); e.stopPropagation(); fly = null; orbit(q => { q.theta += e.deltaX * 0.004; }); }
-}, {capture:true, passive:false});
-let gr = 0;
-stage.addEventListener('gesturestart', e => { e.preventDefault(); gr = e.rotation || 0; });
-stage.addEventListener('gesturechange', e => { e.preventDefault(); const r = e.rotation || 0; orbit(q => { q.theta -= (r - gr) * Math.PI / 180; }); gr = r; });
 
 // ---- tap a trail: highlight the whole route and show its elevation profile (from the high end down)
 {
@@ -966,7 +921,7 @@ stage.addEventListener('gesturechange', e => { e.preventDefault(); const r = e.r
     const x = (p.X - cx) / 1000, z = -(p.Y - cy) / 1000, D = cam.position.distanceTo(ctl.target);
     { const g = (a, b) => { const h = hFinest(a, b); return h ? h[0] : p.e; }, q = .005; const sx = (g(x + q, z) - g(x - q, z)) / 10, sz = (g(x, z + q) - g(x, z - q)) / 10;
       const sl = Math.atan(Math.hypot(sx, sz)) * 180 / Math.PI, tip = $('tip');
-      const [la, lo] = fromUTM(p.X, p.Y); tip.innerHTML = `<b>${Math.round(p.e).toLocaleString('it-IT')} m</b> · pendenza ${Math.round(sl)}°<br>${la.toFixed(5)}, ${lo.toFixed(5)}<br><small>UTM 32N  E ${Math.round(p.X)}  N ${Math.round(p.Y)}</small>${ztTip(p.X, p.Y)}`; tip.style.whiteSpace = 'nowrap'; tip.style.textAlign = 'center';
+      const [la, lo] = fromUTM(p.X, p.Y); tip.innerHTML = `<b>${Math.round(p.e).toLocaleString('it-IT')} m</b> · pendenza ${Math.round(sl)}°<br>${la.toFixed(5)}, ${lo.toFixed(5)}`; tip.style.whiteSpace = 'nowrap'; tip.style.textAlign = 'center';
       tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.transform = 'translate(-50%,calc(-100% - 14px))'; tip.style.display = 'block'; tapTip = cam.position.clone(); }
     if (!st.trl) return;
     const ri = nearestRoute(x, z, Math.max(0.012, D * 0.03));
@@ -1011,22 +966,21 @@ $('gps').onclick = gpsToggle;
     $(id).addEventListener('touchend', end);
   });
   $('ptab').addEventListener('click', () => setOpen(true));
-  window.appBack = () => { if (pn.classList.contains('open')) { setOpen(false); return true; } return false; };
+  const prevBack = window.appBack; window.appBack = () => { if (pn.classList.contains('open')) { setOpen(false); return true; } return prevBack ? prevBack() : false; };
   pn.addEventListener('touchstart', e => { if (e.target.closest('input')) { d = null; return; } start(e, 'panel'); }, {passive: true});
   pn.addEventListener('touchmove', move, {passive: false});
   pn.addEventListener('touchend', end);
   renderer.domElement.addEventListener('touchstart', () => { if (pn.classList.contains('open')) setOpen(false); }, {passive: true});
 }
-// ---- zero termico: AROME France 2,5 km per oggi e domani, ECMWF IFS 0,25° per il terzo giorno (Open-Meteo)
-const ZT = {steps:[], i:0, on:false, cl:false, g:null, runs:{}, tex:null, ctex:null};
-const fmtI = v => Math.round(v).toLocaleString('it-IT');
+// ---- meteo: zero termico and clouds, AROME for today and tomorrow, then ECMWF up to 5 days
+const ZT = {steps:[], i:0, on:false, cl:false, g:null, runs:{}, meta:{}, tex:null, ctex:null, load:null};
 const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 // forecasts computed every hour by the repository (meteo-server/): AROME 2,5 km (Météo-France) and ECMWF 0,1° (ECMWF open data),
 // both on the same 2,5 km UTM grid. a.png = zero termico/20, top of the cold pool/20, total cloud cover %; b.png = cloud base/20, cloud top/20; one band of gh rows per step
 const MET = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/meteo/';
 const metMeta = name => fetch(MET + name + '/meta.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null);
 async function metModel(name){
-  const m = await metMeta(name); if (!m) throw new Error(name);
+  const m = await metMeta(name); if (!m) throw new Error(name); ZT.meta[name] = m;
   if (ZT.runs[name] && ZT.runs[name].run === m.run) return ZT.runs[name];
   const img = async n => { const b = await fetch(MET + name + '/' + n + '?' + m.run).then(r => { if (!r.ok) throw new Error(name); return r.blob(); });
     const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
@@ -1067,14 +1021,16 @@ async function ztLoad(){
     ZT.steps = steps;
     let best = 0; steps.forEach((x, i) => { if (Math.abs(x.t - now) < Math.abs(steps[best].t - now)) best = i; });
     if (ZT.i >= steps.length || !ZT.picked) ZT.i = best;
-    $('ztH').max = Math.max(0, steps.length - 1); $('ztH').value = ZT.i;
-    // day pills under the slider, aligned with the slider positions of the steps
+    // hour ruler: scrolled with the finger (16 px per hour, momentum and snapping are the browser's own), the needle in the middle is the hour shown
+    $('tlR').style.width = (steps.length - 1) * TLP + 'px';
+    $('tlR').innerHTML = steps.map((x, i) => { const h = x.t.getHours(); return `<i class="${h === 0 ? 'd0' : h % 3 ? '' : 'h3'}" style="left:${i * TLP}px">${h === 0 ? `<b>${DOW[x.t.getDay()]} ${x.t.getDate()}</b>` : h % 3 ? '' : `<b>${h}</b>`}</i>`; }).join('');
+    // day pills above the hour ruler: width proportional to the hours of each day, tap = that day at midday
     { const box = $('metDays'); box.innerHTML = ''; const n = Math.max(1, steps.length - 1); let i0 = 0;
-      const X = f => f <= 0 ? '0px' : f >= 1 ? '100%' : `calc(11px + ${f.toFixed(5)} * (100% - 22px))`;   // slider thumb is 22 px wide
+      const X = f => (f * 100).toFixed(3) + '%';
       for (let i = 1; i <= steps.length; i++) if (i === steps.length || dayKey(steps[i].t) !== dayKey(steps[i0].t)) {
         const sp = document.createElement('span'), a = i0 === 0 ? 0 : (i0 - .5) / n, b = i === steps.length ? 1 : (i - .5) / n, d = steps[i0].t;
-        sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = (i - i0 >= 12 ? DOW[d.getDay()] + ' ' : '') + d.getDate(); sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
-        sp.onclick = () => { ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d) && x.t.getHours() >= 12); if (ZT.i < 0) ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d)); ZT.picked = true; $('ztH').value = ZT.i; ztApply(); };
+        sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = i - i0 < 4 ? '' : (i - i0 >= 12 ? DOW[d.getDay()] + ' ' : '') + d.getDate();   // a few hours of the evening before: no label sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
+        sp.onclick = () => { ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d) && x.t.getHours() >= 12); if (ZT.i < 0) ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d)); ZT.picked = true; ztApply(); };
         box.appendChild(sp); i0 = i; } }
     ztApply();
   } catch (err) { if (!ZT.steps.length) $('ztInfo').textContent = 'Previsioni non disponibili: ' + (err.message || err) + '.'; }
@@ -1162,7 +1118,7 @@ function deckFollow(){
   const camZ = cam.position.y * 1000;
   DECK.children.forEach((m, k) => { m.visible = D < 120 || k % 2 === 0; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
 }
-function ztApply(){
+function ztApply(fromRuler){
   $('ztOn').setAttribute('aria-pressed', ZT.on);
   $('clOn').setAttribute('aria-pressed', ZT.cl);
   const s = ZT.steps[ZT.i]; $('metbar').hidden = !(ZT.on || ZT.cl) || !s; document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (!s || !ZT.cl) deckShow(null);
@@ -1170,34 +1126,36 @@ function ztApply(){
   if (s) {
     U.uZT.value = ztTexture(s); [...$('metDays').children].forEach(x => x.classList.toggle('on', +x.dataset.k === dayKey(s.t))); U.uCT.value = clTexture(s); deckShow(s);
     $('ztHv').textContent = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]}, ore ${String(s.t.getHours()).padStart(2, '0')} · ${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 9 km'}`;
-    ztUpdTxt();
+    ztUpdTxt(); if (!fromRuler) tlSet();
   }
   dirty = 3;
 }
 function ztUpdTxt(){
-  const A = ZT.runs.arome, E = ZT.runs.ecmwf, hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const A = ZT.meta.arome, E = ZT.meta.ecmwf, hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (!A && !E) { $('ztInfo').textContent = 'Previsioni non raggiungibili: serve internet.'; return; }
   const made = Math.max(A ? +new Date(A.made) : 0, E ? +new Date(E.made) : 0), tu = new Date(made);
   $('ztInfo').innerHTML = `Ultimo aggiornamento meteo: <b>${dayKey(tu) === dayKey(new Date()) ? 'oggi' : tu.getDate() + ' ' + MON[tu.getMonth()]} alle ${hm(tu)}</b>`
     + `<br>${A ? 'AROME corsa delle ' + hm(new Date(A.run)) : 'AROME non disponibile'} · ${E ? 'ECMWF corsa delle ' + hm(new Date(E.run)) : 'ECMWF non disponibile'}`;
 }
-// new runs: the repository computes them every hour; the page looks every 10 minutes and when it comes back on screen
+// new runs: the repository computes them about every hour; the page looks every 10 minutes and when it comes back on screen.
+// The forecast images (a few MB) are downloaded only once a weather map is switched on: at start only the small meta.json files.
 function ztCheck(){
   Promise.all(['arome', 'ecmwf'].map(n => metMeta(n).catch(() => null))).then(([a, e]) => {
-    if ((a && (!ZT.runs.arome || a.run !== ZT.runs.arome.run)) || (e && (!ZT.runs.ecmwf || e.run !== ZT.runs.ecmwf.run))) ztLoad(); });
+    if (a) ZT.meta.arome = a; if (e) ZT.meta.ecmwf = e; ztUpdTxt();
+    if (ZT.steps.length && ((a && (!ZT.runs.arome || a.run !== ZT.runs.arome.run)) || (e && (!ZT.runs.ecmwf || e.run !== ZT.runs.ecmwf.run)))) ztLoad(); });
 }
-$('ztOn').onclick = () => { ZT.on = !ZT.on; ztApply(); };
-$('clOn').onclick = () => { ZT.cl = !ZT.cl; ztApply(); };
-$('ztH').addEventListener('input', e => { ZT.i = +e.target.value; ZT.picked = true; ztApply(); });
-const ztStep = d => { const n = Math.max(0, Math.min(ZT.steps.length - 1, ZT.i + d)); if (n === ZT.i) return; ZT.i = n; ZT.picked = true; $('ztH').value = n; ztApply(); };
+const ztToggle = k => { ZT[k] = !ZT[k];
+  if ((ZT.on || ZT.cl) && !ZT.steps.length && !ZT.load) { $('ztInfo').textContent = 'Scarico le previsioni…'; ZT.load = ztLoad().finally(() => { ZT.load = null; }); }
+  ztApply(); };
+$('ztOn').onclick = () => ztToggle('on');
+$('clOn').onclick = () => ztToggle('cl');
+const TLP = 16;   // px per hour on the ruler
+let tlBusy = 0;
+$('tl').addEventListener('scroll', () => { if (tlBusy) return; tlBusy = requestAnimationFrame(() => { tlBusy = 0;
+  const n = Math.max(0, Math.min(ZT.steps.length - 1, Math.round($('tl').scrollLeft / TLP))); if (n !== ZT.i) { ZT.i = n; ZT.picked = true; ztApply(true); } }); }, {passive:true});
+const tlSet = () => { const x = ZT.i * TLP; if (Math.abs($('tl').scrollLeft - x) > TLP / 2) $('tl').scrollLeft = x; };
+const ztStep = d => { const n = Math.max(0, Math.min(ZT.steps.length - 1, ZT.i + d)); if (n === ZT.i) return; ZT.i = n; ZT.picked = true; ztApply(); };
 $('ztPrev').onclick = () => ztStep(-1); $('ztNext').onclick = () => ztStep(1);
-function ztTip(X, Y){
-  const s = ZT.steps[ZT.i], g = ZT.g; if (!(ZT.on || ZT.cl) || !s) return '';
-  const i = Math.floor((X - g.x0) / g.res), j = Math.floor((g.y0 - Y) / g.res); if (i < 0 || j < 0 || i >= g.gw || j >= g.gh) return '';
-  const k = j * g.gw + i; let out = '';
-  if (ZT.on) { out += `<br>zero termico <b>${fmtI(Math.round(s.v[k] / 10) * 10)} m</b>`; if (s.iv[k] > 0) out += `<br>inversione: sotto 0 °C anche sotto i <b>${fmtI(Math.round(s.iv[k] / 50) * 50)} m</b>`; }
-  if (ZT.cl) out += `<br>nuvole ${Math.round(s.c[k])}%` + (s.tp[k] > s.b[k] + 1 ? ` · strato ${fmtI(Math.round(s.b[k] / 50) * 50)}–${fmtI(Math.round(s.tp[k] / 50) * 50)} m` : '');
-  return out + ` <small>(${s.src})</small>`;
-}
 setInterval(() => ztCheck(), 10 * 60 * 1000);
 window.appUpd = v => { $('upd').hidden = false; };
 $('updGo').onclick = () => { if (window.App && App.ricarica) App.ricarica(); else location.reload(); };
@@ -1217,15 +1175,14 @@ legend();
     idx50 = i50.tiles; idx5 = i5.tiles;
     try { const nd = await fetch('names.json').then(r => r.json()); NAMES = nd.map(n => { const g = {peak:'peak', pass:'peak', place:'place', town:'place', hut:'hut', water:'water', glacier:'water', ref:'ref'}[n[0]]; return [n[0], n[1], 0, n[4], n[5], n[6], g, (n[2] - cx) / 1000, -(n[3] - cy) / 1000]; }); } catch (e) {}
     try { trailIdx = new Set(await fetch('trails/index.json').then(r => r.json())); } catch (e) {}
-    try { const hj = await fetch('hi.json').then(r => r.json()); HI5 = new Set(hj.t5); HI50 = new Set(hj.t50); } catch (e) {}
+    try { const hj = await fetch('hi.json').then(r => r.json()); HI5 = new Set(hj.t5); } catch (e) {}
     // hi.json comes with the map data even without the HD photos: keep HD only if a photo is really there
     if (HI5.size) { const f = [...HI5][0].replace(':', '_'); const ok = await fetch('hi5/' + f + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI5 = new Set(); }
-    if (HI50.size) { const ok = await fetch('hi50/' + [...HI50][0] + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI50 = new Set(); }
     window.hdStato && hdStato();
     ov = build(meta, z, meta.res, H0, otex); scene.add(ov.mesh);
     { const [t0, p0] = homeView(); ctl.target.copy(t0); cam.position.copy(p0); ctl.update(); }
     $('load').style.display = 'none';
-    ztLoad().then(() => ztCheck());
+    ztCheck();
   } catch (e) { $('load').style.pointerEvents = 'auto'; $('load').innerHTML = '<div style="max-width:90vw;text-align:center">Il modello non si è caricato.<br><span style="font:14px system-ui;color:#b3261e">' + String(e && (e.message || e)).replace(/</g, '&lt;') + '</span></div>'; }
 })();
 }

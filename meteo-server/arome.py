@@ -1,7 +1,8 @@
-"""AROME 0,025 gradi (Meteo-France, Licence Ouverte 2.0) -> zero termico, inversione e nuvole sul Piemonte montano,
-griglia UTM 32N a 2,5 km, ora per ora. Scrive out/arome/meta.json + a.png (zero termico/inversione/copertura) + b.png (base/cima nubi).
-Ogni ora: righe GH*n .. GH*(n+1) delle due immagini."""
-import json, os, re, sys, time, urllib.request, datetime
+"""AROME 0,025 gradi (Meteo-France, Licence Ouverte 2.0) -> zero termico, inversione e nuvole sul Piemonte montano, ora per ora.
+Scrive out/arome/: meta.json, a.png (zero termico/20, cima dell'aria fredda/20, copertura totale %) e b.png (base/20, cima/20, nubi alte %)
+su griglia UTM 32N a 2,5 km; c.png = copertura % a 500..6000 m ogni 500 m su griglia 1,25 km, con le nubi basse corrette da AROME HD 0,01.
+Ogni ora e' una fascia di righe delle immagini."""
+import json, os, sys, time, urllib.request, datetime
 import numpy as np, eccodes
 from pyproj import Transformer
 from PIL import Image
@@ -277,6 +278,9 @@ def main():
             C = np.stack([pct(data[(('cc', l), s)]) for l in LEV]).reshape(len(LEV), -1)
         except KeyError:
             print('step', s, 'incomplete')
+            continue
+        if not C.any():   # the analysis (step 0) has no cloud fields: it would show a clear sky
+            print('step', s, 'without clouds, skipped')
             continue
         zt, iv, cb, ct = columns(T, Z, C)
         L = [pct(data[((k, 0), s)]).reshape(-1) / 100 if ((k, 0), s) in data else np.zeros(GW * GH) for k in ('lcc', 'mcc', 'hcc')]

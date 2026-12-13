@@ -1,5 +1,5 @@
 """ECMWF IFS 0,1 gradi (open data ECMWF, CC BY 4.0) -> zero termico, inversione e nuvole sul Piemonte montano,
-stessa griglia e stesso formato di arome.py, ogni 3 ore fino a 5 giorni e mezzo. Scrive out/ecmwf/meta.json + a.png + b.png.
+stessa griglia 2,5 km e stesso formato di arome.py (c.png qui a 2,5 km), ogni 3 ore fino a 5 giorni e mezzo. Scrive out/ecmwf/.
 Le nuvole per livello non sono nei dati aperti: si ricavano dall'umidita' relativa (20% di copertura con UR 80%, 100% con UR 100%)."""
 import concurrent.futures, datetime, json, os, sys, time
 import numpy as np, eccodes
