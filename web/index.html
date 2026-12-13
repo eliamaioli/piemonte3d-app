@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .legend{margin-top:12px}
 .bar{height:12px;border-radius:3px}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:2px}
-#ztbox .bar{height:8px;border-radius:4px;background:#e5e5e5;margin-top:6px;overflow:hidden}#ztbox .bar i{display:block;height:100%;width:0;background:#0847d9}
+
 #ztH{width:100%}#ztInfo b{color:var(--ink);font-weight:500}
 .hint{font-size:12.5px;color:var(--mut);margin:10px 0 0}
 .mtype{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
@@ -111,9 +111,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
   <div id="ztbox"><span class="lab">Meteo</span>
   <div class="mtype" role="group" aria-label="Mappe meteo"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
-  <div id="ztCtl" hidden>
-  </div>
-  <div class="bar" id="ztBar" hidden><i></i></div>
   <p class="hint" id="ztInfo" style="margin-top:4px"></p><div class="row"><button id="ztUp">Aggiorna ora le previsioni</button></div></div>
   <span class="lab">Nomi e sentieri (OpenStreetMap)</span>
   <div class="row">
@@ -171,7 +168,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(45, 1, 0.003, 3000);
-const APP = true; document.documentElement.classList.add('app');
+document.documentElement.classList.add('app');
 const ctl = new THREE.OrbitControls(cam, renderer.domElement);
 ctl.enableDamping = true; ctl.mouseButtons = {LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE}; ctl.touches = {ONE: THREE.TOUCH.PAN, TWO: -1}; ctl.listenToKeyEvents(window); ctl.keyPanSpeed = 25; ctl.maxPolarAngle = Math.PI * 0.48; ctl.screenSpacePanning = false; ctl.panSpeed = 1.6; ctl.minDistance = 0.25; ctl.maxDistance = 900;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
@@ -665,7 +662,6 @@ function compass(){
 }
 function homeView(){ const Wk = ov.w * ov.r, Hk = ov.h * ov.r, tv = Math.tan(cam.fov * Math.PI / 360), asp = Math.max(.3, stage.clientWidth / Math.max(1, stage.clientHeight));
   const D = Math.max(Hk / 2 / tv, Wk / 2 / (tv * asp)) * 1.15, a = 22 * Math.PI / 180; return [new THREE.Vector3(0, 0.8 * st.ex, 0), new THREE.Vector3(0, 0.8 * st.ex + D * Math.cos(a), D * Math.sin(a))]; }
-function home(){ const [t0, p0] = homeView(); fly = {t0: performance.now(), a: ctl.target.clone(), b: t0, pa: cam.position.clone(), pb: p0}; }
 let lastNm = 0;
 function placeNames(now){
   if (now - lastNm < 250 || !dirtyNm) return; lastNm = now; dirtyNm = false;
@@ -1023,169 +1019,77 @@ $('gps').onclick = gpsToggle;
   renderer.domElement.addEventListener('touchstart', () => { if (pn.classList.contains('open')) setOpen(false); }, {passive: true});
 }
 // ---- zero termico: AROME France 2,5 km per oggi e domani, ECMWF IFS 0,25° per il terzo giorno (Open-Meteo)
-const ZT = {pts:null, steps:[], i:0, on:false, cl:false, t:0, tex:null, ctex:null};
-const LVA = [950, 900, 850, 800, 750, 700, 650, 600, 550], LVE = [1000, 925, 850, 700, 600, 500];
+const ZT = {steps:[], i:0, on:false, cl:false, g:null, runs:{}, tex:null, ctex:null};
 const fmtI = v => Math.round(v).toLocaleString('it-IT');
-// highest level where the air goes from above 0 °C (below) to below 0 °C (above); heights from 850 hPa with the hypsometric equation
-function ztCol(P, T, z850, z){
-  const n = P.length, k = P.indexOf(850);
-  if (z850 == null || T.some(v => v == null)) return null;
-  z[k] = z850;
-  for (let i = k + 1; i < n; i++) z[i] = z[i - 1] + 29.27 * ((T[i - 1] + T[i]) / 2 + 273.15) * Math.log(P[i - 1] / P[i]);
-  for (let i = k - 1; i >= 0; i--) z[i] = z[i + 1] - 29.27 * ((T[i + 1] + T[i]) / 2 + 273.15) * Math.log(P[i] / P[i + 1]);
-  if (T[n - 1] > 0) return z[n - 1] + T[n - 1] / .0065;
-  for (let i = n - 2; i >= 0; i--) if (T[i] > 0) return z[i] + (z[i + 1] - z[i]) * T[i] / (T[i] - T[i + 1]);
-  return Math.max(0, z[0] + T[0] / .0065);
-}
-// lowest cloud layer: levels with cloud cover >= 20 % (Open-Meteo level cloud cover is low compared with the total), base/top interpolated
-function invCol(z, T){
-  if (!(T[0] <= 0)) return 0;
-  for (let i = 0; i < T.length - 1; i++) if (T[i] <= 0 && T[i + 1] > 0) return z[i] + (z[i + 1] - z[i]) * -T[i] / (T[i + 1] - T[i]);
-  return 0;
-}
-function clCol(z, C){
-  const n = z.length; if (C.some(v => v == null)) return [NaN, NaN];
-  const TH = 20; let i = 0; while (i < n && C[i] < TH) i++;
-  if (i === n) return [0, 0];
-  let j = i; while (j + 1 < n && C[j + 1] >= TH) j++;
-  const b = i === 0 ? 0 : z[i - 1] + (z[i] - z[i - 1]) * (TH - C[i - 1]) / Math.max(1, C[i] - C[i - 1]);
-  const t = j === n - 1 ? z[j] + 300 : z[j] + (z[j + 1] - z[j]) * (C[j] - TH) / Math.max(1, C[j] - C[j + 1]);
-  return [b, t];
-}
-function ztModel(chunks, LV){
-  const out = new Map();   // time string -> {v: zero termico, b/t: cloud layer, c: total cloud cover} per point (NaN = missing)
-  const N = ZT.pts.p.length; let pi = 0;
-  for (const arr of chunks) for (const loc of (Array.isArray(arr) ? arr : [arr])) {
-    const h = loc.hourly, Ts = LV.map(l => h['temperature_' + l + 'hPa']), Cs = LV.map(l => h['cloud_cover_' + l + 'hPa']), G = h.geopotential_height_850hPa, CC = h.cloud_cover;
-    h.time.forEach((t, j) => {
-      let a = out.get(t); if (!a) { a = {v:new Float32Array(N).fill(NaN), iv:new Float32Array(N).fill(0), b:new Float32Array(N).fill(NaN), t:new Float32Array(N).fill(NaN), c:new Float32Array(N).fill(NaN)}; out.set(t, a); }
-      const z = new Array(LV.length), v = ztCol(LV, Ts.map(x => x ? x[j] : null), G ? G[j] : null, z);
-      if (v != null) { a.v[pi] = v; a.iv[pi] = invCol(z, Ts.map(x => x[j])); const [cb, ct] = clCol(z, Cs.map(x => x ? x[j] : null)); a.b[pi] = cb; a.t[pi] = ct; }
-      if (CC && CC[j] != null) a.c[pi] = CC[j];
-    });
-    pi++;
-  }
-  return out;
-}
 const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-const SRV = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/meteo/arome/';
-async function aromeSrv(){   // AROME 2,5 km from Météo-France, computed every hour by the repository (zero termico, inversione, nuvole)
-  try {
-    const m = await fetch(SRV + 'meta.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null);
-    if (!m) return ZT.srv || null;
-    const r0 = new Date(m.run); if (Date.now() - r0 > 18 * 36e5) return null;
-    if (ZT.srv && ZT.srv.run === m.run) return ZT.srv;
-    const img = async n => { const b = await fetch(SRV + n + '?' + m.run).then(r => { if (!r.ok) throw new Error(n); return r.blob(); });
-      const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
-      const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height).data; };
-    const [A, B] = await Promise.all([img('a.png'), img('b.png')]);
-    const W = m.gw, H = m.gh, N = W * H, p = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) p.push([i, j]);
-    const g = {gw:W, gh:H, x0:m.x0, y0:m.y0, res:m.res, p, full:true};
-    const steps = m.hours.map((h, n) => { const v = new Float32Array(N), iv = new Float32Array(N), b = new Float32Array(N), tp = new Float32Array(N), c = new Float32Array(N);
-      for (let k = 0; k < N; k++) { const o = (n * N + k) * 4; v[k] = A[o] * 20; iv[k] = A[o + 1] * 20; c[k] = A[o + 2]; b[k] = B[o] * 20; tp[k] = B[o + 1] * 20; }
-      return {t:new Date(r0.getTime() + h * 36e5), src:'AROME', srv:true, g, v, iv, b, tp, c}; });
-    ZT.srv = {run:m.run, steps}; return ZT.srv;
-  } catch (e) { return ZT.srv || null; }
-}
-const ECW = {busy:false};
-async function ecWeb(dl){   // ECMWF chunks for 6 days: from the cache, or downloaded when dl is true (then ztLoad runs again)
-  let cache = null; try { cache = await caches.open('meteo-ecmwf'); } catch (e) {}
-  if (!dl) {
-    try { const r = cache && await cache.match('/ecw.json'); if (r) { const j = await r.json(); if (Date.now() - j.t < 330 * 6e4 && j.n === ZT.pts.p.length) { ZT.ew = j.t; return j.c; } } } catch (e) {}
-    if (!ECW.mem || Date.now() - ECW.mem.t > 330 * 6e4) return null; ZT.ew = ECW.mem.t; return ECW.mem.c;
-  }
-  if (ECW.busy || navigator.onLine === false || (ECW.fail && Date.now() - ECW.fail < 30 * 6e4)) return null;
-  ECW.busy = true;
-  try {
-    let cfg = {e:{model:'ecmwf_ifs025', vars:LVE.map(l => 'temperature_' + l + 'hPa').concat(['geopotential_height_850hPa'], LVE.map(l => 'cloud_cover_' + l + 'hPa'), ['cloud_cover']).join(','), days:6}};
-    try { cfg = await fetch('meteo_cfg.json').then(r => r.json()); } catch (e) {}
-    const P = ZT.pts.p, C = 70, out = [];
-    for (let k = 0; k * C < P.length; k++) {
-      const q = P.slice(k * C, (k + 1) * C);
-      const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + q.map(x => x[2]).join(',') + '&longitude=' + q.map(x => x[3]).join(',') + '&hourly=' + cfg.e.vars + '&models=' + cfg.e.model + '&forecast_days=' + Math.max(6, cfg.e.days) + '&timezone=Europe%2FRome&temporal_resolution=hourly_3';
-      let j = null;
-      for (let a = 0; a < 3 && !j; a++) { if (a) await new Promise(r => setTimeout(r, 15000 * a)); try { const r = await fetch(u); if (r.ok) j = await r.json(); } catch (e) {} }
-      if (!j) throw new Error('ECMWF');
-      out.push(j); await new Promise(r => setTimeout(r, 15000));   // stay under the free quota
-    }
-    ECW.mem = {t:Date.now(), c:out};
-    try { cache && await cache.put('/ecw.json', new Response(JSON.stringify({t:ECW.mem.t, n:P.length, c:out}))); } catch (e) {}
-    ECW.busy = false; ztLoad();
-  } catch (e) { ECW.busy = false; ECW.fail = Date.now(); }
-  return null;
+// forecasts computed every hour by the repository (meteo-server/): AROME 2,5 km (Météo-France) and ECMWF 0,1° (ECMWF open data),
+// both on the same 2,5 km UTM grid. a.png = zero termico/20, top of the cold pool/20, total cloud cover %; b.png = cloud base/20, cloud top/20; one band of gh rows per step
+const MET = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/meteo/';
+const metMeta = name => fetch(MET + name + '/meta.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null);
+async function metModel(name){
+  const m = await metMeta(name); if (!m) throw new Error(name);
+  if (ZT.runs[name] && ZT.runs[name].run === m.run) return ZT.runs[name];
+  const img = async n => { const b = await fetch(MET + name + '/' + n + '?' + m.run).then(r => { if (!r.ok) throw new Error(name); return r.blob(); });
+    const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+    const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height).data; };
+  const [A, B] = await Promise.all([img('a.png'), img('b.png')]);
+  if (!ZT.g) ZT.g = {gw:m.gw, gh:m.gh, x0:m.x0, y0:m.y0, res:m.res};
+  const N = m.gw * m.gh, r0 = new Date(m.run);
+  const steps = m.hours.map((h, n) => { const v = new Float32Array(N), iv = new Float32Array(N), b = new Float32Array(N), tp = new Float32Array(N), c = new Float32Array(N);
+    for (let k = 0; k < N; k++) { const o = (n * N + k) * 4; v[k] = A[o] * 20; iv[k] = A[o + 1] * 20; c[k] = A[o + 2]; b[k] = B[o] * 20; tp[k] = B[o + 1] * 20; }
+    return {t:new Date(r0.getTime() + h * 36e5), src:name === 'arome' ? 'AROME' : 'ECMWF', v, iv, b, tp, c}; });
+  return ZT.runs[name] = {run:m.run, made:m.made, steps};
 }
 async function ztLoad(){
   try {
-    if (!ZT.pts) ZT.pts = await fetch('meteo_punti.json').then(r => r.json());
-    const meta = await fetch('meteo/meta.json?' + Date.now()).then(r => r.ok ? r.json() : null);
-    if (!meta) { ZT.steps = []; ztApply(); return; }
-    const get = async n => { const a = []; for (let k = 0; k < meta.nc; k++) a.push(await fetch('meteo/' + n + k + '.json').then(r => r.json())); return a; };
-    const A = ztModel(await get('a'), LVA); let E = ztModel(await get('e'), LVE);
-    { const d5 = new Date(); d5.setHours(0, 0, 0, 0); d5.setDate(d5.getDate() + 4); d5.setHours(21);   // last 3-hourly step of the 5th day
-      const last = [...E.keys()].sort().pop();
-      if (!last || new Date(last) < d5) { const w = await ecWeb(false); if (w) { E = ztModel(w, LVE); } else ecWeb(true); } }
-    const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dEnd = new Date(d0.getTime() + 5 * 864e5);
-    const d1 = dayKey(new Date(d0.getTime() + 864e5)), n = ZT.pts.p.length, steps = [];
-    for (const t of [...new Set([...A.keys(), ...E.keys()])].sort()) {
-      const dt = new Date(t); if (dt >= dEnd || dt.getTime() < now.getTime() - 3 * 36e5) continue;
-      let v = null, src = 'ECMWF';
-      const a = A.get(t), e = E.get(t);
-      if (dayKey(dt) <= d1 && a) { let ok = 0; for (let i = 0; i < n; i++) if (!isNaN(a.v[i])) ok++; if (ok > n * .9) { v = a; src = 'AROME'; } }
-      if (!v && e) { let ok = 0; for (let i = 0; i < n; i++) if (!isNaN(e.v[i])) ok++; if (ok > n * .9) v = e; }
-      if (v) steps.push({t: dt, src, v: v.v, iv: v.iv, b: v.b, tp: v.t, c: v.c});
-    }
-    { const sv = await aromeSrv();
-      if (sv) { const s0 = sv.steps.filter(x => x.t < dEnd && dayKey(x.t) <= d1 && x.t.getTime() >= now.getTime() - 3 * 36e5);
-        if (s0.length) { const last = s0[s0.length - 1].t; for (let k = steps.length - 1; k >= 0; k--) if (steps[k].t <= last) steps.splice(k, 1); s0.forEach(x => steps.push(x)); steps.sort((a, b) => a.t - b.t); ZT.srvRun = sv.run; } } }
-    // hourly frames: between two model steps of the same source, fill the missing hours with a linear blend
-    { const lerp = (p, q, f) => { const o = new Float32Array(p.length); for (let i = 0; i < p.length; i++) { const x = p[i], y = q[i]; o[i] = isNaN(x) ? (f < .5 ? x : y) : isNaN(y) ? (f < .5 ? x : y) : x + (y - x) * f; } return o; };
+    const [A, E] = await Promise.all([metModel('arome').catch(() => null), metModel('ecmwf').catch(() => null)]);
+    if (!A && !E) throw new Error('serve internet');
+    // today and tomorrow AROME, then ECMWF, up to 5 days
+    const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dEnd = new Date(d0.getTime() + 5 * 864e5), d1 = dayKey(new Date(d0.getTime() + 864e5));
+    const keep = x => x.t < dEnd && x.t.getTime() >= now.getTime() - 3 * 36e5;
+    let steps = A ? A.steps.filter(x => keep(x) && dayKey(x.t) <= d1) : [];
+    const lastA = steps.length ? steps[steps.length - 1].t : 0;
+    if (E) steps = steps.concat(E.steps.filter(x => keep(x) && x.t > lastA));
+    // hourly frames: between two steps of the same model, the missing hours are a linear blend
+    { const lerp = (p, q, f) => { const o = new Float32Array(p.length); for (let i = 0; i < p.length; i++) o[i] = p[i] + (q[i] - p[i]) * f; return o; };
       const out = [];
       for (let k = 0; k < steps.length; k++) {
         const p = steps[k], q = steps[k + 1]; out.push(p);
         if (!q || q.src !== p.src) continue;
         const g = Math.round((q.t - p.t) / 36e5); if (g < 2 || g > 6) continue;
-        for (let h = 1; h < g; h++) { const f = h / g, t = new Date(p.t.getTime() + h * 36e5); if (t.getTime() < now.getTime() - 3 * 36e5) continue;
-          out.push({t, src:p.src, mix:true, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f)}); }
+        for (let h = 1; h < g; h++) { const f = h / g, t = new Date(p.t.getTime() + h * 36e5);
+          if (keep({t})) out.push({t, src:p.src, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f)}); }
       }
-      steps.length = 0; out.forEach(x => steps.push(x)); }
-    ZT.steps = steps; ZT.t = meta.t; ZT.v = meta.v || 1;
-    let best = 0; steps.forEach((s, i) => { if (Math.abs(s.t - now) < Math.abs(steps[best].t - now)) best = i; });
+      steps = out; }
+    ZT.steps = steps;
+    let best = 0; steps.forEach((x, i) => { if (Math.abs(x.t - now) < Math.abs(steps[best].t - now)) best = i; });
     if (ZT.i >= steps.length || !ZT.picked) ZT.i = best;
     $('ztH').max = Math.max(0, steps.length - 1); $('ztH').value = ZT.i;
-    // day separators under the slider, aligned with the slider positions of the steps
+    // day pills under the slider, aligned with the slider positions of the steps
     { const box = $('metDays'); box.innerHTML = ''; const n = Math.max(1, steps.length - 1); let i0 = 0;
       const X = f => f <= 0 ? '0px' : f >= 1 ? '100%' : `calc(11px + ${f.toFixed(5)} * (100% - 22px))`;   // slider thumb is 22 px wide
       for (let i = 1; i <= steps.length; i++) if (i === steps.length || dayKey(steps[i].t) !== dayKey(steps[i0].t)) {
         const sp = document.createElement('span'), a = i0 === 0 ? 0 : (i0 - .5) / n, b = i === steps.length ? 1 : (i - .5) / n, d = steps[i0].t;
         sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = (i - i0 >= 12 ? DOW[d.getDay()] + ' ' : '') + d.getDate(); sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
-        sp.onclick = () => { ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d) && x.t.getHours() >= 12) ; if (ZT.i < 0) ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d)); ZT.picked = true; $('ztH').value = ZT.i; ztApply(); };
+        sp.onclick = () => { ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d) && x.t.getHours() >= 12); if (ZT.i < 0) ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d)); ZT.picked = true; $('ztH').value = ZT.i; ztApply(); };
         box.appendChild(sp); i0 = i; } }
     ztApply();
-  } catch (err) { ZT.steps = []; $('ztInfo').textContent = 'Dati meteo non leggibili: ' + (err.message || err); }
+  } catch (err) { if (!ZT.steps.length) $('ztInfo').textContent = 'Previsioni non disponibili: ' + (err.message || err) + '.'; }
 }
-// grid cell -> point index (nearest point for the cells without one, so lines do not stop at the border)
-let NEAR = null;
-function gridFill(v, g){
-  if (g && g.full) return v;
-  g = ZT.pts; const W = g.gw, H = g.gh;
-  if (!NEAR) { NEAR = new Int32Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let bd = 1e9, bk = 0; g.p.forEach((q, k) => { const d = (q[0] - i) ** 2 + (q[1] - j) ** 2; if (d < bd) { bd = d; bk = k; } }); NEAR[j * W + i] = bk; } }
-  const f = new Float32Array(W * H); for (let i = 0; i < W * H; i++) f[i] = v[NEAR[i]]; return f;
+function gridTex(fill){
+  const g = ZT.g, d = new Uint8Array(g.gw * g.gh * 4); for (let i = 0; i < g.gw * g.gh; i++) fill(d, i * 4, i);
+  const t = new THREE.DataTexture(d, g.gw, g.gh); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
+const q20 = z => Math.max(0, Math.min(255, Math.round(z / 20)));
 function clTexture(s){
-  const g = s.g || ZT.pts, W = g.gw, H = g.gh, B = gridFill(s.b, g), T = gridFill(s.tp, g), C = gridFill(s.c, g), d = new Uint8Array(W * H * 4);
-  const q = z => Math.max(0, Math.min(255, Math.round(z / 20)));
-  for (let i = 0; i < W * H; i++) { if (isNaN(B[i])) continue; d[i * 4] = q(B[i]); d[i * 4 + 1] = q(T[i]); d[i * 4 + 2] = Math.round((isNaN(C[i]) ? 0 : C[i]) * 2.55); d[i * 4 + 3] = 255; }
   if (ZT.ctex) ZT.ctex.dispose();
-  const t = new THREE.DataTexture(d, W, H); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ZT.ctex = t; return t;
+  return ZT.ctex = gridTex((d, o, i) => { d[o] = q20(s.b[i]); d[o + 1] = q20(s.tp[i]); d[o + 2] = Math.round(s.c[i] * 2.55); d[o + 3] = 255; });
 }
-function ztTexture(v, iv, g){
-  g = g || ZT.pts; const W = g.gw, H = g.gh, filled = gridFill(v, g), inv = gridFill(iv, g);
-  const d = new Uint8Array(W * H * 4);
-  for (let i = 0; i < W * H; i++) { const z = filled[i]; if (isNaN(z)) continue; const q = Math.max(0, Math.min(65535, Math.round(z / 20 * 256))); d[i * 4] = q >> 8; d[i * 4 + 1] = q & 255; d[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(inv[i] / 20))); d[i * 4 + 3] = 255; }
+function ztTexture(s){
   if (ZT.tex) ZT.tex.dispose();
-  const t = new THREE.DataTexture(d, W, H); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; ZT.tex = t;
-  U.uZG.value.set((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, W * g.res / 1000, H * g.res / 1000);
-  return t;
+  ZT.tex = gridTex((d, o, i) => { const q = Math.max(0, Math.min(65535, Math.round(s.v[i] / 20 * 256))); d[o] = q >> 8; d[o + 1] = q & 255; d[o + 2] = q20(s.iv[i]); d[o + 3] = 255; });
+  const g = ZT.g; U.uZG.value.set((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, g.gw * g.res / 1000, g.gh * g.res / 1000);
+  return ZT.tex;
 }
 const DOW = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], MON = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 // 3D cloud deck: at the top of the lowest layer where there is one, otherwise (clouds higher than the model levels) at 5.500 m, thinner
@@ -1215,30 +1119,23 @@ float thick=smoothstep(300.,3000.,vT);                 // thick clouds look dark
 float lit=mix(.58,1.,uK)*(1.-.42*thick*(1.-uK*.5))*(.86+.14*smoothstep(th,th+.4,n));
 gl_FragColor=vec4(vec3(.97,.98,1.)*lit,a*(uK>.99?.75:.42));}`;
 function deckTexture(s){
-  const g = s.g || ZT.pts, W = g.gw, H = g.gh, N = g.p.length, zt = new Float32Array(N), zb = new Float32Array(N), a = new Float32Array(N), cv = new Float32Array(N);
+  const g = ZT.g, W = g.gw, H = g.gh, N = W * H, zt = new Float32Array(N), zb = new Float32Array(N), a = new Float32Array(N), cv = new Float32Array(N);
   for (let k = 0; k < N; k++) {
-    const c = isNaN(s.c[k]) ? 0 : s.c[k] / 100, b = s.b[k], t = s.tp[k];
+    const c = s.c[k] / 100, b = s.b[k], t = s.tp[k];
     if (t > b + 1) { zt[k] = t; zb[k] = Math.max(b, t - 4000); a[k] = .95; cv[k] = Math.max(.5, c); }
     else if (c > .1) { zt[k] = 5800; zb[k] = 5200; a[k] = .8; cv[k] = c; }        // high clouds: thin veil (their real height is not in the data)
     else { zt[k] = zb[k] = NaN; a[k] = 0; cv[k] = 0; }
   }
-  // points without clouds take the mean heights of their cloudy neighbours (no walls at the edge of a cloud)
-  if (g.full) {   // full grid: look only at the cells around (same radius as 2.8 cells of 10 km)
-    const R = Math.round(28000 / g.res), R2 = R * R, z2 = Float32Array.from(zt), b2 = Float32Array.from(zb);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!isNaN(zt[k])) continue; let sw = 0, st = 0, sb = 0;
-      for (let jj = Math.max(0, j - R); jj <= Math.min(H - 1, j + R); jj++) for (let ii = Math.max(0, i - R); ii <= Math.min(W - 1, i + R); ii++) { const m = jj * W + ii; if (!(a[m] > 0)) continue; const d = (ii - i) ** 2 + (jj - j) ** 2; if (d <= R2) { sw += 1 / d; st += zt[m] / d; sb += zb[m] / d; } }
-      z2[k] = sw ? st / sw : 3000; b2[k] = sw ? sb / sw : 3000; }
-    zt.set(z2); zb.set(b2);
-  }
-  else for (let k = 0; k < N; k++) if (isNaN(zt[k])) { let sw = 0, st = 0, sb = 0; g.p.forEach((q, m) => { if (a[m] > 0) { const d = (q[0] - g.p[k][0]) ** 2 + (q[1] - g.p[k][1]) ** 2; if (d <= 8) { sw += 1 / d; st += zt[m] / d; sb += zb[m] / d; } } }); zt[k] = sw ? st / sw : 3000; zb[k] = sw ? sb / sw : 3000; }
-  const T = gridFill(zt, g), B = gridFill(zb, g), A = gridFill(a, g), CV = gridFill(cv, g), d = new Uint8Array(W * H * 4);
-  const q = z => Math.max(0, Math.min(255, Math.round(z / 20)));
-  for (let i = 0; i < W * H; i++) { d[i * 4] = q(T[i]); d[i * 4 + 1] = q(B[i]); d[i * 4 + 2] = Math.round(CV[i] * 255); d[i * 4 + 3] = Math.round(A[i] * 255); }
-  const t = new THREE.DataTexture(d, W, H); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+  // cells without clouds take the mean heights of their cloudy neighbours within 28 km (no walls at the edge of a cloud)
+  const R = Math.round(28000 / g.res), R2 = R * R, z2 = Float32Array.from(zt), b2 = Float32Array.from(zb);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!isNaN(zt[k])) continue; let sw = 0, st = 0, sb = 0;
+    for (let jj = Math.max(0, j - R); jj <= Math.min(H - 1, j + R); jj++) for (let ii = Math.max(0, i - R); ii <= Math.min(W - 1, i + R); ii++) { const m = jj * W + ii; if (!(a[m] > 0)) continue; const d = (ii - i) ** 2 + (jj - j) ** 2; if (d <= R2) { sw += 1 / d; st += zt[m] / d; sb += zb[m] / d; } }
+    z2[k] = sw ? st / sw : 3000; b2[k] = sw ? sb / sw : 3000; }
+  return gridTex((d, o, i) => { d[o] = q20(z2[i]); d[o + 1] = q20(b2[i]); d[o + 2] = Math.round(cv[i] * 255); d[o + 3] = Math.round(a[i] * 255); });
 }
 function deckShow(s){
   if (!ZT.cl || !s) { if (DECK) DECK.visible = false; return; }
-  const g = ZT.pts, W = g.gw * g.res / 1000, H = g.gh * g.res / 1000;
+  const g = ZT.g, W = g.gw * g.res / 1000, H = g.gh * g.res / 1000;
   if (!DECK) {
     const geo = new THREE.PlaneGeometry(1, 1, 110, 110); geo.rotateX(-Math.PI / 2);   // unit square, moved and scaled around the view every frame
     DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()};
@@ -1265,29 +1162,26 @@ function deckFollow(){
 function ztApply(){
   $('ztOn').setAttribute('aria-pressed', ZT.on);
   $('clOn').setAttribute('aria-pressed', ZT.cl);
-  const s = ZT.steps[ZT.i]; $('ztCtl').hidden = !(ZT.on || ZT.cl) || !s; $('metbar').hidden = $('ztCtl').hidden; document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (!s || !ZT.cl) deckShow(null);
+  const s = ZT.steps[ZT.i]; $('metbar').hidden = !(ZT.on || ZT.cl) || !s; document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (!s || !ZT.cl) deckShow(null);
   U.uMet.value = ZT.on && s ? 1 : 0; U.uCl.value = ZT.cl && s ? 1 : 0;
   if (s) {
-    U.uZT.value = ztTexture(s.v, s.iv, s.g); [...$('metDays').children].forEach(x => x.classList.toggle('on', +x.dataset.k === dayKey(s.t))); U.uCT.value = clTexture(s); deckShow(s);
+    U.uZT.value = ztTexture(s); [...$('metDays').children].forEach(x => x.classList.toggle('on', +x.dataset.k === dayKey(s.t))); U.uCT.value = clTexture(s); deckShow(s);
     $('ztHv').textContent = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]}, ore ${String(s.t.getHours()).padStart(2, '0')} · ${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 25 km'}`;
     ztUpdTxt();
-  } else if (deckShow(null), !$('ztBar').hidden) {} else if (ZT.t) ztUpdTxt(); else $('ztInfo').textContent = window.App ? 'Nessuna previsione ancora scaricata: serve internet. Tocca "Aggiorna ora".' : 'Previsioni non disponibili.';
+  }
   dirty = 3;
 }
 function ztUpdTxt(){
-  if (!ZT.t || !$('ztBar').hidden) return;
-  const tu = new Date(ZT.t), hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  $('ztInfo').innerHTML = `Ultimo aggiornamento meteo: <b>${dayKey(tu) === dayKey(new Date()) ? 'oggi' : tu.getDate() + ' ' + MON[tu.getMonth()]} alle ${hm(tu)}</b>` + (ZT.ew ? ' (ECMWF ' + hm(new Date(ZT.ew)) + ')' : '') + (ZT.srvRun ? `<br>AROME diretto Météo-France, corsa delle ${hm(new Date(ZT.srvRun))}` : '');
+  const A = ZT.runs.arome, E = ZT.runs.ecmwf, hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const made = Math.max(A ? +new Date(A.made) : 0, E ? +new Date(E.made) : 0), tu = new Date(made);
+  $('ztInfo').innerHTML = `Ultimo aggiornamento meteo: <b>${dayKey(tu) === dayKey(new Date()) ? 'oggi' : tu.getDate() + ' ' + MON[tu.getMonth()]} alle ${hm(tu)}</b>`
+    + `<br>${A ? 'AROME corsa delle ' + hm(new Date(A.run)) : 'AROME non disponibile'} · ${E ? 'ECMWF corsa delle ' + hm(new Date(E.run)) : 'ECMWF non disponibile'}`;
 }
-window.metProg = (p, msg) => { $('ztBar').hidden = false; $('ztBar').firstChild.style.width = p + '%'; $('ztInfo').textContent = 'Scarico le previsioni… ' + msg + ' (1-2 minuti)'; };
-window.metDone = err => { $('ztBar').hidden = true; if (err) { $('ztInfo').textContent = 'Aggiornamento non riuscito: ' + err + '. Riprovo più tardi.'; if (!ZT.steps.length) return; setTimeout(ztApply, 6000); return; } ztLoad(); };
+// new runs: the repository computes them every hour; the page looks every 10 minutes and when it comes back on screen
 function ztCheck(force){
-  if (ZT.t) fetch(SRV + 'meta.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).then(m => { if (m && m.run !== ZT.srvRun) ztLoad(); }).catch(() => {});
-  if (!window.App || !App.meteoEta) return;
-  const age = App.meteoEta();
-  if (age < 0) { $('ztBar').hidden = false; return; }
-  if (force || age > 3 * 36e5 || (ZT.t && ZT.v < (App.meteoOrario ? 4 : 3) && Date.now() - (+localStorage.getItem('metV3t') || 0) > 2 * 36e5 && (localStorage.setItem('metV3t', Date.now()), true))) { if (navigator.onLine === false && !force) return; App.meteoAggiorna(); metProg(0, ''); }
-  else if (ZT.t && Date.now() - age > ZT.t + 6e4) ztLoad();   // the background job brought new data
+  if (force) { ztLoad(); return; }
+  Promise.all(['arome', 'ecmwf'].map(n => metMeta(n).catch(() => null))).then(([a, e]) => {
+    if ((a && (!ZT.runs.arome || a.run !== ZT.runs.arome.run)) || (e && (!ZT.runs.ecmwf || e.run !== ZT.runs.ecmwf.run))) ztLoad(); });
 }
 $('ztOn').onclick = () => { ZT.on = !ZT.on; ztApply(); };
 $('clOn').onclick = () => { ZT.cl = !ZT.cl; ztApply(); };
@@ -1296,19 +1190,18 @@ $('ztH').addEventListener('input', e => { ZT.i = +e.target.value; ZT.picked = tr
 const ztStep = d => { const n = Math.max(0, Math.min(ZT.steps.length - 1, ZT.i + d)); if (n === ZT.i) return; ZT.i = n; ZT.picked = true; $('ztH').value = n; ztApply(); };
 $('ztPrev').onclick = () => ztStep(-1); $('ztNext').onclick = () => ztStep(1);
 function ztTip(X, Y){
-  const s = ZT.steps[ZT.i]; if (!(ZT.on || ZT.cl) || !s) return '';
-  const g = s.g || ZT.pts, fx = (X - g.x0) / g.res - .5, fy = (g.y0 - Y) / g.res - .5;
-  let bw = 0, bv = 0, bk = -1, bd = 9; g.p.forEach((q, k) => { const d = Math.hypot(q[0] - fx, q[1] - fy); if (d < bd) { bd = d; bk = k; } if (d < 1.5 && !isNaN(s.v[k])) { const w = 1 / (d + .3) ** 2; bw += w; bv += w * s.v[k]; } });
-  let out = ZT.on && bw ? `<br>zero termico <b>${fmtI(Math.round(bv / bw / 10) * 10)} m</b>` : '';
-  if (ZT.on && bk >= 0 && bd < 1.5 && s.iv[bk] > 0) out += `<br>inversione: sotto 0 °C anche sotto i <b>${fmtI(Math.round(s.iv[bk] / 50) * 50)} m</b>`;
-  if (ZT.cl && bk >= 0 && bd < 1.5) { const c = s.c[bk], b = s.b[bk], t = s.tp[bk]; out += `<br>nuvole ${isNaN(c) ? '–' : Math.round(c) + '%'}` + (t > b + 1 ? ` · strato ${fmtI(Math.round(b / 50) * 50)}–${fmtI(Math.round(t / 50) * 50)} m` : ''); }
-  return out ? out + ` <small>(${s.src})</small>` : '';
+  const s = ZT.steps[ZT.i], g = ZT.g; if (!(ZT.on || ZT.cl) || !s) return '';
+  const i = Math.floor((X - g.x0) / g.res), j = Math.floor((g.y0 - Y) / g.res); if (i < 0 || j < 0 || i >= g.gw || j >= g.gh) return '';
+  const k = j * g.gw + i; let out = '';
+  if (ZT.on) { out += `<br>zero termico <b>${fmtI(Math.round(s.v[k] / 10) * 10)} m</b>`; if (s.iv[k] > 0) out += `<br>inversione: sotto 0 °C anche sotto i <b>${fmtI(Math.round(s.iv[k] / 50) * 50)} m</b>`; }
+  if (ZT.cl) out += `<br>nuvole ${Math.round(s.c[k])}%` + (s.tp[k] > s.b[k] + 1 ? ` · strato ${fmtI(Math.round(s.b[k] / 50) * 50)}–${fmtI(Math.round(s.tp[k] / 50) * 50)} m` : '');
+  return out + ` <small>(${s.src})</small>`;
 }
 setInterval(() => ztCheck(false), 10 * 60 * 1000);
 window.appUpd = v => { $('upd').hidden = false; };
 $('updGo').onclick = () => { if (window.App && App.ricarica) App.ricarica(); else location.reload(); };
 try { if (window.App) {
-  const av = App.appVersione ? App.appVersione() : App.meteoOrario ? '4.4' : App.versione ? '4.2 o 4.3' : 'precedente';
+  const av = App.appVersione ? App.appVersione() : '4.4 o precedente';
   $('ver').textContent = 'App ' + av + ' · Mappa ' + (App.versione ? App.versione() : '?'); } } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ztCheck(false); });
 legend();
