@@ -231,7 +231,7 @@ def main():
         tc = np.clip((mx + rnd) / 2 * 100, 0, 100)
         n = len(hours)
         A[n * GH:(n + 1) * GH] = np.dstack([q(zt), q(iv), np.round(tc).astype(np.uint8).reshape(GH, GW)])
-        B[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.full((GH, GW), 255, np.uint8)])
+        B[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.round(np.clip(L[2] * 100, 0, 100)).astype(np.uint8).reshape(GH, GW)])   # B = high clouds % (above 6 km)
         Cl[n * GH:(n + 1) * GH] = cloud_band(cloud_levels(Z, C))
         hours.append(s)
         if s in (3, 24):

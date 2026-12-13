@@ -94,7 +94,7 @@ def main():
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
     def dl(h):   # download in parallel (network bound), decode one at a time below
         try:
-            return h, fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]), fetch(run, h, 'sfc', lambda m: m.get('param') == 'tcc')
+            return h, fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]), fetch(run, h, 'sfc', lambda m: m.get('param') in ('tcc', 'hcc'))
         except Exception as e:   # the ECMWF bucket sometimes answers 503: skip the step, the page blends the hours around it
             print('step', h, 'not downloaded:', e, flush=True)
             return h, None, None
@@ -120,7 +120,9 @@ def main():
         tc = np.clip(tc * 100 if np.nanmax(tc) <= 1.01 else tc, 0, 100)
         n = len(hours)
         A[n * GH:(n + 1) * GH] = np.dstack([q(zt), q(iv), np.round(tc).astype(np.uint8).reshape(GH, GW)])
-        Bm[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.full((GH, GW), 255, np.uint8)])
+        hc = d.get(('hcc', 0), np.zeros(GW * GH)).reshape(-1)
+        hc = np.clip(hc * 100 if np.nanmax(hc) <= 1.01 else hc, 0, 100)
+        Bm[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.round(hc).astype(np.uint8).reshape(GH, GW)])   # B = high clouds %
         Cl[n * GH:(n + 1) * GH] = arome.cloud_band(arome.cloud_levels(Z, C))
         hours.append(h)
         if h in (0, 72):
