@@ -38,15 +38,15 @@ def fetch(run, h, k, want):
         while i + 1 < len(sel) and sel[i + 1]['_offset'] == e:
             i += 1
             e += sel[i]['_length']
-        for t in range(4):
+        for t in range(6):
             try:
                 r = arome.urllib.request.urlopen(arome.urllib.request.Request(url(run, h, k, 'grib2'), headers=dict(arome.UA, Range='bytes=%d-%d' % (a, e - 1))), timeout=300)
                 out += r.read()
                 break
             except Exception:
-                if t == 3:
+                if t == 5:
                     raise
-                time.sleep(15 * (t + 1))
+                time.sleep(10 * (t + 1))
         i += 1
     return out
 
@@ -92,8 +92,12 @@ def main():
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
     for h in range(0, HMAX + 1, 3):
         t0 = time.time()
-        d = decode(fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]))
-        d.update(decode(fetch(run, h, 'sfc', lambda m: m.get('param') == 'tcc')))
+        try:
+            d = decode(fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]))
+            d.update(decode(fetch(run, h, 'sfc', lambda m: m.get('param') == 'tcc')))
+        except Exception as e:   # the ECMWF bucket sometimes answers 503: skip the step, the page blends the hours around it
+            print('step', h, 'not downloaded:', e, flush=True)
+            continue
         try:
             T = np.stack([d[('t', l)] for l in LEV]).reshape(len(LEV), -1) - 273.15
             Z = np.stack([d[('gh', l)] for l in LEV]).reshape(len(LEV), -1)
@@ -112,6 +116,9 @@ def main():
         if h in (0, 72):
             print('h', h, 'zero termico mediano %.0f m, copertura media %.0f%%, strati %.0f%%' % (np.median(zt), tc.mean(), (ct > cb + 1).mean() * 100))
         print('h', h, '%.0f s' % (time.time() - t0), flush=True)
+    if len(hours) < 20:
+        print('too few ECMWF steps', len(hours))
+        return 1
     A, Bm = A[:len(hours) * GH], Bm[:len(hours) * GH]
     Image.fromarray(A).save(OUT + '/ecmwf/a.png', optimize=True)
     Image.fromarray(Bm).save(OUT + '/ecmwf/b.png', optimize=True)

@@ -13,7 +13,7 @@ LAT0, LAT1, LON0, LON1 = 43.9, 46.7, 6.3, 9.6                   # crop box (degr
 UA = {'User-Agent': 'piemonte3d-app meteo (github actions)'}
 
 
-def get(u, tries=4):
+def get(u, tries=6):
     for a in range(tries):
         try:
             return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=600)
