@@ -1,4 +1,4 @@
-name: meteo-arome
+name: meteo
 on:
   schedule:
     - cron: '35 * * * *'
@@ -10,18 +10,26 @@ permissions:
   contents: write
 concurrency: meteo
 jobs:
-  arome:
+  meteo:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev
       - run: pip install -q eccodes numpy pyproj pillow
+      - name: dati pubblicati finora
+        run: git clone -q --depth 1 -b meteo https://github.com/${{ github.repository }}.git out || mkdir -p out
       - id: calc
+        working-directory: meteo-server
         run: |
-          if python3 meteo-server/arome.py out ${{ github.event_name == 'push' && '--force' || '' }}; then echo new=1 >> $GITHUB_OUTPUT; fi
+          F=${{ github.event_name == 'push' && '--force' || '' }}
+          N=0
+          if python3 arome.py ../out $F; then N=1; fi
+          if python3 ecmwf.py ../out $F; then N=1; fi
+          echo new=$N >> $GITHUB_OUTPUT
       - if: steps.calc.outputs.new == '1'
+        working-directory: out
         run: |
-          cd out && git init -q -b meteo && git add -A
-          git -c user.name="meteo-bot" -c user.email="actions@github.com" commit -qm "AROME $(python3 -c 'import json;print(json.load(open("arome/meta.json"))["run"])')"
+          rm -rf .git && git init -q -b meteo && git add -A
+          git -c user.name="meteo-bot" -c user.email="actions@github.com" commit -qm "meteo $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git meteo

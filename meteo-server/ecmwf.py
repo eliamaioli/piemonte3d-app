@@ -1,0 +1,126 @@
+"""ECMWF IFS 0,1 gradi (open data ECMWF, CC BY 4.0) -> zero termico, inversione e nuvole sul Piemonte montano,
+stessa griglia e stesso formato di arome.py, ogni 3 ore fino a 5 giorni e mezzo. Scrive out/ecmwf/meta.json + a.png + b.png.
+Le nuvole per livello non sono nei dati aperti: si ricavano dall'umidita' relativa (20% di copertura con UR 80%, 100% con UR 100%)."""
+import datetime, json, os, sys, time
+import numpy as np, eccodes
+from PIL import Image
+import arome
+
+OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'
+B = 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/{d}/{r:02d}z/ifs/0p1/oper/{d}{r:02d}0000-{h}h-oper-fc-{k}.{e}'
+LEV = [1000, 925, 850, 700, 600, 500, 400]
+HMAX = int(os.environ.get('HMAX', 132))
+GW, GH = arome.GW, arome.GH
+
+
+def url(run, h, k, e):
+    return B.format(d=run.strftime('%Y%m%d'), r=run.hour, h=h, k=k, e=e)
+
+
+def latest():
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for back in range(0, 72, 12):
+        t = now - datetime.timedelta(hours=back)
+        run = t.replace(hour=t.hour // 12 * 12, minute=0, second=0, microsecond=0)
+        if arome.exists(url(run, HMAX, 'sfc', 'index')) and arome.exists(url(run, HMAX, 'pl', 'index')):
+            return run
+    raise SystemExit('no ECMWF run found')
+
+
+def fetch(run, h, k, want):
+    """download only the wanted messages (byte ranges from the .index file)"""
+    idx = [json.loads(l) for l in arome.get(url(run, h, k, 'index')).read().decode().splitlines() if l.strip()]
+    sel = sorted([m for m in idx if want(m)], key=lambda m: m['_offset'])
+    out = b''
+    i = 0
+    while i < len(sel):   # merge adjacent ranges
+        a, e = sel[i]['_offset'], sel[i]['_offset'] + sel[i]['_length']
+        while i + 1 < len(sel) and sel[i + 1]['_offset'] == e:
+            i += 1
+            e += sel[i]['_length']
+        for t in range(4):
+            try:
+                r = arome.urllib.request.urlopen(arome.urllib.request.Request(url(run, h, k, 'grib2'), headers=dict(arome.UA, Range='bytes=%d-%d' % (a, e - 1))), timeout=300)
+                out += r.read()
+                break
+            except Exception:
+                if t == 3:
+                    raise
+                time.sleep(15 * (t + 1))
+        i += 1
+    return out
+
+
+CROP = None
+
+
+def decode(buf):
+    global CROP
+    res = {}
+    fn = '/tmp/ec.grib2'
+    open(fn, 'wb').write(buf)
+    with open(fn, 'rb') as f:
+        while True:
+            h = eccodes.codes_grib_new_from_file(f)
+            if h is None:
+                break
+            try:
+                if CROP is None:
+                    CROP = arome.Crop(h)
+                lv = eccodes.codes_get(h, 'level') if eccodes.codes_get(h, 'typeOfLevel') == 'isobaricInhPa' else 0
+                res[(eccodes.codes_get(h, 'shortName'), lv)] = CROP.take(eccodes.codes_get_values(h))
+            finally:
+                eccodes.codes_release(h)
+    return res
+
+
+def main():
+    run = latest()
+    rs = run.strftime('%Y-%m-%dT%H:00:00Z')
+    os.makedirs(OUT + '/ecmwf', exist_ok=True)
+    try:
+        old = json.load(open(OUT + '/ecmwf/meta.json'))
+    except Exception:
+        old = {}
+    if old.get('run') == rs and '--force' not in sys.argv:
+        print('ECMWF', rs, 'already published')
+        return 1
+    print('ECMWF run', rs, flush=True)
+    hours = []
+    A = np.zeros((HMAX // 3 + 1) * GH * GW * 3, np.uint8).reshape(-1, GW, 3)
+    Bm = np.zeros_like(A)
+    q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
+    for h in range(0, HMAX + 1, 3):
+        t0 = time.time()
+        d = decode(fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]))
+        d.update(decode(fetch(run, h, 'sfc', lambda m: m.get('param') == 'tcc')))
+        try:
+            T = np.stack([d[('t', l)] for l in LEV]).reshape(len(LEV), -1) - 273.15
+            Z = np.stack([d[('gh', l)] for l in LEV]).reshape(len(LEV), -1)
+            R = np.stack([d[('r', l)] for l in LEV]).reshape(len(LEV), -1)
+        except KeyError as e:
+            print('step', h, 'missing', e)
+            continue
+        C = np.clip((R - 75) / 25, 0, 1) * 100
+        zt, iv, cb, ct = arome.columns(T, Z, C)
+        tc = d.get(('tcc', 0), np.zeros(GW * GH)).reshape(-1)
+        tc = np.clip(tc * 100 if np.nanmax(tc) <= 1.01 else tc, 0, 100)
+        n = len(hours)
+        A[n * GH:(n + 1) * GH] = np.dstack([q(zt), q(iv), np.round(tc).astype(np.uint8).reshape(GH, GW)])
+        Bm[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.full((GH, GW), 255, np.uint8)])
+        hours.append(h)
+        if h in (0, 72):
+            print('h', h, 'zero termico mediano %.0f m, copertura media %.0f%%, strati %.0f%%' % (np.median(zt), tc.mean(), (ct > cb + 1).mean() * 100))
+        print('h', h, '%.0f s' % (time.time() - t0), flush=True)
+    A, Bm = A[:len(hours) * GH], Bm[:len(hours) * GH]
+    Image.fromarray(A).save(OUT + '/ecmwf/a.png', optimize=True)
+    Image.fromarray(Bm).save(OUT + '/ecmwf/b.png', optimize=True)
+    meta = {'run': rs, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': arome.X0, 'y0': arome.Y0, 'res': arome.RES,
+            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'src': 'ECMWF IFS 0.1 open data, CC BY 4.0'}
+    json.dump(meta, open(OUT + '/ecmwf/meta.json', 'w'))
+    print('ok', len(hours), 'steps', os.path.getsize(OUT + '/ecmwf/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/ecmwf/b.png') // 1000, 'kB')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

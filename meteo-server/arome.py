@@ -160,7 +160,7 @@ def main():
     run, F = latest()
     os.makedirs(OUT + '/arome', exist_ok=True)
     try:
-        old = json.loads(get('https://raw.githubusercontent.com/%s/meteo/arome/meta.json' % os.environ.get('GITHUB_REPOSITORY', 'eliamaioli/piemonte3d-app'), 1).read())
+        old = json.load(open(OUT + '/arome/meta.json'))
     except Exception:
         old = {}
     if old.get('run') == run and '--force' not in sys.argv:
