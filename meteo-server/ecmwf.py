@@ -1,13 +1,14 @@
 """ECMWF IFS 0,1 gradi (open data ECMWF, CC BY 4.0) -> zero termico, inversione e nuvole sul Piemonte montano,
 stessa griglia e stesso formato di arome.py, ogni 3 ore fino a 5 giorni e mezzo. Scrive out/ecmwf/meta.json + a.png + b.png.
 Le nuvole per livello non sono nei dati aperti: si ricavano dall'umidita' relativa (20% di copertura con UR 80%, 100% con UR 100%)."""
-import datetime, json, os, sys, time
+import concurrent.futures, datetime, json, os, sys, time
 import numpy as np, eccodes
 from PIL import Image
 import arome
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'
-B = 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/{d}/{r:02d}z/ifs/0p1/oper/{d}{r:02d}0000-{h}h-oper-fc-{k}.{e}'
+# ECMWF publishes the same files on Google Cloud and on Amazon: Google first (Amazon often answers 503)
+B = 'https://storage.googleapis.com/ecmwf-open-data/{d}/{r:02d}z/ifs/0p1/oper/{d}{r:02d}0000-{h}h-oper-fc-{k}.{e}'
 LEV = [1000, 925, 850, 700, 600, 500, 400]
 HMAX = int(os.environ.get('HMAX', 132))
 GW, GH = arome.GW, arome.GH
@@ -90,14 +91,21 @@ def main():
     A = np.zeros((HMAX // 3 + 1) * GH * GW * 3, np.uint8).reshape(-1, GW, 3)
     Bm = np.zeros_like(A)
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
-    for h in range(0, HMAX + 1, 3):
-        t0 = time.time()
+    def dl(h):   # download in parallel (network bound), decode one at a time below
         try:
-            d = decode(fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]))
-            d.update(decode(fetch(run, h, 'sfc', lambda m: m.get('param') == 'tcc')))
+            return h, fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]), fetch(run, h, 'sfc', lambda m: m.get('param') == 'tcc')
         except Exception as e:   # the ECMWF bucket sometimes answers 503: skip the step, the page blends the hours around it
             print('step', h, 'not downloaded:', e, flush=True)
+            return h, None, None
+    t0 = time.time()
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        got = list(ex.map(dl, range(0, HMAX + 1, 3)))
+    print('downloaded in %.0f s' % (time.time() - t0), flush=True)
+    for h, pl, sfc in got:
+        if pl is None:
             continue
+        d = decode(pl)
+        d.update(decode(sfc))
         try:
             T = np.stack([d[('t', l)] for l in LEV]).reshape(len(LEV), -1) - 273.15
             Z = np.stack([d[('gh', l)] for l in LEV]).reshape(len(LEV), -1)
@@ -115,7 +123,6 @@ def main():
         hours.append(h)
         if h in (0, 72):
             print('h', h, 'zero termico mediano %.0f m, copertura media %.0f%%, strati %.0f%%' % (np.median(zt), tc.mean(), (ct > cb + 1).mean() * 100))
-        print('h', h, '%.0f s' % (time.time() - t0), flush=True)
     if len(hours) < 20:
         print('too few ECMWF steps', len(hours))
         return 1
