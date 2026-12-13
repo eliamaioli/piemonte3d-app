@@ -109,10 +109,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button data-m="photo" aria-pressed="true"><i class="ic photo"></i>Aerea</button>
   </div>
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
-  <div id="ztbox"><span class="lab">Meteo (previsione 5 giorni: oggi e domani AROME, poi ECMWF)</span>
+  <div id="ztbox"><span class="lab">Meteo</span>
   <div class="mtype" role="group" aria-label="Mappe meteo"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
   <div id="ztCtl" hidden>
-  <div class="tleg" id="ztLeg"><i style="background:#0847d9;height:4px"></i>quota dello zero termico <i style="background:#80c2ff;height:8px"></i>terreno sotto 0 °C, a righe: sopra lo zero termico e, con l'inversione termica, anche nei fondovalle freddi</div><div class="tleg" id="clLeg"><i style="background:#fff;height:8px;border:1px solid #bbb"></i>nuvole: estensione = copertura prevista, alla quota della loro cima (nubi alte a 5.500 m) <i style="background:#dfe3ea;height:8px"></i>terreno dentro lo strato <i style="background:#6b6f78;height:8px"></i>sotto, in ombra</div></div>
+  </div>
   <div class="bar" id="ztBar" hidden><i></i></div>
   <p class="hint" id="ztInfo" style="margin-top:4px"></p><div class="row"><button id="ztUp">Aggiorna ora le previsioni</button></div></div>
   <span class="lab">Nomi e sentieri (OpenStreetMap)</span>
@@ -982,6 +982,7 @@ stage.addEventListener('gesturechange', e => { e.preventDefault(); const r = e.r
 
 if (window.App && App.importaHD) {
   $('hdbox').hidden = false;
+  window.hdStato = () => { if (HI5.size) { $('hdbtn').textContent = 'Foto HD installate ✓ (reinstalla da hi5.zip)'; $('hdmsg').textContent = 'Compaiono da sole quando zoomi sotto i 2,5 km dal terreno, nella fascia 1700-2200 m.'; } else $('hdmsg').textContent = 'Foto HD non installate: la mappa usa le foto normali.'; };
   $('hdbtn').onclick = () => { let t = ''; try { t = App.trovaHD(); } catch (e) {}
     if (!t) { $('hdmsg').textContent = 'Scarica prima hi5.zip nella cartella Download del telefono, poi tocca di nuovo.'; return; }
     $('hdbtn').disabled = true; $('hdmsg').textContent = 'Installo ' + t + '… (alcuni minuti, tieni lo schermo acceso)'; App.importaHD(); };
@@ -1021,7 +1022,7 @@ $('gps').onclick = gpsToggle;
   renderer.domElement.addEventListener('touchstart', () => { if (pn.classList.contains('open')) setOpen(false); }, {passive: true});
 }
 // ---- zero termico: AROME France 2,5 km per oggi e domani, ECMWF IFS 0,25° per il terzo giorno (Open-Meteo)
-const ZT = {pts:null, steps:[], i:0, on:localStorage.getItem('ztOn') !== '0', cl:localStorage.getItem('clOn') === '1', t:0, tex:null, ctex:null};
+const ZT = {pts:null, steps:[], i:0, on:false, cl:false, t:0, tex:null, ctex:null};
 const LVA = [950, 900, 850, 800, 750, 700, 650, 600, 550], LVE = [1000, 925, 850, 700, 600, 500];
 const fmtI = v => Math.round(v).toLocaleString('it-IT');
 // highest level where the air goes from above 0 °C (below) to below 0 °C (above); heights from 850 hPa with the hypsometric equation
@@ -1066,13 +1067,43 @@ function ztModel(chunks, LV){
   return out;
 }
 const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const ECW = {busy:false};
+async function ecWeb(dl){   // ECMWF chunks for 6 days: from the cache, or downloaded when dl is true (then ztLoad runs again)
+  let cache = null; try { cache = await caches.open('meteo-ecmwf'); } catch (e) {}
+  if (!dl) {
+    try { const r = cache && await cache.match('/ecw.json'); if (r) { const j = await r.json(); if (Date.now() - j.t < 330 * 6e4 && j.n === ZT.pts.p.length) { ZT.ew = j.t; return j.c; } } } catch (e) {}
+    if (!ECW.mem || Date.now() - ECW.mem.t > 330 * 6e4) return null; ZT.ew = ECW.mem.t; return ECW.mem.c;
+  }
+  if (ECW.busy || navigator.onLine === false || (ECW.fail && Date.now() - ECW.fail < 30 * 6e4)) return null;
+  ECW.busy = true;
+  try {
+    let cfg = {e:{model:'ecmwf_ifs025', vars:LVE.map(l => 'temperature_' + l + 'hPa').concat(['geopotential_height_850hPa'], LVE.map(l => 'cloud_cover_' + l + 'hPa'), ['cloud_cover']).join(','), days:6}};
+    try { cfg = await fetch('meteo_cfg.json').then(r => r.json()); } catch (e) {}
+    const P = ZT.pts.p, C = 70, out = [];
+    for (let k = 0; k * C < P.length; k++) {
+      const q = P.slice(k * C, (k + 1) * C);
+      const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + q.map(x => x[2]).join(',') + '&longitude=' + q.map(x => x[3]).join(',') + '&hourly=' + cfg.e.vars + '&models=' + cfg.e.model + '&forecast_days=' + Math.max(6, cfg.e.days) + '&timezone=Europe%2FRome&temporal_resolution=hourly_3';
+      let j = null;
+      for (let a = 0; a < 3 && !j; a++) { if (a) await new Promise(r => setTimeout(r, 15000 * a)); try { const r = await fetch(u); if (r.ok) j = await r.json(); } catch (e) {} }
+      if (!j) throw new Error('ECMWF');
+      out.push(j); await new Promise(r => setTimeout(r, 15000));   // stay under the free quota
+    }
+    ECW.mem = {t:Date.now(), c:out};
+    try { cache && await cache.put('/ecw.json', new Response(JSON.stringify({t:ECW.mem.t, n:P.length, c:out}))); } catch (e) {}
+    ECW.busy = false; ztLoad();
+  } catch (e) { ECW.busy = false; ECW.fail = Date.now(); }
+  return null;
+}
 async function ztLoad(){
   try {
     if (!ZT.pts) ZT.pts = await fetch('meteo_punti.json').then(r => r.json());
     const meta = await fetch('meteo/meta.json?' + Date.now()).then(r => r.ok ? r.json() : null);
     if (!meta) { ZT.steps = []; ztApply(); return; }
     const get = async n => { const a = []; for (let k = 0; k < meta.nc; k++) a.push(await fetch('meteo/' + n + k + '.json').then(r => r.json())); return a; };
-    const A = ztModel(await get('a'), LVA), E = ztModel(await get('e'), LVE);
+    const A = ztModel(await get('a'), LVA); let E = ztModel(await get('e'), LVE);
+    { const d5 = new Date(); d5.setHours(0, 0, 0, 0); d5.setDate(d5.getDate() + 4); d5.setHours(21);   // last 3-hourly step of the 5th day
+      const last = [...E.keys()].sort().pop();
+      if (!last || new Date(last) < d5) { const w = await ecWeb(false); if (w) { E = ztModel(w, LVE); } else ecWeb(true); } }
     const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dEnd = new Date(d0.getTime() + 5 * 864e5);
     const d1 = dayKey(new Date(d0.getTime() + 864e5)), n = ZT.pts.p.length, steps = [];
     for (const t of [...new Set([...A.keys(), ...E.keys()])].sort()) {
@@ -1192,22 +1223,19 @@ function deckFollow(){
 function ztApply(){
   $('ztOn').setAttribute('aria-pressed', ZT.on);
   $('clOn').setAttribute('aria-pressed', ZT.cl);
-  const s = ZT.steps[ZT.i]; $('ztCtl').hidden = !(ZT.on || ZT.cl) || !s; $('metbar').hidden = $('ztCtl').hidden; document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (!s || !ZT.cl) deckShow(null); $('ztLeg').hidden = !ZT.on; $('clLeg').hidden = !ZT.cl;
+  const s = ZT.steps[ZT.i]; $('ztCtl').hidden = !(ZT.on || ZT.cl) || !s; $('metbar').hidden = $('ztCtl').hidden; document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (!s || !ZT.cl) deckShow(null);
   U.uMet.value = ZT.on && s ? 1 : 0; U.uCl.value = ZT.cl && s ? 1 : 0;
   if (s) {
     U.uZT.value = ztTexture(s.v, s.iv); [...$('metDays').children].forEach(x => x.classList.toggle('on', +x.dataset.k === dayKey(s.t))); U.uCT.value = clTexture(s); deckShow(s);
-    const okc = [...s.c].filter(x => !isNaN(x)).sort((a, b) => a - b), okb = [], okt = [];
-    s.b.forEach((b, i) => { if (s.tp[i] > b + 1) { okb.push(b); okt.push(s.tp[i]); } }); okb.sort((a, b) => a - b); okt.sort((a, b) => a - b);
-    const r50 = x => fmtI(Math.round(x / 50) * 50);
-    const ivs = [...s.iv].filter(x => x > 0).sort((a, b) => a - b);
-    const invTxt = ivs.length ? ` Inversione termica su ${Math.round(ivs.length / s.v.length * 100)}% dei punti: aria sotto 0 °C nei fondovalle fino a circa <b>${r50(ivs[ivs.length >> 1])} m</b> (righe azzurre anche in basso).` : '';
-    const clTxt = okc.length ? `<br>Nuvole sulle montagne: copertura media <b>${Math.round(okc.reduce((a, b) => a + b, 0) / okc.length)}%</b>` + (okb.length > okc.length * .15 ? `; strato più basso tra circa <b>${r50(okb[okb.length >> 1])} e ${r50(okt[okt.length >> 1])} m</b> (mediana, su ${Math.round(okb.length / okc.length * 100)}% dei punti).` : ', nessuno strato basso o medio esteso.') : '';
-    const ok = [...s.v].filter(x => !isNaN(x)).sort((a, b) => a - b);
     $('ztHv').textContent = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]}, ore ${String(s.t.getHours()).padStart(2, '0')} · ${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 25 km'}`;
-    const tu = new Date(ZT.t);
-    $('ztInfo').innerHTML = `Zero termico sulle montagne: da ${fmtI(Math.round(ok[Math.floor(ok.length * .05)] / 50) * 50)} a ${fmtI(Math.round(ok[Math.floor(ok.length * .95)] / 50) * 50)} m, mediano <b>${fmtI(Math.round(ok[ok.length >> 1] / 50) * 50)} m</b>.${invTxt}${clTxt}<br>Dati scaricati ${dayKey(tu) === dayKey(new Date()) ? 'oggi' : tu.getDate() + ' ' + MON[tu.getMonth()]} alle ${String(tu.getHours()).padStart(2, '0')}:${String(tu.getMinutes()).padStart(2, '0')}; si aggiornano da soli ogni 3 ore quando c'è internet. Oggi e domani AROME, poi ECMWF.` + (ZT.v < 3 ? '<br><b>Per avere 5 giorni serve installare l\'app 4.3 o successiva.</b>' : '');
-  } else if (deckShow(null), !$('ztBar').hidden) {} else $('ztInfo').textContent = window.App ? 'Nessuna previsione ancora scaricata: serve internet. Tocca "Aggiorna ora".' : 'Previsioni non disponibili.';
+    ztUpdTxt();
+  } else if (deckShow(null), !$('ztBar').hidden) {} else if (ZT.t) ztUpdTxt(); else $('ztInfo').textContent = window.App ? 'Nessuna previsione ancora scaricata: serve internet. Tocca "Aggiorna ora".' : 'Previsioni non disponibili.';
   dirty = 3;
+}
+function ztUpdTxt(){
+  if (!ZT.t || !$('ztBar').hidden) return;
+  const tu = new Date(ZT.t), hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  $('ztInfo').innerHTML = `Ultimo aggiornamento meteo: <b>${dayKey(tu) === dayKey(new Date()) ? 'oggi' : tu.getDate() + ' ' + MON[tu.getMonth()]} alle ${hm(tu)}</b>` + (ZT.ew ? ' (ECMWF ' + hm(new Date(ZT.ew)) + ')' : '');
 }
 window.metProg = (p, msg) => { $('ztBar').hidden = false; $('ztBar').firstChild.style.width = p + '%'; $('ztInfo').textContent = 'Scarico le previsioni… ' + msg + ' (1-2 minuti)'; };
 window.metDone = err => { $('ztBar').hidden = true; if (err) { $('ztInfo').textContent = 'Aggiornamento non riuscito: ' + err + '. Riprovo più tardi.'; if (!ZT.steps.length) return; setTimeout(ztApply, 6000); return; } ztLoad(); };
@@ -1218,8 +1246,8 @@ function ztCheck(force){
   if (force || age > 3 * 36e5 || (ZT.t && ZT.v < 3 && Date.now() - (+localStorage.getItem('metV3t') || 0) > 2 * 36e5 && (localStorage.setItem('metV3t', Date.now()), true))) { if (navigator.onLine === false && !force) return; App.meteoAggiorna(); metProg(0, ''); }
   else if (ZT.t && Date.now() - age > ZT.t + 6e4) ztLoad();   // the background job brought new data
 }
-$('ztOn').onclick = () => { ZT.on = !ZT.on; localStorage.setItem('ztOn', ZT.on ? '1' : '0'); ztApply(); };
-$('clOn').onclick = () => { ZT.cl = !ZT.cl; localStorage.setItem('clOn', ZT.cl ? '1' : '0'); ztApply(); };
+$('ztOn').onclick = () => { ZT.on = !ZT.on; ztApply(); };
+$('clOn').onclick = () => { ZT.cl = !ZT.cl; ztApply(); };
 $('ztUp').onclick = () => ztCheck(true);
 $('ztH').addEventListener('input', e => { ZT.i = +e.target.value; ZT.picked = true; ztApply(); });
 const ztStep = d => { const n = Math.max(0, Math.min(ZT.steps.length - 1, ZT.i + d)); if (n === ZT.i) return; ZT.i = n; ZT.picked = true; $('ztH').value = n; ztApply(); };
@@ -1251,6 +1279,10 @@ legend();
     try { const nd = await fetch('names.json').then(r => r.json()); NAMES = nd.map(n => { const g = {peak:'peak', pass:'peak', place:'place', town:'place', hut:'hut', water:'water', glacier:'water', ref:'ref'}[n[0]]; return [n[0], n[1], 0, n[4], n[5], n[6], g, (n[2] - cx) / 1000, -(n[3] - cy) / 1000]; }); } catch (e) {}
     try { trailIdx = new Set(await fetch('trails/index.json').then(r => r.json())); } catch (e) {}
     try { const hj = await fetch('hi.json').then(r => r.json()); HI5 = new Set(hj.t5); HI50 = new Set(hj.t50); } catch (e) {}
+    // hi.json comes with the map data even without the HD photos: keep HD only if a photo is really there
+    if (HI5.size) { const f = [...HI5][0].replace(':', '_'); const ok = await fetch('hi5/' + f + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI5 = new Set(); }
+    if (HI50.size) { const ok = await fetch('hi50/' + [...HI50][0] + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI50 = new Set(); }
+    window.hdStato && hdStato();
     ov = build(meta, z, meta.res, H0, otex); scene.add(ov.mesh);
     { const [t0, p0] = homeView(); ctl.target.copy(t0); cam.position.copy(p0); ctl.update(); }
     $('load').style.display = 'none';
