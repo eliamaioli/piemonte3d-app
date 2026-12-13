@@ -79,10 +79,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #prof h3{margin:0 34px 2px 0;font-size:16px;line-height:1.25}#prof .st{color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 6px}#prof .st b{color:var(--ink)}
 #prof canvas{width:100%;height:150px;display:block;touch-action:none}#prof .x{position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;background:none;font-size:24px;color:var(--mut)}
 #prof .rd{position:absolute;right:46px;top:12px;font-weight:600}
-#metbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--pan);border-top:1px solid var(--line);box-shadow:0 -2px 10px #0002;padding:6px 12px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
-#metbar[hidden]{display:none!important}#metbar .mid{flex:1;min-width:0}#metbar .mid b{display:block;font:500 14px Barlow,sans-serif;color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#metbar input{width:100%;margin:4px 0 0;display:block}#metDays{position:relative;height:20px;margin:0 8px}#metDays span{position:absolute;top:0;height:100%;border-left:2px solid #9aa0a6;font:500 12px Barlow,sans-serif;color:var(--mut);padding-left:4px;line-height:20px;white-space:nowrap;overflow:hidden;box-sizing:border-box}#metDays span:first-child{border-left:0}#metDays span.on{color:var(--ink);background:#0847d914;border-radius:0 4px 4px 0}#metbar button{min-height:40px;width:40px;padding:0;font-size:18px;flex:none}
-.mb.app #gps{bottom:calc(100px + env(safe-area-inset-bottom))}.mb.app #cmp{bottom:calc(172px + env(safe-area-inset-bottom))}.mb #gpsinfo{bottom:calc(84px + env(safe-area-inset-bottom))}
+#metbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--pan);border-top:1px solid var(--line);box-shadow:0 -2px 10px #0002;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;box-sizing:border-box}
+#metbar[hidden]{display:none!important}#metbar .mid{flex:1;min-width:0}
+#ztHv{display:block;font:600 14px Barlow,sans-serif;color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 6px;line-height:18px}
+#metDays{position:relative;height:24px}
+#metDays span{position:absolute;top:0;height:24px;box-sizing:border-box;border-radius:6px;background:#eef0f2;color:var(--mut);font:500 12.5px/24px Barlow,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;cursor:pointer}
+#metDays span.on{background:#0847d9;color:#fff}
+#metbar input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:4px 0 0;display:block;background:transparent}
+#metbar input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#d5d9de}
+#metbar input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#0847d9;border:3px solid #fff;box-shadow:0 1px 4px #0006}
+#metbar button{min-height:44px;width:40px;padding:0;font-size:22px;flex:none;align-self:center}
+.mb.app #gps{bottom:calc(118px + env(safe-area-inset-bottom))}.mb.app #cmp{bottom:calc(190px + env(safe-area-inset-bottom))}.mb #gpsinfo{bottom:calc(100px + env(safe-area-inset-bottom))}
 #upd{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:7;background:#1b2024;color:#fff;border-radius:22px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;font:500 14px Barlow,sans-serif;box-shadow:0 3px 12px #0005}#upd[hidden]{display:none!important}#upd button{background:#fff;color:#1b2024;border:0;min-height:34px;border-radius:17px}
 #gpsinfo{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;display:none}
 @media(max-width:600px){.panel{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:12px 12px 0 0;max-height:44vh}h1{font-size:22px}.src{display:none}}
@@ -122,7 +129,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button id="cont" aria-pressed="true">Curve ogni 50 m</button>
     <button id="lbl" aria-pressed="false">Cime principali</button>
   </div>
-  <div id="ztbox"><span class="lab">Meteo (previsione 3 giorni: oggi e domani AROME, poi ECMWF)</span>
+  <div id="ztbox"><span class="lab">Meteo (previsione 5 giorni: oggi e domani AROME, poi ECMWF)</span>
   <div class="mtype" role="group" aria-label="Mappe meteo"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
   <div id="ztCtl" hidden>
   <div class="tleg" id="ztLeg"><i style="background:#0847d9;height:4px"></i>quota dello zero termico <i style="background:#80c2ff;height:8px"></i>terreno sotto 0 °C, a righe: sopra lo zero termico e, con l'inversione termica, anche nei fondovalle freddi</div><div class="tleg" id="clLeg"><i style="background:#fff;height:8px;border:1px solid #bbb"></i>nuvole: estensione = copertura prevista, alla quota della loro cima (nubi alte a 5.500 m) <i style="background:#dfe3ea;height:8px"></i>terreno dentro lo strato <i style="background:#6b6f78;height:8px"></i>sotto, in ombra</div></div>
@@ -163,7 +170,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <button id="gps" aria-pressed="false" aria-label="La mia posizione"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="15" cy="15" r="8.5"/><path d="M15 2.5v4M15 23.5v4M2.5 15h4M23.5 15h4"/></svg></button>
 <div id="me"></div>
 <div id="upd" hidden>Nuova versione della mappa scaricata <button id="updGo">Ricarica</button></div>
-<div id="metbar" hidden><button id="ztPrev" aria-label="Ora precedente">‹</button><div class="mid"><b id="ztHv">–</b><input id="ztH" type="range" min="0" max="0" step="1" value="0" aria-label="Giorno e ora della previsione"><div id="metDays"></div></div><button id="ztNext" aria-label="Ora successiva">›</button></div>
+<div id="metbar" hidden><button id="ztPrev" aria-label="Ora precedente">‹</button><div class="mid"><b id="ztHv">–</b><div id="metDays"></div><input id="ztH" type="range" min="0" max="0" step="1" value="0" aria-label="Giorno e ora della previsione"></div><button id="ztNext" aria-label="Ora successiva">›</button></div>
 <div id="gpsinfo"></div>
 <div id="prof"><button class="x" id="pfx" aria-label="Chiudi">×</button><div class="rd" id="pfrd"></div><h3 id="pft"></h3><div class="st" id="pfs"></div><canvas id="pfc"></canvas></div>
 <div class="src">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME ed ECMWF via Open-Meteo (CC BY 4.0) · UTM 32N · app Android</div>
@@ -1136,7 +1143,7 @@ async function ztLoad(){
     if (!meta) { ZT.steps = []; ztApply(); return; }
     const get = async n => { const a = []; for (let k = 0; k < meta.nc; k++) a.push(await fetch('meteo/' + n + k + '.json').then(r => r.json())); return a; };
     const A = ztModel(await get('a'), LVA), E = ztModel(await get('e'), LVE);
-    const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dEnd = new Date(d0.getTime() + 3 * 864e5);
+    const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dEnd = new Date(d0.getTime() + 5 * 864e5);
     const d1 = dayKey(new Date(d0.getTime() + 864e5)), n = ZT.pts.p.length, steps = [];
     for (const t of [...new Set([...A.keys(), ...E.keys()])].sort()) {
       const dt = new Date(t); if (dt >= dEnd || dt.getTime() < now.getTime() - 3 * 36e5) continue;
@@ -1152,9 +1159,10 @@ async function ztLoad(){
     $('ztH').max = Math.max(0, steps.length - 1); $('ztH').value = ZT.i;
     // day separators under the slider, aligned with the slider positions of the steps
     { const box = $('metDays'); box.innerHTML = ''; const n = Math.max(1, steps.length - 1); let i0 = 0;
+      const X = f => f <= 0 ? '0px' : f >= 1 ? '100%' : `calc(11px + ${f.toFixed(5)} * (100% - 22px))`;   // slider thumb is 22 px wide
       for (let i = 1; i <= steps.length; i++) if (i === steps.length || dayKey(steps[i].t) !== dayKey(steps[i0].t)) {
         const sp = document.createElement('span'), a = i0 === 0 ? 0 : (i0 - .5) / n, b = i === steps.length ? 1 : (i - .5) / n, d = steps[i0].t;
-        sp.style.left = a * 100 + '%'; sp.style.width = (b - a) * 100 + '%'; sp.textContent = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
+        sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = (i - i0 >= 4 ? DOW[d.getDay()] + ' ' : '') + d.getDate(); sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
         sp.onclick = () => { ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d) && x.t.getHours() >= 12) ; if (ZT.i < 0) ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d)); ZT.picked = true; $('ztH').value = ZT.i; ztApply(); };
         box.appendChild(sp); i0 = i; } }
     ztApply();
@@ -1254,7 +1262,7 @@ function ztCheck(force){
   if (!window.App || !App.meteoEta) return;
   const age = App.meteoEta();
   if (age < 0) { $('ztBar').hidden = false; return; }
-  if (force || age > 3 * 36e5 || (ZT.t && ZT.v < 2)) { if (navigator.onLine === false && !force) return; App.meteoAggiorna(); metProg(0, ''); }
+  if (force || age > 3 * 36e5 || (ZT.t && ZT.v < 3)) { if (navigator.onLine === false && !force) return; App.meteoAggiorna(); metProg(0, ''); }
   else if (ZT.t && Date.now() - age > ZT.t + 6e4) ztLoad();   // the background job brought new data
 }
 $('ztOn').onclick = () => { ZT.on = !ZT.on; localStorage.setItem('ztOn', ZT.on ? '1' : '0'); ztApply(); };
