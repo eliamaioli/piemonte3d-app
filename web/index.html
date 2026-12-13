@@ -1107,7 +1107,7 @@ void main(){vec3 p=position;p.xz=uC.xy+p.xz*uC.z;p.y=uZ/1000.;vW=p;
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 #include <logdepthbuf_vertex>
 }`;
-const DECKF = `uniform sampler2D uD;uniform vec4 uG;uniform float uZ,uR;varying vec3 vW;
+const DECKF = `uniform sampler2D uD;uniform vec4 uG;uniform vec3 uC;uniform float uZ,uR;varying vec3 vW;
 #include <common>
 #include <logdepthbuf_pars_fragment>
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1116,15 +1116,17 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;
 void main(){
 #include <logdepthbuf_fragment>
 vec2 uv=vec2((vW.x-uG.x)/uG.z,(vW.z-uG.y)/uG.w);if(uv.x<.01||uv.y<.01||uv.x>.99||uv.y>.99)discard;
-float dc=distance(cameraPosition,vW);float fade=1.-smoothstep(uR*.55,uR,dc);if(fade<.01)discard;
+float dh=distance(vW.xz,uC.xy)*(.85+.3*vn(vW.xz*.07));float fade=1.-smoothstep(uR*.5,uR,dh);if(fade<.01)discard;   // horizontal, irregular edge (no circles)
 float L=clamp((uZ-${CL0}.)/${CLD}.,0.,${CLN - 1}.),L0=floor(L),L1=min(L0+1.,${CLN - 1}.);
 vec4 a0=texture2D(uD,vec2(uv.x,(L0+uv.y)/${CLN}.)),a1=texture2D(uD,vec2(uv.x,(L1+uv.y)/${CLN}.));vec4 d=mix(a0,a1,L-L0);
 float cv=d.r;if(cv<.04)discard;
-float n=clamp((fbm(vW.xz*.13+vec2(uZ*.00031,-uZ*.00023)+3.7)-.2)/.52,0.,1.);   // noise changes slowly with height: one continuous volume
-float a=smoothstep(1.-cv-.06,1.-cv+.1,n);if(a<.02)discard;
+float n=clamp((.65*fbm(vW.xz*.13+vec2(uZ*.0006,-uZ*.00045)+3.7)+.35*fbm(vW.xz*.55+vec2(-uZ*.0021,uZ*.0017))-.2)/.52,0.,1.);   // large shapes change slowly with height, small ones faster: edges differ between heights (no walls)
+float a=smoothstep(1.-cv-.16,1.-cv+.24,n)*smoothstep(.04,.3,cv);if(a<.02)discard;
 float above=d.g;                                   // cloud above this point: darker underneath, bright on top
 float lit=(1.-.55*above)*(.88+.12*smoothstep(1.-cv,1.-cv+.4,n));
-gl_FragColor=vec4(vec3(.97,.98,1.)*lit,a*.34*fade*(L>11.5?.55:1.));}`;
+float under=step(cameraPosition.y,vW.y);          // seen from below: grey base, so it stands out against the sky
+vec3 col=mix(vec3(.97,.98,1.)*lit,vec3(.50,.53,.58)*(.75+.25*(1.-above)),under);
+gl_FragColor=vec4(col,a*(.34+.16*under)*fade*(L>11.5?.55:1.));}`;
 // texture gw x (gh*13): block L = cover at height L (R; block 12 = high clouds) and cover piled above it (G, 3 full levels = 1)
 function deckTexture(s){
   const g = ZT.g, W = s.cw, H = s.ch, N = W * H, f = g.gw / W, d = new Uint8Array(N * CLN * 4);   // high clouds (hc) are on the 2,5 km grid
@@ -1148,14 +1150,16 @@ function deckShow(s){
   if (DECK.userData.tex.value) DECK.userData.tex.value.dispose();
   DECK.userData.tex.value = deckTexture(s); DECK.visible = true; deckFollow();
 }
-// clouds only near what is being looked at: a square around the target, faded out beyond uR km from the camera
+// clouds only near what is being looked at: a square around the target, faded out beyond uR km from its centre; from above (steep view) the whole visible area
 const dfw = new THREE.Vector3();
 window.deckFollow = deckFollow;
 function deckFollow(){
   if (!DECK || !DECK.visible) return;
-  const D = cam.position.distanceTo(ctl.target), R = Math.min(180, Math.max(15, D * 1.6)), S = R * 2.2;
+  const D = cam.position.distanceTo(ctl.target), top = (cam.position.y - ctl.target.y) / Math.max(D, 1e-3) > .8;   // looking down steeper than ~53°
+  const R = Math.max(15, D * (top ? 2.2 : 1.1)), S = R * 2.2;
   cam.getWorldDirection(dfw); dfw.y = 0; if (dfw.lengthSq() > 1e-6) dfw.normalize();
-  DECK.userData.c.value.set(ctl.target.x + dfw.x * R * .45, ctl.target.z + dfw.z * R * .45, S); DECK.userData.r.value = R;
+  const ah = top ? 0 : R * .45;
+  DECK.userData.c.value.set(ctl.target.x + dfw.x * ah, ctl.target.z + dfw.z * ah, S); DECK.userData.r.value = top ? 1e6 : R;
   const camZ = cam.position.y * 1000;
   DECK.children.forEach((m, k) => { m.visible = D < 120 || k % 2 === 0; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
 }
