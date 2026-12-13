@@ -23,15 +23,36 @@ def get(u, tries=4):
             time.sleep(20 * (a + 1))
 
 
+BASE = 'https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/{run}/arome/0025/{p}/arome__0025__{p}__{b}__{run}.grib2'
+BLOCKS = ['00H06H', '07H12H', '13H18H', '19H24H', '25H30H', '31H36H', '37H42H', '43H48H', '49H51H']
+
+
+def exists(u):
+    try:
+        urllib.request.urlopen(urllib.request.Request(u, method='HEAD', headers=UA), timeout=60)
+        return True
+    except Exception:
+        return False
+
+
 def latest():
-    j = json.loads(get('https://www.data.gouv.fr/api/1/datasets/paquets-arome-resolution-0-025deg/').read())
-    files = {}
-    for r in j['resources']:
-        m = re.match(r'arome__0025__(\w+?)__(\d+)H(\d+)H__(.+)\.grib2', r['title'])
-        if m:
-            files.setdefault(m.group(4), {}).setdefault(m.group(1), []).append((int(m.group(2)), r['url']))
-    run = max(files)
-    return run, files[run]
+    """newest run whose files are on Météo-France's storage (needs at least 36 h of forecast)"""
+    now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
+    for back in range(0, 40):
+        t = now - datetime.timedelta(hours=back)
+        if t.hour % 3:
+            continue
+        run = t.strftime('%Y-%m-%dT%H:00:00Z')
+        if not exists(BASE.format(run=run, p='IP1', b='31H36H')):
+            continue
+        F = {}
+        for p in ('IP1', 'IP2', 'SP2'):
+            F[p] = [(int(b[:2]), BASE.format(run=run, p=p, b=b)) for b in BLOCKS if exists(BASE.format(run=run, p=p, b=b))]
+        n = min(len(v) for v in F.values())
+        print('run', run, 'blocks', {p: len(v) for p, v in F.items()})
+        if n >= 6:
+            return run, {p: v[:n] for p, v in F.items()}
+    raise SystemExit('no complete run found')
 
 
 def download(u, fn):
@@ -145,9 +166,6 @@ def main():
         print('run', run, 'already published')
         return 1
     need = ['IP1', 'IP2', 'SP2']
-    if any(len(F.get(p, [])) < 9 for p in need):
-        print('run', run, 'incomplete', {p: len(F.get(p, [])) for p in need})
-        return 1
     print('run', run, flush=True)
     data = {}
     for p in need:
