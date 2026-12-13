@@ -1038,9 +1038,10 @@ async function metModel(name){
   const steps = m.hours.map((h, n) => { const v = new Float32Array(N), iv = new Float32Array(N), b = new Float32Array(N), tp = new Float32Array(N), c = new Float32Array(N), hc = new Float32Array(N);
     for (let k = 0; k < N; k++) { const o = (n * N + k) * 4; v[k] = A[o] * 20; iv[k] = A[o + 1] * 20; c[k] = A[o + 2]; b[k] = B[o] * 20; tp[k] = B[o + 1] * 20; hc[k] = B[o + 2] === 255 ? 0 : B[o + 2]; }
     // cloud cover at the heights m.alt: band n of c.png, tile t = level / 3, channel = level % 3
-    const cl = new Float32Array(NL * N), W4 = 4 * m.gw;
-    for (let a = 0; a < NL; a++) { const t = Math.floor(a / 3), ch = a % 3; for (let j = 0; j < m.gh; j++) for (let i = 0; i < m.gw; i++) cl[a * N + j * m.gw + i] = Cl[((n * m.gh + j) * W4 + t * m.gw + i) * 4 + ch]; }
-    return {t:new Date(r0.getTime() + h * 36e5), src:name === 'arome' ? 'AROME' : 'ECMWF', v, iv, b, tp, c, cl, hc}; });
+    // (AROME: on a finer grid cgw x cgh, refined with AROME HD)
+    const cw = m.cgw || m.gw, ch_ = m.cgh || m.gh, NC = cw * ch_, cl = new Float32Array(NL * NC), W4 = 4 * cw;
+    for (let a = 0; a < NL; a++) { const t = Math.floor(a / 3), ch = a % 3; for (let j = 0; j < ch_; j++) for (let i = 0; i < cw; i++) cl[a * NC + j * cw + i] = Cl[((n * ch_ + j) * W4 + t * cw + i) * 4 + ch]; }
+    return {t:new Date(r0.getTime() + h * 36e5), src:name === 'arome' ? 'AROME' : 'ECMWF', v, iv, b, tp, c, cl, hc, cw, ch:ch_}; });
   return ZT.runs[name] = {run:m.run, made:m.made, steps};
 }
 async function ztLoad(){
@@ -1061,7 +1062,7 @@ async function ztLoad(){
         if (!q || q.src !== p.src) continue;
         const g = Math.round((q.t - p.t) / 36e5); if (g < 2 || g > 6) continue;
         for (let h = 1; h < g; h++) { const f = h / g, t = new Date(p.t.getTime() + h * 36e5);
-          if (keep({t})) out.push({t, src:p.src, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f), cl:lerp(p.cl, q.cl, f), hc:lerp(p.hc, q.hc, f)}); }
+          if (keep({t})) out.push({t, src:p.src, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f), cl:lerp(p.cl, q.cl, f), hc:lerp(p.hc, q.hc, f), cw:p.cw, ch:p.ch}); }
       }
       steps = out; }
     ZT.steps = steps;
@@ -1126,13 +1127,13 @@ float lit=(1.-.55*above)*(.88+.12*smoothstep(1.-cv,1.-cv+.4,n));
 gl_FragColor=vec4(vec3(.97,.98,1.)*lit,a*.34*fade*(L>11.5?.55:1.));}`;
 // texture gw x (gh*13): block L = cover at height L (R; block 12 = high clouds) and cover piled above it (G, 3 full levels = 1)
 function deckTexture(s){
-  const g = ZT.g, W = g.gw, H = g.gh, N = W * H, d = new Uint8Array(N * CLN * 4);
-  for (let k = 0; k < N; k++) { let up = 0;
-    for (let a = CLN - 1; a >= 0; a--) { const c = (a === CLN - 1 ? s.hc[k] : s.cl[a * N + k]) / 100, o = (a * N + k) * 4; d[o] = Math.round(c * 255); d[o + 1] = Math.round(Math.min(1, up / 3) * 255); d[o + 3] = 255; up += c; } }
+  const g = ZT.g, W = s.cw, H = s.ch, N = W * H, f = g.gw / W, d = new Uint8Array(N * CLN * 4);   // high clouds (hc) are on the 2,5 km grid
+  for (let k = 0; k < N; k++) { let up = 0; const kc = Math.floor(Math.floor(k / W) * f) * g.gw + Math.floor((k % W) * f);
+    for (let a = CLN - 1; a >= 0; a--) { const c = (a === CLN - 1 ? s.hc[kc] : s.cl[a * N + k]) / 100, o = (a * N + k) * 4; d[o] = Math.round(c * 255); d[o + 1] = Math.round(Math.min(1, up / 3) * 255); d[o + 3] = 255; up += c; } }
   const t = new THREE.DataTexture(d, W, H * CLN); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 function deckShow(s){
-  if (!ZT.cl || !s || !s.cl || !s.cl.length) { if (DECK) DECK.visible = false; return; }
+  if (!ZT.cl || !s || !s.cl || !s.cl.length || !s.cw) { if (DECK) DECK.visible = false; return; }
   const g = ZT.g, W = g.gw * g.res / 1000, H = g.gh * g.res / 1000;
   if (!DECK) {
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);   // unit square, moved and scaled around the view every frame
