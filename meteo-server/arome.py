@@ -1,0 +1,207 @@
+"""AROME 0,025 gradi (Meteo-France, Licence Ouverte 2.0) -> zero termico, inversione e nuvole sul Piemonte montano,
+griglia UTM 32N a 2,5 km, ora per ora. Scrive out/arome/meta.json + a.png (zero termico/inversione/copertura) + b.png (base/cima nubi).
+Ogni ora: righe GH*n .. GH*(n+1) delle due immagini."""
+import json, os, re, sys, time, urllib.request, datetime
+import numpy as np, eccodes
+from pyproj import Transformer
+from PIL import Image
+
+OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'
+LEV = [1000, 950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500, 450, 400]
+GW, GH, X0, Y0, RES = 84, 108, 313250, 5146100, 2500          # same area as the app's 10 km grid (210 x 270 km)
+LAT0, LAT1, LON0, LON1 = 43.9, 46.7, 6.3, 9.6                   # crop box (degrees) around it
+UA = {'User-Agent': 'piemonte3d-app meteo (github actions)'}
+
+
+def get(u, tries=4):
+    for a in range(tries):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=600)
+        except Exception:
+            if a == tries - 1:
+                raise
+            time.sleep(20 * (a + 1))
+
+
+def latest():
+    j = json.loads(get('https://www.data.gouv.fr/api/1/datasets/paquets-arome-resolution-0-025deg/').read())
+    files = {}
+    for r in j['resources']:
+        m = re.match(r'arome__0025__(\w+?)__(\d+)H(\d+)H__(.+)\.grib2', r['title'])
+        if m:
+            files.setdefault(m.group(4), {}).setdefault(m.group(1), []).append((int(m.group(2)), r['url']))
+    run = max(files)
+    return run, files[run]
+
+
+def download(u, fn):
+    with get(u) as r, open(fn, 'wb') as f:
+        while True:
+            b = r.read(1 << 22)
+            if not b:
+                break
+            f.write(b)
+
+
+class Crop:
+    def __init__(s, h):
+        g = lambda k: eccodes.codes_get(h, k)
+        s.ni, s.nj = g('Ni'), g('Nj')
+        la0, lo0 = g('latitudeOfFirstGridPointInDegrees'), g('longitudeOfFirstGridPointInDegrees')
+        s.di, s.dj = g('iDirectionIncrementInDegrees'), g('jDirectionIncrementInDegrees')
+        up = g('jScansPositively') == 1
+        lats = la0 + (1 if up else -1) * s.dj * np.arange(s.nj)
+        lons = lo0 + s.di * np.arange(s.ni)
+        s.j = np.where((lats >= LAT0) & (lats <= LAT1))[0]
+        s.i = np.where((lons >= LON0) & (lons <= LON1))[0]
+        s.lat, s.lon = lats[s.j], lons[s.i]
+        # target cell centres -> fractional indices in the crop
+        xs = X0 + (np.arange(GW) + .5) * RES
+        ys = Y0 - (np.arange(GH) + .5) * RES
+        X, Y = np.meshgrid(xs, ys)
+        lon, lat = Transformer.from_crs(32632, 4326, always_xy=True).transform(X, Y)
+        s.fi = (lon - s.lon[0]) / s.di
+        s.fj = (lat - s.lat[0]) / (s.lat[1] - s.lat[0])
+        print('grid', s.ni, s.nj, 'crop', len(s.i), len(s.j), 'lat', s.lat[0], s.lat[-1], 'lon', s.lon[0], s.lon[-1])
+
+    def take(s, vals):
+        a = vals.reshape(s.nj, s.ni)[s.j[0]:s.j[-1] + 1, s.i[0]:s.i[-1] + 1]
+        i0 = np.clip(np.floor(s.fi).astype(int), 0, a.shape[1] - 2)
+        j0 = np.clip(np.floor(s.fj).astype(int), 0, a.shape[0] - 2)
+        fx = np.clip(s.fi - i0, 0, 1)
+        fy = np.clip(s.fj - j0, 0, 1)
+        return (a[j0, i0] * (1 - fx) * (1 - fy) + a[j0, i0 + 1] * fx * (1 - fy)
+                + a[j0 + 1, i0] * (1 - fx) * fy + a[j0 + 1, i0 + 1] * fx * fy).astype(np.float32)
+
+
+CROP = None
+
+
+def read(fn, want):
+    """want(shortName, typeOfLevel, level) -> key or None. Returns {(key, step): grid}"""
+    global CROP
+    out = {}
+    with open(fn, 'rb') as f:
+        while True:
+            h = eccodes.codes_grib_new_from_file(f)
+            if h is None:
+                break
+            try:
+                k = want(eccodes.codes_get(h, 'shortName'), eccodes.codes_get(h, 'typeOfLevel'), eccodes.codes_get(h, 'level'))
+                if k is None:
+                    continue
+                if CROP is None:
+                    CROP = Crop(h)
+                out[(k, int(eccodes.codes_get(h, 'endStep')))] = CROP.take(eccodes.codes_get_values(h))
+            finally:
+                eccodes.codes_release(h)
+    return out
+
+
+def columns(T, Z, C):
+    """T (C), Z (m), C (%) shaped (nlev, n), lowest level first -> zero termico, top of the cold pool, cloud base/top"""
+    n, N = T.shape
+    ar = np.arange(N)
+    zt = np.where(T[-1] > 0, Z[-1] + T[-1] / .0065, np.nan)
+    for i in range(n - 2, -1, -1):
+        m = np.isnan(zt) & (T[i] > 0)
+        zt = np.where(m, Z[i] + (Z[i + 1] - Z[i]) * T[i] / (T[i] - T[i + 1] + 1e-6), zt)
+    zt = np.where(np.isnan(zt), np.maximum(0, Z[0] + T[0] / .0065), zt)
+    iv = np.zeros(N, np.float32)
+    done = ~(T[0] <= 0)
+    for i in range(n - 1):
+        m = ~done & (T[i] <= 0) & (T[i + 1] > 0)
+        iv = np.where(m, Z[i] + (Z[i + 1] - Z[i]) * -T[i] / (T[i + 1] - T[i] + 1e-6), iv)
+        done |= m
+    TH = 20
+    ok = C >= TH
+    has = ok.any(0)
+    i0 = np.argmax(ok, 0)
+    j = i0.copy()
+    run = has.copy()
+    for _ in range(1, n):
+        nx = np.minimum(j + 1, n - 1)
+        cont = run & (j + 1 < n) & ok[nx, ar]
+        j = np.where(cont, j + 1, j)
+        run = cont
+    zi, ci = Z[i0, ar], C[i0, ar]
+    pm = np.maximum(i0 - 1, 0)
+    zp, cp = Z[pm, ar], C[pm, ar]
+    base = np.where(i0 == 0, 0, zp + (zi - zp) * (TH - cp) / np.maximum(1, ci - cp))
+    nn = np.minimum(j + 1, n - 1)
+    zj, cj, zn, cn = Z[j, ar], C[j, ar], Z[nn, ar], C[nn, ar]
+    top = np.where(j == n - 1, zj + 300, zj + (zn - zj) * (cj - TH) / np.maximum(1, cj - cn))
+    return zt, iv, np.where(has, base, 0), np.where(has, top, 0)
+
+
+def main():
+    run, F = latest()
+    os.makedirs(OUT + '/arome', exist_ok=True)
+    try:
+        old = json.loads(get('https://raw.githubusercontent.com/%s/meteo/arome/meta.json' % os.environ.get('GITHUB_REPOSITORY', 'eliamaioli/piemonte3d-app'), 1).read())
+    except Exception:
+        old = {}
+    if old.get('run') == run and '--force' not in sys.argv:
+        print('run', run, 'already published')
+        return 1
+    need = ['IP1', 'IP2', 'SP2']
+    if any(len(F.get(p, [])) < 9 for p in need):
+        print('run', run, 'incomplete', {p: len(F.get(p, [])) for p in need})
+        return 1
+    print('run', run, flush=True)
+    data = {}
+    for p in need:
+        if p == 'IP1':
+            w = lambda s, tl, l: (s, l) if s in ('t', 'z') and tl == 'isobaricInhPa' and l in LEV else None
+        elif p == 'IP2':
+            w = lambda s, tl, l: (s, l) if s == 'cc' and tl == 'isobaricInhPa' and l in LEV else None
+        else:
+            w = lambda s, tl, l: (s, 0) if s in ('lcc', 'mcc', 'hcc') else None
+        for h0, u in sorted(F[p]):
+            fn = '/tmp/%s_%02d.grib2' % (p, h0)
+            t = time.time()
+            download(u, fn)
+            data.update(read(fn, w))
+            os.remove(fn)
+            print(p, h0, '%.0f s' % (time.time() - t), flush=True)
+    steps = sorted({s for (k, s) in data if k == ('t', 850)})
+
+    def pct(a):
+        return a * 100 if np.nanmax(a) <= 1.01 else a
+    A = np.zeros((len(steps) * GH, GW, 3), np.uint8)
+    B = np.zeros_like(A)
+    hours = []
+    q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
+    for s in steps:
+        try:
+            T = np.stack([data[(('t', l), s)] for l in LEV]).reshape(len(LEV), -1) - 273.15
+            Z = np.stack([data[(('z', l), s)] for l in LEV]).reshape(len(LEV), -1) / 9.80665
+            C = np.stack([pct(data[(('cc', l), s)]) for l in LEV]).reshape(len(LEV), -1)
+        except KeyError:
+            print('step', s, 'incomplete')
+            continue
+        zt, iv, cb, ct = columns(T, Z, C)
+        L = [pct(data[((k, 0), s)]).reshape(-1) / 100 if ((k, 0), s) in data else np.zeros(GW * GH) for k in ('lcc', 'mcc', 'hcc')]
+        mx = np.maximum(np.maximum(L[0], L[1]), L[2])
+        rnd = 1 - (1 - L[0]) * (1 - L[1]) * (1 - L[2])
+        tc = np.clip((mx + rnd) / 2 * 100, 0, 100)
+        n = len(hours)
+        A[n * GH:(n + 1) * GH] = np.dstack([q(zt), q(iv), np.round(tc).astype(np.uint8).reshape(GH, GW)])
+        B[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.full((GH, GW), 255, np.uint8)])
+        hours.append(s)
+        if s in (3, 24):
+            print('h', s, 'zero termico mediano %.0f m (%.0f-%.0f), copertura media %.0f%%, strati %.0f%%, inversione %.0f%%' % (
+                np.median(zt), np.percentile(zt, 5), np.percentile(zt, 95), tc.mean(), (ct > cb + 1).mean() * 100, (iv > 0).mean() * 100))
+    A, B = A[:len(hours) * GH], B[:len(hours) * GH]
+    Image.fromarray(A).save(OUT + '/arome/a.png', optimize=True)
+    Image.fromarray(B).save(OUT + '/arome/b.png', optimize=True)
+    meta = {'run': run, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': X0, 'y0': Y0, 'res': RES,
+            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
+            'src': 'Meteo-France AROME 0.025, Licence Ouverte 2.0'}
+    json.dump(meta, open(OUT + '/arome/meta.json', 'w'))
+    print('ok', len(hours), 'hours', os.path.getsize(OUT + '/arome/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/arome/b.png') // 1000, 'kB')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

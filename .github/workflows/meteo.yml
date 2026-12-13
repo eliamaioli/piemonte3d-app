@@ -1,0 +1,27 @@
+name: meteo-arome
+on:
+  schedule:
+    - cron: '35 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['meteo-server/**', '.github/workflows/meteo.yml']
+permissions:
+  contents: write
+concurrency: meteo
+jobs:
+  arome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev
+      - run: pip install -q eccodes numpy pyproj pillow
+      - id: calc
+        run: |
+          if python3 meteo-server/arome.py out ${{ github.event_name == 'push' && '--force' || '' }}; then echo new=1 >> $GITHUB_OUTPUT; fi
+      - if: steps.calc.outputs.new == '1'
+        run: |
+          cd out && git init -q -b meteo && git add -A
+          git -c user.name="meteo-bot" -c user.email="actions@github.com" commit -qm "AROME $(python3 -c 'import json;print(json.load(open("arome/meta.json"))["run"])')"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git meteo
