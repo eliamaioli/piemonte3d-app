@@ -72,7 +72,8 @@ class Crop:
         s.di, s.dj = g('iDirectionIncrementInDegrees'), g('jDirectionIncrementInDegrees')
         up = g('jScansPositively') == 1
         lats = la0 + (1 if up else -1) * s.dj * np.arange(s.nj)
-        lons = lo0 + s.di * np.arange(s.ni)
+        lons = (lo0 + s.di * np.arange(s.ni) + 180) % 360 - 180
+        print('first point', la0, lo0, 'scan up', up)
         s.j = np.where((lats >= LAT0) & (lats <= LAT1))[0]
         s.i = np.where((lons >= LON0) & (lons <= LON1))[0]
         s.lat, s.lon = lats[s.j], lons[s.i]
