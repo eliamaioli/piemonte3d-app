@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Piemonte 3D</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;margin:0;padding:24px;background:#e9eef1;color:#1b2024}h1{font-size:24px;margin-top:8px}li{margin:10px 0}button{font:600 17px system-ui,sans-serif;padding:12px 18px;border-radius:10px;border:0;background:#1f6feb;color:#fff;margin:6px 0}.ok{color:#1d7a35;font-weight:600}.no{color:#b3261e;font-weight:600}.box{background:#fff;border:1px solid #c9d2d8;border-radius:10px;padding:12px 14px;margin:14px 0}</style></head>
+<body><h1>Piemonte 3D: preparazione</h1>
+<div class="box"><b>1. Permesso di leggere i file</b><br>
+<span id="perm"></span><br><button id="pb" onclick="App.permesso()">Concedi accesso ai file</button></div>
+<div class="box"><b>2. Installa i dati della mappa</b><br>
+Scarica <b>Piemonte3D-dati.zip</b> (e, se vuoi le foto HD, <b>hi5.zip</b>) nella cartella <b>Download</b> del telefono, poi tocca:<br>
+<div id="zl" style="font-size:15px;color:#5b646b;white-space:pre-line"></div>
+<button id="ib" onclick="imp()">Installa i dati</button>
+<div id="pg" style="display:none;margin-top:8px"><div style="height:12px;background:#d5dde2;border-radius:6px;overflow:hidden"><div id="pbar" style="height:100%;width:0;background:#1f6feb"></div></div><div id="pm" style="font-size:15px;margin-top:4px"></div></div>
+<p style="font-size:14px;color:#5b646b;margin-bottom:0">Ci vogliono alcuni minuti. Alla fine la mappa si apre da sola e puoi cancellare gli zip dalla cartella Download.</p></div>
+<details class="box"><summary><b>In alternativa: copia i dati a mano</b></summary>
+<ol><li>Metti la cartella <b>Piemonte3D</b> (estratta dallo zip o copiata dal PC) in <b>Memoria interna &gt; Documents</b>.</li>
+<li>Dentro devono esserci direttamente overview.json e le cartelle g5, go5, t50…</li></ol>
+<button onclick="App.riprova()">Ho finito: apri la mappa</button></details>
+<script>const ok='{{PERM}}'==='ok';document.getElementById('perm').innerHTML=ok?'<span class="ok">Permesso concesso</span>':'<span class="no">Permesso non ancora concesso</span>: tocca il pulsante e attiva l’interruttore per Piemonte 3D, poi torna indietro.';if(ok)document.getElementById('pb').style.display='none';
+const zl=document.getElementById('zl');try{const t=App.trova();zl.textContent=ok?(t?'Trovati:\n'+t:'Nessuno zip trovato in Download.'):'Prima concedi l’accesso ai file (punto 1).';}catch(e){}
+function imp(){if(!ok){App.permesso();return;}document.getElementById('ib').disabled=true;document.getElementById('pg').style.display='block';App.importa();}
+function prog(p,m){const pm=document.getElementById('pm');if(p<0){pm.innerHTML='<span class=no>'+m+'</span>';document.getElementById('ib').disabled=false;return;}document.getElementById('pbar').style.width=p+'%';pm.textContent=(p>=100?'Fatto! Apro la mappa…':'Installazione '+p+'% · '+m);}
+</script>
+</body></html>
