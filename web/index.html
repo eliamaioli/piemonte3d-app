@@ -1114,6 +1114,17 @@ async function ztLoad(){
       if (!v && e) { let ok = 0; for (let i = 0; i < n; i++) if (!isNaN(e.v[i])) ok++; if (ok > n * .9) v = e; }
       if (v) steps.push({t: dt, src, v: v.v, iv: v.iv, b: v.b, tp: v.t, c: v.c});
     }
+    // hourly frames: between two model steps of the same source, fill the missing hours with a linear blend
+    { const lerp = (p, q, f) => { const o = new Float32Array(p.length); for (let i = 0; i < p.length; i++) { const x = p[i], y = q[i]; o[i] = isNaN(x) ? (f < .5 ? x : y) : isNaN(y) ? (f < .5 ? x : y) : x + (y - x) * f; } return o; };
+      const out = [];
+      for (let k = 0; k < steps.length; k++) {
+        const p = steps[k], q = steps[k + 1]; out.push(p);
+        if (!q || q.src !== p.src) continue;
+        const g = Math.round((q.t - p.t) / 36e5); if (g < 2 || g > 6) continue;
+        for (let h = 1; h < g; h++) { const f = h / g, t = new Date(p.t.getTime() + h * 36e5); if (t.getTime() < now.getTime() - 3 * 36e5) continue;
+          out.push({t, src:p.src, mix:true, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f)}); }
+      }
+      steps.length = 0; out.forEach(x => steps.push(x)); }
     ZT.steps = steps; ZT.t = meta.t; ZT.v = meta.v || 1;
     let best = 0; steps.forEach((s, i) => { if (Math.abs(s.t - now) < Math.abs(steps[best].t - now)) best = i; });
     if (ZT.i >= steps.length || !ZT.picked) ZT.i = best;
@@ -1123,7 +1134,7 @@ async function ztLoad(){
       const X = f => f <= 0 ? '0px' : f >= 1 ? '100%' : `calc(11px + ${f.toFixed(5)} * (100% - 22px))`;   // slider thumb is 22 px wide
       for (let i = 1; i <= steps.length; i++) if (i === steps.length || dayKey(steps[i].t) !== dayKey(steps[i0].t)) {
         const sp = document.createElement('span'), a = i0 === 0 ? 0 : (i0 - .5) / n, b = i === steps.length ? 1 : (i - .5) / n, d = steps[i0].t;
-        sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = (i - i0 >= 4 ? DOW[d.getDay()] + ' ' : '') + d.getDate(); sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
+        sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = (i - i0 >= 12 ? DOW[d.getDay()] + ' ' : '') + d.getDate(); sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
         sp.onclick = () => { ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d) && x.t.getHours() >= 12) ; if (ZT.i < 0) ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d)); ZT.picked = true; $('ztH').value = ZT.i; ztApply(); };
         box.appendChild(sp); i0 = i; } }
     ztApply();
