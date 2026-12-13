@@ -191,8 +191,7 @@ vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?
 if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q),1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
 if(uCl>.5){vec4 cl=texture2D(uCT,vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w));if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
-if(ct>cb+1.){float fw=max(fwidth(vH),.02)*3.;float inC=smoothstep(cb-fw,cb+fw,vH)*(1.-smoothstep(ct-fw,ct+fw,vH));
-cc=mix(cc,vec3(.87,.89,.92),inC*.8);cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-fw,cb+fw,vH));}
+if(ct>cb+1.){cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-200.,ct+200.,vH));}   // only the shadow, fading gradually with height: the cloud itself is the 3D volume (no flat band along a contour)
 else cc*=1.-.18*cv;}}
 if(uMet>.5){vec4 zt=texture2D(uZT,vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w));if(zt.a>.5){float z=(zt.r*255.+zt.g)*20.,zi=zt.b*5100.;float fw=max(fwidth(vH),.02);
 float hs=step(.55,fract((gl_FragCoord.x+gl_FragCoord.y)/10.));cc=mix(cc,vec3(.5,.76,1.),max(smoothstep(z-fw,z+fw,vH),zi>1.?1.-smoothstep(zi-fw,zi+fw,vH):0.)*(.2+.45*hs));
