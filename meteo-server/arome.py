@@ -168,6 +168,9 @@ def cloud_levels(Z, C):
             m = np.isnan(v) & (Z[k] <= h) & (h < Z[k + 1])
             v = np.where(m, C[k] + (C[k + 1] - C[k]) * (h - Z[k]) / np.maximum(1, Z[k + 1] - Z[k]), v)
         out[a] = np.where(np.isnan(v), C[-1], v)
+    # lowest height also carries fog / low stratus below it (plains at 100-400 m): max cover of the model levels up to 600 m
+    under = np.where(Z <= 600, C, 0).max(axis=0)
+    out[0] = np.maximum(out[0], under)
     return out
 
 
