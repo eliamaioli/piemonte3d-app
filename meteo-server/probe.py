@@ -1,22 +1,29 @@
-import json, urllib.request, subprocess, collections, re, sys
-def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent':'piemonte3d-probe'}), timeout=120).read()
-for ds in ['paquets-arome-resolution-0-01deg', 'paquets-arome-resolution-0-025deg']:
-    j = json.loads(get('https://www.data.gouv.fr/api/1/datasets/%s/' % ds))
-    res = j['resources']; print('\n==', ds, len(res), 'resources')
-    pk = collections.Counter(); ex = {}
-    for r in res:
-        m = re.match(r'arome__\w+?__(\w+?)__(\w+)__(.+)\.grib2', r['title'])
-        if m: pk[m.group(1)] += 1; ex.setdefault(m.group(1), []).append((m.group(2), m.group(3), r['url']))
-        else: print('other', r['title'], r['url'])
-    for k, n in pk.items():
-        e = ex[k]; print(k, n, 'hours', e[0][0], '..', e[-1][0], 'run', e[0][1], 'url', e[0][2])
-    for k in pk:
-        e = ex[k]; pick = e[min(3, len(e) - 1)]
-        fn = '/tmp/%s_%s.grib2' % (ds[-6:], k)
-        try:
-            open(fn, 'wb').write(get(pick[2]))
-            out = subprocess.run(['grib_ls', '-p', 'shortName,name,typeOfLevel,level,stepRange', fn], capture_output=True, text=True).stdout
-            lines = sorted(set(l.strip() for l in out.splitlines()[2:] if l.strip() and 'messages' not in l))
-            print('\n--', ds, k, pick[0], 'size', len(open(fn,'rb').read()) // 1e6, 'MB, fields', len(lines))
-            print('\n'.join(lines[:120]))
-        except Exception as x: print('ERR', k, x)
+import json, urllib.request, subprocess, time, re
+def req(u, rng=None):
+    h={'User-Agent':'piemonte3d-probe'}
+    if rng: h['Range']=rng
+    return urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=300)
+j = json.loads(req('https://www.data.gouv.fr/api/1/datasets/paquets-arome-resolution-0-025deg/').read())
+urls = {}
+for r in j['resources']:
+    m = re.match(r'arome__0025__(\w+?)__(\w+)__(.+)\.grib2', r['title'])
+    if m: urls.setdefault(m.group(1), []).append((m.group(2), r['url']))
+for k in urls: print(k, [h for h, _ in urls[k]])
+u = urls['IP1'][0][1]
+r = req(u, 'bytes=0-99'); print('range status', r.status, r.headers.get('Content-Range'), r.headers.get('Accept-Ranges'))
+for k in ['IP1', 'IP2', 'HP2', 'HP1']:
+    t = time.time(); fn = '/tmp/%s.grib2' % k
+    with req(urls[k][0][1]) as r, open(fn, 'wb') as f:
+        while True:
+            b = r.read(1 << 22)
+            if not b: break
+            f.write(b)
+    sz = len(open(fn, 'rb').read()) / 1e6
+    out = subprocess.run(['grib_ls', '-p', 'shortName,typeOfLevel,level,stepRange', fn], capture_output=True, text=True).stdout
+    d = {}
+    for l in out.splitlines():
+        p = l.split()
+        if len(p) == 4 and p[3][0].isdigit(): d.setdefault(p[0] + '/' + p[1], set()).add(int(p[2])); d.setdefault('steps', set()).add(p[3])
+    print('\n##', k, '%.0f MB in %.0f s' % (sz, time.time() - t))
+    for a, s in d.items(): print('  ', a, sorted(s, key=str))
+    subprocess.run(['grib_ls', '-g', '-p', 'Ni,Nj,latitudeOfFirstGridPointInDegrees,longitudeOfFirstGridPointInDegrees,iDirectionIncrementInDegrees', '-w', 'count=1', fn])
