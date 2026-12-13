@@ -90,6 +90,7 @@ def main():
     hours = []
     A = np.zeros((HMAX // 3 + 1) * GH * GW * 3, np.uint8).reshape(-1, GW, 3)
     Bm = np.zeros_like(A)
+    Cl = np.zeros((A.shape[0], 4 * GW, 3), np.uint8)
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
     def dl(h):   # download in parallel (network bound), decode one at a time below
         try:
@@ -120,17 +121,19 @@ def main():
         n = len(hours)
         A[n * GH:(n + 1) * GH] = np.dstack([q(zt), q(iv), np.round(tc).astype(np.uint8).reshape(GH, GW)])
         Bm[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.full((GH, GW), 255, np.uint8)])
+        Cl[n * GH:(n + 1) * GH] = arome.cloud_band(arome.cloud_levels(Z, C))
         hours.append(h)
         if h in (0, 72):
             print('h', h, 'zero termico mediano %.0f m, copertura media %.0f%%, strati %.0f%%' % (np.median(zt), tc.mean(), (ct > cb + 1).mean() * 100))
     if len(hours) < 20:
         print('too few ECMWF steps', len(hours))
         return 1
-    A, Bm = A[:len(hours) * GH], Bm[:len(hours) * GH]
+    A, Bm, Cl = A[:len(hours) * GH], Bm[:len(hours) * GH], Cl[:len(hours) * GH]
+    Image.fromarray(Cl).save(OUT + '/ecmwf/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/ecmwf/a.png', optimize=True)
     Image.fromarray(Bm).save(OUT + '/ecmwf/b.png', optimize=True)
     meta = {'run': rs, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': arome.X0, 'y0': arome.Y0, 'res': arome.RES,
-            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'src': 'ECMWF IFS 0.1 open data, CC BY 4.0'}
+            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'alt': arome.ALT, 'src': 'ECMWF IFS 0.1 open data, CC BY 4.0'}
     json.dump(meta, open(OUT + '/ecmwf/meta.json', 'w'))
     print('ok', len(hours), 'steps', os.path.getsize(OUT + '/ecmwf/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/ecmwf/b.png') // 1000, 'kB')
     return 0

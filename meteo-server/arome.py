@@ -156,6 +156,30 @@ def columns(T, Z, C):
     return zt, iv, np.where(has, base, 0), np.where(has, top, 0)
 
 
+ALT = list(range(500, 6001, 500))   # cloud cover at fixed heights (m) for the 3D clouds
+
+
+def cloud_levels(Z, C):
+    """cover (%) at the heights ALT, interpolated between the model levels; Z, C shaped (nlev, n), lowest level first"""
+    out = np.zeros((len(ALT), Z.shape[1]), np.float32)
+    for a, h in enumerate(ALT):
+        v = np.where(h <= Z[0], C[0], np.nan)
+        for k in range(Z.shape[0] - 1):
+            m = np.isnan(v) & (Z[k] <= h) & (h < Z[k + 1])
+            v = np.where(m, C[k] + (C[k + 1] - C[k]) * (h - Z[k]) / np.maximum(1, Z[k + 1] - Z[k]), v)
+        out[a] = np.where(np.isnan(v), C[-1], v)
+    return out
+
+
+def cloud_band(cl):
+    """12 heights -> one band GH x (4*GW) RGB: tile t, channel ch = height t*3+ch"""
+    b = np.zeros((GH, 4 * GW, 3), np.uint8)
+    for a in range(len(ALT)):
+        t, ch = divmod(a, 3)
+        b[:, t * GW:(t + 1) * GW, ch] = np.clip(np.round(cl[a]), 0, 100).astype(np.uint8).reshape(GH, GW)
+    return b
+
+
 def main():
     run, F = latest()
     os.makedirs(OUT + '/arome', exist_ok=True)
@@ -189,6 +213,7 @@ def main():
         return a * 100 if np.nanmax(a) <= 1.01 else a
     A = np.zeros((len(steps) * GH, GW, 3), np.uint8)
     B = np.zeros_like(A)
+    Cl = np.zeros((len(steps) * GH, 4 * GW, 3), np.uint8)
     hours = []
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
     for s in steps:
@@ -207,16 +232,18 @@ def main():
         n = len(hours)
         A[n * GH:(n + 1) * GH] = np.dstack([q(zt), q(iv), np.round(tc).astype(np.uint8).reshape(GH, GW)])
         B[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.full((GH, GW), 255, np.uint8)])
+        Cl[n * GH:(n + 1) * GH] = cloud_band(cloud_levels(Z, C))
         hours.append(s)
         if s in (3, 24):
             print('h', s, 'zero termico mediano %.0f m (%.0f-%.0f), copertura media %.0f%%, strati %.0f%%, inversione %.0f%%' % (
                 np.median(zt), np.percentile(zt, 5), np.percentile(zt, 95), tc.mean(), (ct > cb + 1).mean() * 100, (iv > 0).mean() * 100))
-    A, B = A[:len(hours) * GH], B[:len(hours) * GH]
+    A, B, Cl = A[:len(hours) * GH], B[:len(hours) * GH], Cl[:len(hours) * GH]
+    Image.fromarray(Cl).save(OUT + '/arome/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/arome/a.png', optimize=True)
     Image.fromarray(B).save(OUT + '/arome/b.png', optimize=True)
     meta = {'run': run, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': X0, 'y0': Y0, 'res': RES,
             'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
-            'src': 'Meteo-France AROME 0.025, Licence Ouverte 2.0'}
+            'alt': ALT, 'src': 'Meteo-France AROME 0.025, Licence Ouverte 2.0'}
     json.dump(meta, open(OUT + '/arome/meta.json', 'w'))
     print('ok', len(hours), 'hours', os.path.getsize(OUT + '/arome/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/arome/b.png') // 1000, 'kB')
     return 0
