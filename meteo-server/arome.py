@@ -65,7 +65,7 @@ def download(u, fn):
 
 
 class Crop:
-    def __init__(s, h):
+    def __init__(s, h, gw=GW, gh=GH, res=RES):
         g = lambda k: eccodes.codes_get(h, k)
         s.ni, s.nj = g('Ni'), g('Nj')
         la0, lo0 = g('latitudeOfFirstGridPointInDegrees'), g('longitudeOfFirstGridPointInDegrees')
@@ -78,8 +78,8 @@ class Crop:
         s.i = np.where((lons >= LON0) & (lons <= LON1))[0]
         s.lat, s.lon = lats[s.j], lons[s.i]
         # target cell centres -> fractional indices in the crop
-        xs = X0 + (np.arange(GW) + .5) * RES
-        ys = Y0 - (np.arange(GH) + .5) * RES
+        xs = X0 + (np.arange(gw) + .5) * res
+        ys = Y0 - (np.arange(gh) + .5) * res
         X, Y = np.meshgrid(xs, ys)
         lon, lat = Transformer.from_crs(32632, 4326, always_xy=True).transform(X, Y)
         s.fi = (lon - s.lon[0]) / s.di
@@ -171,13 +171,63 @@ def cloud_levels(Z, C):
     return out
 
 
-def cloud_band(cl):
-    """12 heights -> one band GH x (4*GW) RGB: tile t, channel ch = height t*3+ch"""
-    b = np.zeros((GH, 4 * GW, 3), np.uint8)
+def cloud_band(cl, gw=GW, gh=GH):
+    """12 heights -> one band gh x (4*gw) RGB: tile t, channel ch = height t*3+ch"""
+    b = np.zeros((gh, 4 * gw, 3), np.uint8)
     for a in range(len(ALT)):
         t, ch = divmod(a, 3)
-        b[:, t * GW:(t + 1) * GW, ch] = np.clip(np.round(cl[a]), 0, 100).astype(np.uint8).reshape(GH, GW)
+        b[:, t * gw:(t + 1) * gw, ch] = np.clip(np.round(cl[a]), 0, 100).astype(np.uint8).reshape(gh, gw)
     return b
+
+
+# AROME HD 0,01 (1,3 km): only surface fields; its low cloud cover refines the clouds below 2.500 m on a 1,25 km grid
+HD = 'https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/{run}/arome/001/SP2/arome__001__SP2__{h:02d}H__{run}.grib2'
+GW2, GH2, RES2 = GW * 2, GH * 2, RES // 2
+LOW = [a for a, h in enumerate(ALT) if h <= 2500]
+
+
+def hd_low(run, steps):
+    """{step: low cloud cover (%) on the 1,25 km grid}"""
+    import concurrent.futures
+
+    def dl(h):
+        fn = '/tmp/hd_%02d.grib2' % h
+        try:
+            download(HD.format(run=run, h=h), fn)
+            return h, fn
+        except Exception as e:
+            print('HD', h, 'not downloaded:', e, flush=True)
+            return h, None
+    t = time.time()
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        files = list(ex.map(dl, steps))
+    out, crop = {}, None
+    for h, fn in files:
+        if not fn:
+            continue
+        with open(fn, 'rb') as f:
+            while True:
+                g = eccodes.codes_grib_new_from_file(f)
+                if g is None:
+                    break
+                try:
+                    if eccodes.codes_get(g, 'shortName') == 'lcc':
+                        if crop is None:
+                            crop = Crop(g, GW2, GH2, RES2)
+                        v = crop.take(eccodes.codes_get_values(g))
+                        out[h] = (v * 100 if np.nanmax(v) <= 1.01 else v).reshape(-1)
+                finally:
+                    eccodes.codes_release(g)
+        os.remove(fn)
+    print('AROME HD: %d hours in %.0f s' % (len(out), time.time() - t), flush=True)
+    return out
+
+
+def up2(a):
+    """2,5 km grid (gh*gw flat) -> 1,25 km grid, bilinear-like (repeat + 3x3 mean)"""
+    r = np.repeat(np.repeat(a.reshape(GH, GW), 2, 0), 2, 1).astype(np.float32)
+    p = np.pad(r, 1, mode='edge')
+    return sum(p[j:j + GH2, i:i + GW2] for j in range(3) for i in range(3)).reshape(-1) / 9
 
 
 def main():
@@ -213,7 +263,8 @@ def main():
         return a * 100 if np.nanmax(a) <= 1.01 else a
     A = np.zeros((len(steps) * GH, GW, 3), np.uint8)
     B = np.zeros_like(A)
-    Cl = np.zeros((len(steps) * GH, 4 * GW, 3), np.uint8)
+    Cl = np.zeros((len(steps) * GH2, 4 * GW2, 3), np.uint8)
+    HDL = hd_low(run, steps)
     hours = []
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
     for s in steps:
@@ -232,18 +283,23 @@ def main():
         n = len(hours)
         A[n * GH:(n + 1) * GH] = np.dstack([q(zt), q(iv), np.round(tc).astype(np.uint8).reshape(GH, GW)])
         B[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.round(np.clip(L[2] * 100, 0, 100)).astype(np.uint8).reshape(GH, GW)])   # B = high clouds % (above 6 km)
-        Cl[n * GH:(n + 1) * GH] = cloud_band(cloud_levels(Z, C))
+        cl = np.stack([up2(x) for x in cloud_levels(Z, C)])
+        if s in HDL:   # more (or less) low cloud where AROME HD sees it, at 1,25 km
+            r = (HDL[s] + 5) / (up2(L[0] * 100) + 5)
+            for a in LOW:
+                cl[a] = np.clip(cl[a] * r, 0, 100)
+        Cl[n * GH2:(n + 1) * GH2] = cloud_band(cl, GW2, GH2)
         hours.append(s)
         if s in (3, 24):
             print('h', s, 'zero termico mediano %.0f m (%.0f-%.0f), copertura media %.0f%%, strati %.0f%%, inversione %.0f%%' % (
                 np.median(zt), np.percentile(zt, 5), np.percentile(zt, 95), tc.mean(), (ct > cb + 1).mean() * 100, (iv > 0).mean() * 100))
-    A, B, Cl = A[:len(hours) * GH], B[:len(hours) * GH], Cl[:len(hours) * GH]
+    A, B, Cl = A[:len(hours) * GH], B[:len(hours) * GH], Cl[:len(hours) * GH2]
     Image.fromarray(Cl).save(OUT + '/arome/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/arome/a.png', optimize=True)
     Image.fromarray(B).save(OUT + '/arome/b.png', optimize=True)
     meta = {'run': run, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': X0, 'y0': Y0, 'res': RES,
             'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
-            'alt': ALT, 'src': 'Meteo-France AROME 0.025, Licence Ouverte 2.0'}
+            'alt': ALT, 'cgw': GW2, 'cgh': GH2, 'cres': RES2, 'hd': len(HDL), 'src': 'Meteo-France AROME 0.025 + AROME HD 0.01, Licence Ouverte 2.0'}
     json.dump(meta, open(OUT + '/arome/meta.json', 'w'))
     print('ok', len(hours), 'hours', os.path.getsize(OUT + '/arome/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/arome/b.png') // 1000, 'kB')
     return 0
