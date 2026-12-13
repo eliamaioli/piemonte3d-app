@@ -222,8 +222,8 @@ if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q),1e-4);float l=1.-min(abs(frac
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
 if(uCl>.5){vec4 cl=texture2D(uCT,vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w));if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
 if(ct>cb+1.){float fw=max(fwidth(vH),.02)*3.;float inC=smoothstep(cb-fw,cb+fw,vH)*(1.-smoothstep(ct-fw,ct+fw,vH));
-cc=mix(cc,vec3(.87,.89,.92),inC*.8);cc*=1.-.38*(1.-smoothstep(cb-fw,cb+fw,vH));}
-else cc*=1.-.3*smoothstep(.5,1.,cv);}}
+cc=mix(cc,vec3(.87,.89,.92),inC*.8);cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-fw,cb+fw,vH));}
+else cc*=1.-.18*cv;}}
 if(uMet>.5){vec4 zt=texture2D(uZT,vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w));if(zt.a>.5){float z=(zt.r*255.+zt.g)*20.,zi=zt.b*5100.;float fw=max(fwidth(vH),.02);
 float hs=step(.55,fract((gl_FragCoord.x+gl_FragCoord.y)/10.));cc=mix(cc,vec3(.5,.76,1.),max(smoothstep(z-fw,z+fw,vH),zi>1.?1.-smoothstep(zi-fw,zi+fw,vH):0.)*(.2+.45*hs));
 if(zi>1.)cc=mix(cc,vec3(.03,.28,.85),(1.-smoothstep(1.3*fw,2.6*fw,abs(vH-zi)))*step(.5,fract(vW.x*2.+vW.y*2.)));
@@ -1198,7 +1198,7 @@ const NSL = 7;   // horizontal slices between cloud base and cloud top
 const DECKV = `uniform sampler2D uD;uniform vec4 uG;uniform float uK;varying float vA,vC,vT;varying vec2 vP;
 #include <common>
 #include <logdepthbuf_pars_vertex>
-void main(){vec3 p=position;vec4 d=texture2D(uD,vec2((p.x-uG.x)/uG.z,(p.z-uG.y)/uG.w));float zt=d.r*5100.,zb=d.g*5100.;p.y=mix(zb,zt,uK)/1000.;vA=d.a;vC=d.b;vT=zt-zb;vP=p.xz;
+void main(){vec3 p=position;vec4 d=texture2D(uD,vec2((p.x-uG.x)/uG.z,(p.z-uG.y)/uG.w));float zt=d.r*5100.,zb=d.g*5100.;float w=sin(p.x*.41+uK*5.3)*sin(p.z*.37-uK*3.1)+.5*sin(p.x*1.13-p.z*.97+uK*9.);p.y=(mix(zb,zt,uK)+w*min(zt-zb+200.,1500.)*.22)/1000.;vA=d.a;vC=d.b;vT=zt-zb;vP=p.xz;
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 #include <logdepthbuf_vertex>
 }`;
