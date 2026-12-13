@@ -1,0 +1,12 @@
+name: probe-arome
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/probe.yml', 'meteo-server/probe.py']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-tools
+      - run: python3 meteo-server/probe.py
