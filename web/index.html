@@ -135,7 +135,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
   <label for="tilt">Angolo sull'orizzonte <b id="tiltv">45°</b></label>
   <input id="tilt" type="range" min="4" max="90" step="1" value="45">
-  <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo<br><span id="ver"></span></p>
+  <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
+  <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:14px 0 4px"></p>
 </div>
 <div id="tip"></div>
 <button id="pbtn" aria-label="Mostra o nascondi il pannello">☰</button>
@@ -1275,7 +1276,9 @@ function ztTip(X, Y){
 setInterval(() => ztCheck(false), 10 * 60 * 1000);
 window.appUpd = v => { $('upd').hidden = false; };
 $('updGo').onclick = () => { if (window.App && App.ricarica) App.ricarica(); else location.reload(); };
-try { if (window.App && App.versione) $('ver').textContent = 'Versione della mappa: ' + App.versione(); } catch (e) {}
+try { if (window.App) {
+  const av = App.appVersione ? App.appVersione() : App.meteoOrario ? '4.4' : App.versione ? '4.2 o 4.3' : 'precedente';
+  $('ver').textContent = 'App ' + av + ' · Mappa ' + (App.versione ? App.versione() : '?'); } } catch (e) {}
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ztCheck(false); });
 legend();
 
