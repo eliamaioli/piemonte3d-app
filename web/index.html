@@ -70,19 +70,24 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #prof .rd{position:absolute;right:46px;top:12px;font-weight:600}
 #metbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--pan);border-top:1px solid var(--line);box-shadow:0 -2px 10px #0002;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;box-sizing:border-box}
 #metbar[hidden]{display:none!important}#metbar .mid{flex:1;min-width:0}
-#ztHv{display:block;font:600 14px Barlow,sans-serif;color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 6px;line-height:18px}
-#metDays{position:relative;height:24px}
-#metDays span{position:absolute;top:0;height:24px;box-sizing:border-box;border-radius:6px;background:#eef0f2;color:var(--mut);font:500 12.5px/24px Barlow,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;cursor:pointer}
-#metDays span.on{background:#0847d9;color:#fff}
-#tlw{position:relative;margin-top:6px}#tlw::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:#0847d9;pointer-events:none}
-#tl{height:36px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}#tl::-webkit-scrollbar{display:none}
+#ztHv{display:flex;justify-content:center;align-items:center;gap:8px;font:600 15px Barlow,sans-serif;color:var(--ink);white-space:nowrap;margin:0 0 7px;line-height:20px}
+#ztHv small{font:600 10.5px/16px Barlow,sans-serif;letter-spacing:.04em;color:#0847d9;background:#e7eefc;border-radius:8px;padding:0 7px}#ztHv small.ec{color:#7a4a00;background:#fbefd9}
+#metDays{position:relative;height:28px;background:#eef1f4;border-radius:14px}
+#metDays span{position:absolute;top:2px;height:24px;box-sizing:border-box;border-radius:12px;color:#5b646b;font:500 12.5px/24px Barlow,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:clip;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+#metDays span.on{background:#0847d9;color:#fff;font-weight:600;box-shadow:0 1px 4px #0847d966}
+#tlw{position:relative;margin-top:7px}
+#tlw::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#0847d9;pointer-events:none;border-radius:1px}
+#tlw::before{content:"";position:absolute;left:50%;top:-4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#0847d9;border:2px solid #fff;box-shadow:0 1px 3px #0005;z-index:1;pointer-events:none}
+#tl{height:38px;border-radius:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}#tl::-webkit-scrollbar{display:none}
 #tlIn{padding:0 50%;height:100%;box-sizing:content-box}#tlR{position:relative;height:100%}
-#tlR i{position:absolute;top:0;width:16px;height:100%;margin-left:-8px;scroll-snap-align:center}
-#tlR i::before{content:"";position:absolute;left:7.5px;top:0;width:1px;height:7px;background:#b6bcc4}#tlR i.h3::before{height:12px;background:#6b737c}#tlR i.d0::before{height:36px;width:2px;left:7px;background:#1b2024}
-#tlR i b{position:absolute;top:14px;left:50%;transform:translateX(-50%);font:500 11.5px Barlow,sans-serif;color:var(--mut);white-space:nowrap}#tlR i.d0 b{left:6px;transform:none;color:var(--ink);font-weight:600}
-#metbar button{min-height:44px;width:40px;padding:0;font-size:22px;flex:none;align-self:center}
+#tlR s{position:absolute;top:0;bottom:0;background:#f3f5f7;border-left:2px solid #c9d0d7;text-decoration:none;transition:background .25s}#tlR s:nth-of-type(even){background:#e9edf1}#tlR s.on{background:#dce7fd;border-left-color:#0847d9}
+#tlR s em{position:sticky;left:0;display:inline-block;padding:2px 6px;font:600 10.5px Barlow,sans-serif;font-style:normal;letter-spacing:.03em;text-transform:uppercase;color:#6b737c}#tlR s.on em{color:#0847d9}
+#tlR i{position:absolute;bottom:0;width:16px;height:100%;margin-left:-8px;scroll-snap-align:center}
+#tlR i::before{content:"";position:absolute;left:7.5px;bottom:0;width:1px;height:5px;background:#aab2ba}#tlR i.h3::before{height:9px;background:#7d868f}
+#tlR i b{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font:500 11px Barlow,sans-serif;color:#5b646b;white-space:nowrap}
+#metbar button{min-height:0;width:38px;height:38px;padding:0 0 3px;border:0;border-radius:50%;background:#eef1f4;color:#1b2024;font-size:24px;line-height:1;flex:none;align-self:flex-end;margin-bottom:0}#metbar button:active{background:#dce7fd}
 
-.mb #gpsinfo{bottom:calc(118px + env(safe-area-inset-bottom))}
+.mb #gpsinfo{bottom:calc(128px + env(safe-area-inset-bottom))}
 #upd{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:7;background:#1b2024;color:#fff;border-radius:22px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;font:500 14px Barlow,sans-serif;box-shadow:0 3px 12px #0005}#upd[hidden]{display:none!important}#upd button{background:#fff;color:#1b2024;border:0;min-height:34px;border-radius:17px}
 #gpsinfo{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;display:none}
 [hidden]{display:none!important}
@@ -1023,13 +1028,18 @@ async function ztLoad(){
     if (ZT.i >= steps.length || !ZT.picked) ZT.i = best;
     // hour ruler: scrolled with the finger (16 px per hour, momentum and snapping are the browser's own), the needle in the middle is the hour shown
     $('tlR').style.width = (steps.length - 1) * TLP + 'px';
-    $('tlR').innerHTML = steps.map((x, i) => { const h = x.t.getHours(); return `<i class="${h === 0 ? 'd0' : h % 3 ? '' : 'h3'}" style="left:${i * TLP}px">${h === 0 ? `<b>${DOW[x.t.getDay()]} ${x.t.getDate()}</b>` : h % 3 ? '' : `<b>${h}</b>`}</i>`; }).join('');
-    // day pills above the hour ruler: width proportional to the hours of each day, tap = that day at midday
+    { let html = '', i0 = 0;   // one band per day (alternating shades, the current one blue), then the hour ticks
+      for (let i = 1; i <= steps.length; i++) if (i === steps.length || dayKey(steps[i].t) !== dayKey(steps[i0].t)) {
+        const d = steps[i0].t, a = i0 ? (i0 - .5) * TLP : -TLP / 2, b = i === steps.length ? (i - .5) * TLP : (i - .5) * TLP;
+        html += `<s data-k="${dayKey(d)}" style="left:${a}px;width:${b - a}px"><em>${i - i0 >= 4 ? DOW[d.getDay()] + ' ' + d.getDate() : ''}</em></s>`; i0 = i; }
+      html += steps.map((x, i) => { const h = x.t.getHours(); return `<i class="${h % 3 ? '' : 'h3'}" style="left:${i * TLP}px">${h % 3 || !h ? '' : `<b>${h}</b>`}</i>`; }).join('');
+      $('tlR').innerHTML = html; }
+    // day pills above the hour ruler: width proportional to the hours of each day, tap = that day at midday (no label for the few hours of the evening before)
     { const box = $('metDays'); box.innerHTML = ''; const n = Math.max(1, steps.length - 1); let i0 = 0;
       const X = f => (f * 100).toFixed(3) + '%';
       for (let i = 1; i <= steps.length; i++) if (i === steps.length || dayKey(steps[i].t) !== dayKey(steps[i0].t)) {
         const sp = document.createElement('span'), a = i0 === 0 ? 0 : (i0 - .5) / n, b = i === steps.length ? 1 : (i - .5) / n, d = steps[i0].t;
-        sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = i - i0 < 4 ? '' : (i - i0 >= 12 ? DOW[d.getDay()] + ' ' : '') + d.getDate();   // a few hours of the evening before: no label sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
+        sp.style.left = `calc(${X(a)} + ${a > 0 ? 1.5 : 0}px)`; sp.style.right = `calc(100% - ${X(b)} + ${b < 1 ? 1.5 : 0}px)`; sp.textContent = i - i0 < 4 ? '' : (i - i0 >= 12 ? DOW[d.getDay()] + ' ' : '') + d.getDate(); sp.title = DOW[d.getDay()] + ' ' + d.getDate(); sp.dataset.k = dayKey(d);
         sp.onclick = () => { ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d) && x.t.getHours() >= 12); if (ZT.i < 0) ZT.i = steps.findIndex(x => dayKey(x.t) === dayKey(d)); ZT.picked = true; ztApply(); };
         box.appendChild(sp); i0 = i; } }
     ztApply();
@@ -1118,14 +1128,19 @@ function deckFollow(){
   const camZ = cam.position.y * 1000;
   DECK.children.forEach((m, k) => { m.visible = D < 120 || k % 2 === 0; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
 }
+// day pill, ruler band and title for step s (cheap: also called at every ruler move)
+function ztDay(s){
+  const k = String(dayKey(s.t));
+  document.querySelectorAll('#metDays span, #tlR s').forEach(x => x.classList.toggle('on', x.dataset.k === k));
+  $('ztHv').innerHTML = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]} · ${String(s.t.getHours()).padStart(2, '0')}:00 <small class="${s.src === 'AROME' ? '' : 'ec'}">${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 9 km'}</small>`;
+}
 function ztApply(fromRuler){
   $('ztOn').setAttribute('aria-pressed', ZT.on);
   $('clOn').setAttribute('aria-pressed', ZT.cl);
   const s = ZT.steps[ZT.i]; $('metbar').hidden = !(ZT.on || ZT.cl) || !s; document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (!s || !ZT.cl) deckShow(null);
   U.uMet.value = ZT.on && s ? 1 : 0; U.uCl.value = ZT.cl && s ? 1 : 0;
   if (s) {
-    U.uZT.value = ztTexture(s); [...$('metDays').children].forEach(x => x.classList.toggle('on', +x.dataset.k === dayKey(s.t))); U.uCT.value = clTexture(s); deckShow(s);
-    $('ztHv').textContent = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]}, ore ${String(s.t.getHours()).padStart(2, '0')} · ${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 9 km'}`;
+    ztDay(s); U.uZT.value = ztTexture(s); U.uCT.value = clTexture(s); deckShow(s);
     ztUpdTxt(); if (!fromRuler) tlSet();
   }
   dirty = 3;
@@ -1152,7 +1167,7 @@ $('clOn').onclick = () => ztToggle('cl');
 const TLP = 16;   // px per hour on the ruler
 let tlBusy = 0;
 $('tl').addEventListener('scroll', () => { if (tlBusy) return; tlBusy = requestAnimationFrame(() => { tlBusy = 0;
-  const n = Math.max(0, Math.min(ZT.steps.length - 1, Math.round($('tl').scrollLeft / TLP))); if (n !== ZT.i) { ZT.i = n; ZT.picked = true; ztApply(true); } }); }, {passive:true});
+  const n = Math.max(0, Math.min(ZT.steps.length - 1, Math.round($('tl').scrollLeft / TLP))); if (n !== ZT.i) { ZT.i = n; ZT.picked = true; ztDay(ZT.steps[n]); ztApply(true); } }); }, {passive:true});
 const tlSet = () => { const x = ZT.i * TLP; if (Math.abs($('tl').scrollLeft - x) > TLP / 2) $('tl').scrollLeft = x; };
 const ztStep = d => { const n = Math.max(0, Math.min(ZT.steps.length - 1, ZT.i + d)); if (n === ZT.i) return; ZT.i = n; ZT.picked = true; ztApply(); };
 $('ztPrev').onclick = () => ztStep(-1); $('ztNext').onclick = () => ztStep(1);
