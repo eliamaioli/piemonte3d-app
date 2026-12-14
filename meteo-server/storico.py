@@ -56,6 +56,9 @@ def main():
     if os.path.exists(os.path.join(src, 'rg.json')) and os.path.exists(os.path.join(src, 'rg.png')):   # melt-freeze (rigelo.py)
         m['rg_png'] = keep(os.path.join(src, 'rg.png'), 'rg', dn)
         m['rg'] = json.load(open(os.path.join(src, 'rg.json')))
+    if os.path.exists(os.path.join(src, 'sd.json')) and os.path.exists(os.path.join(src, 'sd.png')):   # weak layers (rigelo.py)
+        m['sd_png'] = keep(os.path.join(src, 'sd.png'), 'sd', dn)
+        m['sd'] = json.load(open(os.path.join(src, 'sd.json')))
     try:   # the day's snapshot is rewritten at most every 6 hours (keeps the archive history small); the last one stays
         made = json.load(open(os.path.join(day, 'meta.json')))['made']
         if (datetime.datetime.fromisoformat(m['made'].replace('Z', '+00:00')) - datetime.datetime.fromisoformat(made.replace('Z', '+00:00'))).total_seconds() < 6 * 3600:

@@ -144,3 +144,11 @@ Nel pannello la neve è ora una sezione a parte, **Neve**, con due tasti:
 - Energia > 0: la superficie fonde (acqua nello strato superficiale). Energia < 0: l'acqua rigela (crosta, ~1 cm per mm d'acqua, stima grossolana). Un ciclo = fusione di almeno 0,1 mm seguita da rigelo completo.
 - `rg.png`: R = cicli in 7 giorni, G = stato (0 senza neve, 1 asciutta, 2 crosta, 3 bagnata adesso), B = mm fusi nelle ultime 24 h ×10 se bagnata, cm di crosta ×10 se crosta.
 - Confronto col radar Sentinel-1 (12-14 dic 2026, neve sopra 1.500 m): alle 13 UTC del 13 dic il modello dà la superficie in fusione sul 51 % dei punti che il radar vede bagnati e sul 19 % di quelli asciutti, alle 17 UTC 19 % contro 4 %.
+
+## Strati deboli (sezione Neve, `neve/sd.png` + `neve/sd.json`, calcolati da `rigelo.py`)
+Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a inizio finestra è letto dall'archivio `storico/strati/AAAA-MM-GG.png`, salvato ogni giorno, così gli strati sepolti restano anche dopo 7 giorni):
+- **brina di superficie**: notti serene (nubi < 40 %), calme (vento AROME HD < 3 m/s), con la superficie più fredda dell'aria e vapore che vi si deposita; ~0,3 mm per ora buona, spazzata via oltre 6 m/s, sparisce se la superficie fonde. Temperatura della superficie dal bilancio di energia;
+- **cristalli sfaccettati**: ore con gradiente nel manto (0 °C al suolo meno la superficie, diviso l'altezza neve dello strato Neve al suolo) oltre 0,1 °C/cm; con almeno 48 ore la superficie è "sfaccettata";
+- **croste** di rigelo (sopra);
+- **sepolti** quando nevica: ≥2 cm sulla brina, ≥10 cm sugli sfaccettati, ≥5 cm su una crosta. La nevicata è AROME HD × quota di neve × densità, scalata ogni giorno con i pluviometri ARPA (misurato / calcolato entro ~20 km): il 9-11 dic 2026 AROME portava in Piemonte fino a 17 mm al giorno di precipitazione dei crinali di confine, mentre i pluviometri ne misuravano 1-2. I nivometri sono troppo rumorosi per questo (±5-15 cm al giorno senza neve).
+- `sd.png`: R = brina in superficie mm ×10, G = brina sepolta mm ×10, B = bit 1 brina in superficie, 2 brina sepolta, 4 superficie sfaccettata, 8 sfaccettati sepolti, 16 crosta sepolta, 32 manto sotto 100 cm, 64 gradiente oltre 0,2 °C/cm. Sono indizi dal modello, non osservazioni.
