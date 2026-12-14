@@ -64,3 +64,25 @@ Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole) e **Sit
 - `temp/AAAA-MM-GG.json` + `temp/AAAA-MM-GG/HH.png` contengono le **temperature ricostruite** di ogni ora (UTC): coefficienti del profilo `[zb, c0, c1, c2, stazioni, errore]` e scarti come in `r.png`. Con il DEM danno la temperatura su ogni versante a qualunque ora passata. Al primo giro si ricostruiscono anche i 7 giorni che ARPA tiene in linea.
 - `neve/AAAA-MM-GG/meta.json` contiene la **neve al suolo** del giorno, cioè la formula, il fattore locale e i nivometri, insieme ai passaggi radar (`radar`). Le immagini satellite `neve/s-<data>.png` e radar `neve/w-<data>.png` si salvano solo quando cambiano, e `meta.json` indica quale usare (`s_png`, `w_png`). Viene riscritto al massimo ogni 6 ore e resta l'ultimo.
 - `stazioni/AAAA-MM-GG.json.gz` contiene i valori orari grezzi di ogni stazione ARPA (temperatura `t`, neve `hs`, vento `vv`/`dv`, umidità `ur`, pioggia `p`). `stazioni.json` ha nomi, coordinate UTM e quote.
+
+## Vento adesso (ramo `meteo`, `vento/`)
+
+`meteo-server/vento.py` gira ogni ora e prende il vento a 10 m e le raffiche dell'ora attuale da **AROME HD 1,3 km**, usando la corsa più recente nella copia Open-Meteo su AWS S3. Sopra applica la correzione del rilievo di MicroMet (Liston & Elder 2006) sul DEM a 100 m:
+- più vento sui versanti esposti al vento e sulle creste convesse (curvatura su 300 m);
+- meno vento sottovento e negli avvallamenti;
+- direzione deviata lungo il pendio.
+
+Il risultato è in `vento/v.png`, su una griglia di 200 m: R = u·4+128, G = v·4+128 (m/s verso est e verso nord), B = raffica·2. In `vento/meta.json` ci sono le ore e gli anemometri ARPA. La pagina colora per intensità, con le classi del bollettino in km/h, e disegna le frecce.
+
+**Verifica** fatta su 5 ore ventose del 10-11 dic 2026 e su circa 75 anemometri:
+
+| Modello | Errore medio | Direzione entro 45° |
+|---|---|---|
+| AROME HD | 1,7 m/s | 66 % |
+| AROME 2,5 km | 1,7 m/s | 66 % |
+| ICON-CH1 | 2,5 m/s | 60 % |
+| ICON-2I | 2,4 m/s | 59 % |
+
+La correzione del rilievo migliora un poco le stazioni sopra i 1.500 m. Spalmare gli scarti delle stazioni sui dintorni invece peggiora il risultato, perché il vento misurato è troppo locale: per questo gli anemometri si mostrano al tocco e non si mescolano al modello. I venti termici sotto la scala di AROME HD non ci sono.
+
+**Archivio** (ramo `storico`, `vento/AAAA-MM-GG/HH.png`): ogni 3 ore si salva il campo AROME HD ritagliato sul Piemonte e si ricalcola la mappa a 200 m con il DEM.
