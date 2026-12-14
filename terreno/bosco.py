@@ -107,13 +107,13 @@ def crown_mask(A, veg):
     return C & np.kron(veg, np.ones((20, 20), bool))
 
 
-def crowns(A, veg):
-    return crown_mask(A, veg).reshape(40, 50, 40, 50).mean(axis=(1, 3))
+def crowns(A, veg, k=40):
+    return crown_mask(A, veg).reshape(k, 2000 // k, k, 2000 // k).mean(axis=(1, 3))
 
 
-def density(x0, y1):
+def density(x0, y1, n=400):
     wc = worldcover(x0, y1); veg = np.isin(wc, (10, 20, 30, 40))
-    out = np.zeros((400, 400), np.uint8); lum = np.full((400, 400), 255, np.uint8)
+    k = n // 10; out = np.zeros((n, n), np.uint8); lum = np.full((n, n), 255, np.uint8)
     jobs = [(i, j) for i in range(10) for j in range(10) if (wc[i * 100:(i + 1) * 100, j * 100:(j + 1) * 100] == 10).mean() > 0.005]
 
     def one(ij):
@@ -125,11 +125,11 @@ def density(x0, y1):
         A = np.asarray(Image.open(io.BytesIO(b)).convert('RGB'))
         if A.max() < 5:
             return ij, None, None
-        L = A.astype(np.float32).mean(-1).reshape(40, 50, 40, 50).mean(axis=(1, 3))
-        return ij, crowns(A, veg[i * 100:(i + 1) * 100, j * 100:(j + 1) * 100]), L
+        L = A.astype(np.float32).mean(-1).reshape(k, 2000 // k, k, 2000 // k).mean(axis=(1, 3))
+        return ij, crowns(A, veg[i * 100:(i + 1) * 100, j * 100:(j + 1) * 100], k), L
     with ThreadPoolExecutor(8) as ex:
         for (i, j), c, L in ex.map(one, jobs):
-            sl = (slice(i * 40, (i + 1) * 40), slice(j * 40, (j + 1) * 40))
+            sl = (slice(i * k, (i + 1) * k), slice(j * k, (j + 1) * k))
             out[sl] = 255 if c is None else np.round(c * 100).astype(np.uint8)
             if L is not None:
                 lum[sl] = np.clip(np.round(L), 0, 254).astype(np.uint8)
@@ -153,7 +153,7 @@ def _quadkeys(lb, z=9):
     return out
 
 
-def altezza(x0, y1):
+def altezza(x0, y1, n=400):
     """altezza delle chiome Meta/WRI 2024 (1 m, immagini Maxar ~2014-2019): % della cella 25 m con alberi >= 5 m.
     Da sola sbaglia a chiazze (laghi, pascoli, boschi persi): si usa solo insieme alla foto, vedi terreno.py."""
     import rasterio
@@ -173,26 +173,28 @@ def altezza(x0, y1):
                 H = np.maximum(H, d)
         except Exception as e:
             print('altezza', q, e, flush=True)
-    return np.round((H >= 5).reshape(400, 25, 400, 25).mean(axis=(1, 3)) * 100).astype(np.uint8)
+    c = 10000 // n
+    return np.round((H >= 5).reshape(n, c, n, c).mean(axis=(1, 3)) * 100).astype(np.uint8)
 
 
 if __name__ == '__main__':
     src, out = sys.argv[1], sys.argv[2]
     groups = {g['g']: g for g in json.load(open(os.path.join(src, 'index.json')))['groups']}
-    for d in ('cat', 'dens', 'luce', 'alt'):
+    n = int(os.environ.get('N', 400)); sf = '' if n == 400 else str(10000 // n)   # N=1000: celle 10 m in dens10/luce10/alt10
+    for d in ('cat', 'dens' + sf, 'luce' + sf, 'alt' + sf):
         os.makedirs(os.path.join(out, d), exist_ok=True)
     for g in sys.argv[3:] or sorted(groups):
         x0, y1 = groups[g]['x0'] - 2.5, groups[g]['y0'] + 2.5      # bordi dei pixel
-        fc, fd = os.path.join(out, 'cat', g + '.png'), os.path.join(out, 'dens', g + '.png')
+        fc, fd = os.path.join(out, 'cat', g + '.png'), os.path.join(out, 'dens' + sf, g + '.png')
         if not os.path.exists(fc):
             k = carta(x0, y1)
             if k is not None:
                 Image.fromarray(k).save(fc, optimize=True)
         if not os.path.exists(fd):
-            dn, lu = density(x0, y1)
-            Image.fromarray(lu).save(os.path.join(out, 'luce', g + '.png'), optimize=True)
+            dn, lu = density(x0, y1, n)
+            Image.fromarray(lu).save(os.path.join(out, 'luce' + sf, g + '.png'), optimize=True)
             Image.fromarray(dn).save(fd, optimize=True)
-        fa = os.path.join(out, 'alt', g + '.png')
+        fa = os.path.join(out, 'alt' + sf, g + '.png')
         if not os.path.exists(fa):
-            Image.fromarray(altezza(x0, y1)).save(fa, optimize=True)
+            Image.fromarray(altezza(x0, y1, n)).save(fa, optimize=True)
         print(g, flush=True)
