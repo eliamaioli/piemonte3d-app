@@ -8,8 +8,9 @@ Per ogni passaggio recente sul Piemonte (4 orbite: discendenti all'alba ~06:35, 
 3. angolo d'incidenza locale: si scartano ombra e layover (fuori 15-75 gradi) e i boschi (ESA WorldCover);
 4. metodo di Nagler et al. (2016): rapporto con la mediana dei passaggi d'autunno della stessa orbita (senza neve bagnata),
    VH pesato di piu' dove l'incidenza e' bassa; sotto -2 dB = neve bagnata;
-5. anche il terreno gelato sotto la neve asciutta scurisce il radar: vale solo sotto lo zero termico + 300 m all'ora del
-   passaggio (ICON-2I ItaliaMeteo, specchio Open-Meteo su AWS).
+5. anche il terreno gelato sotto la neve asciutta scurisce il radar: vale solo dove l'aria all'ora del passaggio e' sopra
+   -2 gradi o lo e' stata sopra 0 nelle 6 ore prima, dai 277 termometri ARPA Piemonte (profilo con la quota con inversione
+   + scarti delle stazioni vicine; errore medio 1,3-2 gradi lasciando fuori una stazione alla volta).
 La neve asciutta e' quasi trasparente per il radar: si vede solo quella bagnata (con acqua liquida).
 
 Scrive out/neve/w.png (griglia UTM 100 m come s.png): 0 = non visto, 1 = visto senza neve bagnata, 2 = neve bagnata
@@ -246,34 +247,69 @@ def reference(T, track, last_day):
     return vv, vh
 
 
-def freezing_level(T, st):
-    """0 degC height (m) at the pass time from ICON-2I (ItaliaMeteo/ARPAE, 2,2 km, mirror Open-Meteo on AWS), on the 100 m grid.
-    Frozen ground under dry snow also darkens the radar: where the cell is well above the freezing level, it cannot be wet snow."""
-    import omfiles
-    tp = datetime.datetime.strptime(st, '%Y%m%dT%H%M%S').replace(tzinfo=datetime.timezone.utc)
-    hr = (tp + datetime.timedelta(minutes=30)).replace(minute=0, second=0, microsecond=0)
-    for back in range(0, 49, 12):
-        run = (hr - datetime.timedelta(hours=back)); run = run.replace(hour=run.hour // 12 * 12)
-        u = (f'https://openmeteo.s3.amazonaws.com/data_spatial/italia_meteo_arpae_icon_2i/{run:%Y/%m/%d/%H}00Z/'
-             f'{hr:%Y-%m-%dT%H}00.om')
+_TEMP = None
+
+
+def stations_temp():
+    """ARPA Piemonte thermometers (hourly, last 7 days): [(x, y, z, {hour: degC})], downloaded once per run"""
+    global _TEMP
+    if _TEMP is not None:
+        return _TEMP
+    from pyproj import Transformer
+    tr = Transformer.from_crs(4326, 32632, always_xy=True)
+    A = 'https://www.arpa.piemonte.it/rischi_naturali/data/tr/terma/'
+    lst = json.loads(get(A + 'terma.geojson'))['features']
+    def one(f):
         try:
-            fn = os.path.join(CACHE, 'fl.om'); os.makedirs(CACHE, exist_ok=True)
-            open(fn, 'wb').write(get(u, tries=2))
+            return json.loads(get(A + f['properties']['sensor'] + '.geojson', tries=3))
         except Exception:
+            return None
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        res = [r for r in ex.map(one, lst) if r]
+    _TEMP = []
+    for d in res:
+        p = d['properties']; k = [k for k in p if isinstance(p[k], dict)]
+        if not k or p.get('quote') is None:
             continue
-        r = omfiles.OmFileReader(fn)
-        F = None
-        for i in range(r.num_children):
-            c = r.get_child_by_index(i)
-            if c.name == 'freezing_level_height':
-                F = np.asarray(c[:], dtype=np.float32)
-        os.remove(fn)
-        if F is None:
-            continue
-        fi = (T.lon - 3.0) / 0.025; fj = (T.lat - 33.7) / 0.02
-        i0 = np.floor(fi).astype(int); j0 = np.floor(fj).astype(int); a = fi - i0; b = fj - j0
-        return F[j0, i0] * (1 - a) * (1 - b) + F[j0, i0 + 1] * a * (1 - b) + F[j0 + 1, i0] * (1 - a) * b + F[j0 + 1, i0 + 1] * a * b
-    return None
+        ser = {t: v['value'] for t, v in p[k[0]].items() if v.get('value') is not None}
+        x, y = tr.transform(*d['geometry']['coordinates'][:2])
+        _TEMP.append((x, y, float(p['quote']), ser))
+    print('  termometri ARPA', len(_TEMP))
+    return _TEMP
+
+
+def air_temp(T, st, prev=0):
+    """air temperature (degC) on the 100 m grid at the pass time (max over the previous `prev` hours if prev > 0):
+    profile with height with an inversion (two straight lines, break height fitted), plus the departures of the
+    stations within ~20 km. Checked leaving out one station at a time: mean error 1,3-2,0 degC (12-14 dic 2026)."""
+    from scipy.ndimage import map_coordinates
+    S = stations_temp()
+    tp = datetime.datetime.strptime(st, '%Y%m%dT%H%M%S') + datetime.timedelta(minutes=30)
+    hours = [(tp - datetime.timedelta(hours=h)).strftime('%Y-%m-%dT%H:00') for h in range(prev + 1)]
+    X, Y, Zs, V = [], [], [], []
+    for x, y, z, ser in S:
+        v = [ser[h] for h in hours if h in ser]
+        if v:
+            X.append(x); Y.append(y); Zs.append(z); V.append(max(v))
+    if len(V) < 40:
+        return None
+    X, Y, Zs, V = map(np.array, (X, Y, Zs, V))
+    best = None
+    for zb in range(200, 2901, 100):
+        A_ = np.stack([np.ones_like(Zs), np.minimum(Zs, zb), np.maximum(Zs - zb, 0)], 1)
+        c, *_ = np.linalg.lstsq(A_, V, rcond=None); e = ((A_ @ c - V) ** 2).sum()
+        if best is None or e < best[0]:
+            best = (e, zb, c)
+    _, zb, c = best
+    prof = lambda z: c[0] + c[1] * np.minimum(z, zb) + c[2] * np.maximum(z - zb, 0)
+    r = V - prof(Zs)
+    gx = X0 + 2500 * (np.arange(84) + .5); gy = Y0 - 2500 * (np.arange(108) + .5)   # departures on a 2,5 km grid, then smooth
+    GX, GY = np.meshgrid(gx, gy)
+    w = np.exp(-((GX[..., None] - X) ** 2 + (GY[..., None] - Y) ** 2) / (2 * 20000.0 ** 2))
+    R = (w * r).sum(-1) / (w.sum(-1) + 0.3)
+    ii, jj = np.mgrid[0:H, 0:W]
+    Rg = map_coordinates(R, [(ii + .5) * RES / 2500 - .5, (jj + .5) * RES / 2500 - .5], order=1, mode='nearest')
+    return prof(np.nan_to_num(T.Z)) + Rg
 
 
 def wet_ratio(cur, ref):
@@ -324,15 +360,16 @@ def main():
         Rm = median_filter(np.nan_to_num(Rc, nan=0), 3)         # 3x3 median against residual speckle
         wet = Rm < THR
         try:
-            fl = freezing_level(T, st)
+            ta, tmax = air_temp(T, st), air_temp(T, st, prev=6)
         except Exception as e:
-            print('  zero termico non disponibile', e); fl = None
-        if fl is not None:
-            wet &= T.Z < fl + 300                               # above the 0 degC line (+300 m) snow cannot be wet
+            print('  termometri non disponibili', e); ta = tmax = None
+        if ta is not None:
+            warm = (ta > -2) | (tmax > 0)                       # snow can be wet only if the air is near 0 degC now or was above 0 in the last 6 h
+            wet &= warm
         state[seen] = np.where(wet[seen], 2, 1)
         t = f'{st[:4]}-{st[4:6]}-{st[6:8]}T{st[9:11]}:{st[11:13]}Z'
         used.append({'t': t, 'orb': tr, 'wet': round(float(np.mean(wet[seen & (T.Z > 1500)])), 3),
-                     'fl': None if fl is None else int(np.nanmedian(fl[seen]))})
+                     'temp': ta is not None})
         print('  ', t, tr, 'celle viste', int(seen.sum()), 'bagnate sopra 1500 m', used[-1]['wet'])
     Image.fromarray(state, 'L').save(os.path.join(D, 'w.png'), optimize=True)
     json.dump({'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'ids': ids, 'passes': used, 'thr': THR,
