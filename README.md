@@ -64,3 +64,91 @@ Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole) e **Sit
 - `temp/AAAA-MM-GG.json` + `temp/AAAA-MM-GG/HH.png` contengono le **temperature ricostruite** di ogni ora (UTC): coefficienti del profilo `[zb, c0, c1, c2, stazioni, errore]` e scarti come in `r.png`. Con il DEM danno la temperatura su ogni versante a qualunque ora passata. Al primo giro si ricostruiscono anche i 7 giorni che ARPA tiene in linea.
 - `neve/AAAA-MM-GG/meta.json` contiene la **neve al suolo** del giorno, cioè la formula, il fattore locale e i nivometri, insieme ai passaggi radar (`radar`). Le immagini satellite `neve/s-<data>.png` e radar `neve/w-<data>.png` si salvano solo quando cambiano, e `meta.json` indica quale usare (`s_png`, `w_png`). Viene riscritto al massimo ogni 6 ore e resta l'ultimo.
 - `stazioni/AAAA-MM-GG.json.gz` contiene i valori orari grezzi di ogni stazione ARPA (temperatura `t`, neve `hs`, vento `vv`/`dv`, umidità `ur`, pioggia `p`). `stazioni.json` ha nomi, coordinate UTM e quote.
+
+## Vento adesso (ramo `meteo`, `vento/`)
+
+`meteo-server/vento.py` gira ogni ora e prende il vento a 10 m e le raffiche dell'ora attuale da **AROME HD 1,3 km**, usando la corsa più recente nella copia Open-Meteo su AWS S3. Sopra applica la correzione del rilievo di MicroMet (Liston & Elder 2006) sul DEM a 100 m:
+- più vento sui versanti esposti al vento e sulle creste convesse (curvatura su 300 m);
+- meno vento sottovento e negli avvallamenti;
+- direzione deviata lungo il pendio.
+
+Il risultato è in `vento/v.png`, su una griglia di 200 m: R = u·4+128, G = v·4+128 (m/s verso est e verso nord), B = raffica·2. In `vento/meta.json` ci sono le ore e gli anemometri ARPA. La pagina colora per intensità, con le classi del bollettino in km/h, e disegna le frecce.
+
+**Verifica** fatta su 5 ore ventose del 10-11 dic 2026 e su circa 75 anemometri:
+
+| Modello | Errore medio | Direzione entro 45° |
+|---|---|---|
+| AROME HD | 1,7 m/s | 66 % |
+| AROME 2,5 km | 1,7 m/s | 66 % |
+| ICON-CH1 | 2,5 m/s | 60 % |
+| ICON-2I | 2,4 m/s | 59 % |
+
+La correzione del rilievo migliora un poco le stazioni sopra i 1.500 m. Spalmare gli scarti delle stazioni sui dintorni invece peggiora il risultato, perché il vento misurato è troppo locale: per questo gli anemometri si mostrano al tocco e non si mescolano al modello. I venti termici sotto la scala di AROME HD non ci sono.
+
+**Archivio** (ramo `storico`, `vento/AAAA-MM-GG/HH.png`): ogni 3 ore si salva il campo AROME HD ritagliato sul Piemonte e si ricalcola la mappa a 200 m con il DEM.
+
+## Nuvole adesso (ramo `meteo`, `nuvole/`)
+
+`meteo-server/nuvole.py` gira ogni ora e prende da **Meteosat** (EUMETSAT, EUMETView WMS, gratuito, © EUMETSAT) l'immagine più recente, che esce ogni 15 minuti, di due prodotti:
+- la maschera delle nuvole (Cloud Mask);
+- la quota della cima (Cloud Top Height).
+
+Il server le restituisce già riproiettate su una griglia UTM di 4 km, circa la dimensione del pixel Meteosat in Piemonte. Le immagini sono colorate, quindi la quota si legge confrontando il colore con la barra della legenda (da 320 a 16.000 m, lineare).
+
+Il satellite vede **la cima delle nubi, non la base**. La pagina usa la cima per tre cose:
+- distinguere nubi basse, medie e alte;
+- lasciare al sole i versanti più alti della cima (mare di nubi);
+- disegnare i cirri, che il satellite conta come nuvola anche quando lasciano passare il sole.
+
+Al tocco la pagina mostra anche il **sole misurato** dal radiometro ARPA più vicino (`radd`, 64 stazioni): radiazione misurata divisa per quella a cielo sereno. In fondo valle d'inverno un valore basso può voler dire ombra.
+
+`nuvole/n.png`: R = 255 nuvola / 1 sereno / 0 senza dato, G = quota della cima / 50 m. L'archivio va nel ramo `storico`, in `nuvole/AAAA-MM-GG/HHMM.png`, circa 2 KB a immagine.
+
+## Neve fresca 24/48/72 h (sezione Neve, `neve/hn.png` + `neve/hn.json`)
+
+`meteo-server/nevefresca.py` gira ogni ora. Il primo problema è che l'aumento dei nivometri da solo non basta: dall'8 al 14 dic 2026, senza nessuna precipitazione, i sensori ARPA si sono mossi ogni giorno fino a 15-25 cm, per vento, assestamento e rumore.
+
+**Stazioni.** L'altezza neve viene prima smussata con una mediana mobile su 5 ore. Un aumento orario conta come neve fresca solo se in quell'ora precipita davvero, cioè se vale almeno una di queste due condizioni, anche nell'ora prima o dopo:
+- AROME HD alla stazione segna almeno 0,1 mm;
+- un pluviometro ARPA entro 10 km segna almeno 0,2 mm.
+
+Con questo filtro, il 14 dic il massimo in 24 h è 3 cm (Passo del Moro), contro 17 cm senza filtro.
+
+**Mappa a 100 m.** Somma ora per ora la precipitazione di AROME HD moltiplicata per due fattori:
+- la quota di neve sul totale, che dipende dalla temperatura di ogni quota rifatta dai termometri: tutta neve sotto -0,5 °C, tutta pioggia sopra +1,5 °C;
+- i centimetri per mm d'acqua, dalla densità della neve nuova di Hedstrom & Pomeroy: 67,9 + 51,3·exp(T/2,6) kg/m³.
+
+Poi la mappa viene corretta con le stazioni, usando il rapporto misurato/calcolato distribuito su circa 20 km.
+
+**Archivio.** Le precipitazioni orarie di AROME HD sono nel ramo `storico`, in `precip/AAAA-MM-GG/HH.png` (0,1 mm). Le ore che mancano vengono scaricate dalla copia Open-Meteo su AWS.
+
+Nel pannello la neve è ora una sezione a parte, **Neve**, con due tasti:
+- **Neve al suolo**, con la neve bagnata del radar;
+- **Neve fresca**, con le finestre 24, 48 e 72 ore.
+
+## Neve ventata 72 h (sezione Neve, `neve/tv.png` + `neve/tv.json`)
+`meteo-server/trasporto.py` gira ogni ora e rifà il bilancio delle ultime 72 ore a passi di 3 ore, sul DTM a 100 m, come SnowTran-3D in piccolo.
+- Vento: AROME HD a 10 m (archivio `storico/vento/`, oppure la copia Open-Meteo su AWS) con la correzione del terreno di MicroMet già usata per lo strato Vento.
+- Neve che il vento può sollevare: la neve fresca di ogni passo (come in `nevefresca.py`) e fino a 3 cm di neve vecchia, solo dove il satellite vede neve e l'aria non è mai andata sopra 0 °C dall'inizio dell'archivio. Neve che ha avuto un disgelo è crostata e non si muove.
+- Soglia del vento a 10 m: 5 m/s (18 km/h) su neve di meno di 24 ore, poi verso Li & Pomeroy (1997) per la neve vecchia asciutta (~8-9 m/s); mai su crosta.
+- Trasporto Q = 2,2e-6 (U^4,04 - Ut^4,04) kg/m/s (Pomeroy & Male 1992) lungo il vento, che segue la capacità del vento con un ritardo di ~200 m. Dove Q cresce la neve viene tolta, dove cala (sottovento alle creste, conche, cambi di pendenza) viene depositata come lastra da 250 kg/m3.
+- `tv.png`: R = accumulo netto cm, G = erosione netta cm, B = ore di trasporto. `tv.json`: versanti caricati sopra 1.800 m per esposizione, anemometri (ore oltre 18 km/h, massimo).
+- Gli anemometri ARPA non correggono la mappa: anche un solo fattore regionale per passo (misurato / calcolato sopra 1.500 m) peggiorava l'errore lascia-una-fuori (12-14 dic 2026: 2,31 -> 2,36 m/s). Il fattore resta in `tv.json` come controllo.
+- Non ancora verificato su un episodio vero (neve fresca + vento): il 12-14 dic 2026 la neve era quasi tutta crostata e i nivometri non mostrano accumuli legati al vento.
+
+## Rigelo e croste (sezione Neve, `neve/rg.png` + `neve/rg.json`)
+`meteo-server/rigelo.py` gira ogni ora e ricalcola, ora per ora per gli ultimi 7 giorni sul DTM a 100 m, l'energia che riceve la superficie della neve a 0 °C. Non basta la linea dello zero termico: al sole la neve fonde anche con l'aria sotto zero, e di notte col cielo sereno rigela anche con l'aria sopra zero.
+- Aria: temperatura ricostruita dai termometri ARPA (archivio di `temp.py`); umidità mediana delle stazioni sopra 1.000 m; vento AROME HD.
+- Sole: posizione del sole, pendenza ed esposizione, ombre delle montagne (orizzonte in 16 direzioni fino a 12 km, in cache) × fattore nuvole misurato dai radiometri ARPA (entro ~15 km), altrove dalle nubi AROME HD (archivio `storico/nubi_hd/`).
+- Onde lunghe: cielo sereno di Brutsaert, più nuvole (AROME HD di notte, radiometri di giorno), parte del terreno col fattore di vista del cielo.
+- Energia > 0: la superficie fonde (acqua nello strato superficiale). Energia < 0: l'acqua rigela (crosta, ~1 cm per mm d'acqua, stima grossolana). Un ciclo = fusione di almeno 0,1 mm seguita da rigelo completo.
+- `rg.png`: R = cicli in 7 giorni, G = stato (0 senza neve, 1 asciutta, 2 crosta, 3 bagnata adesso), B = mm fusi nelle ultime 24 h ×10 se bagnata, cm di crosta ×10 se crosta.
+- Confronto col radar Sentinel-1 (12-14 dic 2026, neve sopra 1.500 m): alle 13 UTC del 13 dic il modello dà la superficie in fusione sul 51 % dei punti che il radar vede bagnati e sul 19 % di quelli asciutti, alle 17 UTC 19 % contro 4 %.
+
+## Strati deboli (sezione Neve, `neve/sd.png` + `neve/sd.json`, calcolati da `rigelo.py`)
+Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a inizio finestra è letto dall'archivio `storico/strati/AAAA-MM-GG.png`, salvato ogni giorno, così gli strati sepolti restano anche dopo 7 giorni):
+- **brina di superficie**: notti serene (nubi < 40 %), calme (vento AROME HD < 3 m/s), con la superficie più fredda dell'aria e vapore che vi si deposita; ~0,3 mm per ora buona, spazzata via oltre 6 m/s, sparisce se la superficie fonde. Temperatura della superficie dal bilancio di energia;
+- **cristalli sfaccettati**: ore con gradiente nel manto (0 °C al suolo meno la superficie, diviso l'altezza neve dello strato Neve al suolo) oltre 0,1 °C/cm; con almeno 48 ore la superficie è "sfaccettata";
+- **croste** di rigelo (sopra);
+- **sepolti** quando nevica: ≥2 cm sulla brina, ≥10 cm sugli sfaccettati, ≥5 cm su una crosta. La nevicata è AROME HD × quota di neve × densità, scalata ogni giorno con i pluviometri ARPA (misurato / calcolato entro ~20 km): il 9-11 dic 2026 AROME portava in Piemonte fino a 17 mm al giorno di precipitazione dei crinali di confine, mentre i pluviometri ne misuravano 1-2. I nivometri sono troppo rumorosi per questo (±5-15 cm al giorno senza neve).
+- `sd.png`: R = brina in superficie mm ×10, G = brina sepolta mm ×10, B = bit 1 brina in superficie, 2 brina sepolta, 4 superficie sfaccettata, 8 sfaccettati sepolti, 16 crosta sepolta, 32 manto sotto 100 cm, 64 gradiente oltre 0,2 °C/cm. Sono indizi dal modello, non osservazioni.

@@ -40,7 +40,8 @@ E2 = F_WGS * (2 - F_WGS)
 def get(u, tries=4):
     for a in range(tries):
         try:
-            return urllib.request.urlopen(u, timeout=120).read()
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'piemonte3d-meteo'}), timeout=60) as r:   # ARPA stalls requests without a User-Agent
+                return r.read()
         except Exception:
             if a == tries - 1:
                 raise
