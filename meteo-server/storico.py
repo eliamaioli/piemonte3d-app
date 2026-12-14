@@ -50,6 +50,9 @@ def main():
     if os.path.exists(os.path.join(src, 'hn.json')) and os.path.exists(os.path.join(src, 'hn.png')):   # fresh snow (nevefresca.py)
         m['hn_png'] = keep(os.path.join(src, 'hn.png'), 'hn', dn)
         m['hn'] = json.load(open(os.path.join(src, 'hn.json')))
+    if os.path.exists(os.path.join(src, 'tv.json')) and os.path.exists(os.path.join(src, 'tv.png')):   # wind-blown snow (trasporto.py)
+        m['tv_png'] = keep(os.path.join(src, 'tv.png'), 'tv', dn)
+        m['tv'] = json.load(open(os.path.join(src, 'tv.json')))
     try:   # the day's snapshot is rewritten at most every 6 hours (keeps the archive history small); the last one stays
         made = json.load(open(os.path.join(day, 'meta.json')))['made']
         if (datetime.datetime.fromisoformat(m['made'].replace('Z', '+00:00')) - datetime.datetime.fromisoformat(made.replace('Z', '+00:00'))).total_seconds() < 6 * 3600:
