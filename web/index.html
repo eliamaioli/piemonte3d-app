@@ -1475,7 +1475,7 @@ const WP = (() => {
       if (!w || py[o] < -1e3) { spawn(i); continue; }
       const sp = Math.hypot(w[0], w[1]); spd[i] = sp;
       if (shift) for (let j = T - 1; j > 0; j--) { px[o + j] = px[o + j - 1]; pz[o + j] = pz[o + j - 1]; py[o + j] = py[o + j - 1]; }
-      const f = Math.pow(sp / 10, .8) * 1.2;                                // contrast: screen speed ~ wind^1.8
+      const f = Math.pow(sp / 10, .6) * 1.2;                                // contrast: screen speed ~ wind^1.6 (20 m/s = 40 x 2 m/s)
       px[o] += w[0] * k * f * dt; pz[o] -= w[1] * k * f * dt;
       const h = hFinest(px[o], pz[o]); if (!h) { spawn(i); continue; } py[o] = h[0];
       if (Math.abs(px[o] - cxv) > R || Math.abs(pz[o] - czv) > R) spawn(i);
