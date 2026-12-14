@@ -103,3 +103,25 @@ Il satellite vede **la cima delle nubi, non la base**. La pagina usa la cima per
 Al tocco la pagina mostra anche il **sole misurato** dal radiometro ARPA più vicino (`radd`, 64 stazioni): radiazione misurata divisa per quella a cielo sereno. In fondo valle d'inverno un valore basso può voler dire ombra.
 
 `nuvole/n.png`: R = 255 nuvola / 1 sereno / 0 senza dato, G = quota della cima / 50 m. L'archivio va nel ramo `storico`, in `nuvole/AAAA-MM-GG/HHMM.png`, circa 2 KB a immagine.
+
+## Neve fresca 24/48/72 h (sezione Neve, `neve/hn.png` + `neve/hn.json`)
+
+`meteo-server/nevefresca.py` gira ogni ora. Il primo problema è che l'aumento dei nivometri da solo non basta: dall'8 al 14 dic 2026, senza nessuna precipitazione, i sensori ARPA si sono mossi ogni giorno fino a 15-25 cm, per vento, assestamento e rumore.
+
+**Stazioni.** L'altezza neve viene prima smussata con una mediana mobile su 5 ore. Un aumento orario conta come neve fresca solo se in quell'ora precipita davvero, cioè se vale almeno una di queste due condizioni, anche nell'ora prima o dopo:
+- AROME HD alla stazione segna almeno 0,1 mm;
+- un pluviometro ARPA entro 10 km segna almeno 0,2 mm.
+
+Con questo filtro, il 14 dic il massimo in 24 h è 3 cm (Passo del Moro), contro 17 cm senza filtro.
+
+**Mappa a 100 m.** Somma ora per ora la precipitazione di AROME HD moltiplicata per due fattori:
+- la quota di neve sul totale, che dipende dalla temperatura di ogni quota rifatta dai termometri: tutta neve sotto -0,5 °C, tutta pioggia sopra +1,5 °C;
+- i centimetri per mm d'acqua, dalla densità della neve nuova di Hedstrom & Pomeroy: 67,9 + 51,3·exp(T/2,6) kg/m³.
+
+Poi la mappa viene corretta con le stazioni, usando il rapporto misurato/calcolato distribuito su circa 20 km.
+
+**Archivio.** Le precipitazioni orarie di AROME HD sono nel ramo `storico`, in `precip/AAAA-MM-GG/HH.png` (0,1 mm). Le ore che mancano vengono scaricate dalla copia Open-Meteo su AWS.
+
+Nel pannello la neve è ora una sezione a parte, **Neve**, con due tasti:
+- **Neve al suolo**, con la neve bagnata del radar;
+- **Neve fresca**, con le finestre 24, 48 e 72 ore.
