@@ -155,7 +155,7 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 - **sepolti** quando nevica: ≥2 cm sulla brina, ≥10 cm sugli sfaccettati, ≥5 cm su una crosta. La nevicata è AROME HD × quota di neve × densità, scalata ogni giorno con i pluviometri ARPA (misurato / calcolato entro ~20 km): il 9-11 dic 2026 AROME portava in Piemonte fino a 17 mm al giorno di precipitazione dei crinali di confine, mentre i pluviometri ne misuravano 1-2. I nivometri sono troppo rumorosi per questo (±5-15 cm al giorno senza neve).
 - `sd.png`: R = brina in superficie mm ×10, G = brina sepolta mm ×10, B = bit 1 brina in superficie, 2 brina sepolta, 4 superficie sfaccettata, 8 sfaccettati sepolti, 16 crosta sepolta, 32 manto sotto 100 cm, 64 gradiente oltre 0,2 °C/cm. Sono indizi dal modello, non osservazioni.
 
-## Correzioni dopo la revisione delle schede (14 dic 2026, pagina 71)
+## Correzioni dopo la revisione delle schede (14 dic 2026, pagina 73)
 
 - `comune.py`: una sola **neve presente** per Rigelo, Neve ventata e Strati deboli (Neve al suolo ≥ 5 cm, oppure ≥ 2 cm di neve fresca in 72 h; prima solo dove il satellite vedeva neve, che lasciava fuori il 31 %) e una sola **nevicata** (`Nevicata`): AROME HD ora per ora corretto con i pluviometri ARPA (somme su 5 ore, +25 % sotto +1 °C per la neve persa dai pluviometri), fattore archiviato in `storico/precip_fattore/`. I nivometri restano un controllo.
 - `rigelo.py`: al massimo 3 mm d'acqua liquida in superficie (il resto entra nel manto, `acqua_nel_manto_24h_mm_max`); di notte le nuvole vengono da Meteosat (`storico/meteosat_clm/`, come la scheda Nuvole adesso).
