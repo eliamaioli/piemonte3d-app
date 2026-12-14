@@ -135,3 +135,12 @@ Nel pannello la neve è ora una sezione a parte, **Neve**, con due tasti:
 - `tv.png`: R = accumulo netto cm, G = erosione netta cm, B = ore di trasporto. `tv.json`: versanti caricati sopra 1.800 m per esposizione, anemometri (ore oltre 18 km/h, massimo).
 - Gli anemometri ARPA non correggono la mappa: anche un solo fattore regionale per passo (misurato / calcolato sopra 1.500 m) peggiorava l'errore lascia-una-fuori (12-14 dic 2026: 2,31 -> 2,36 m/s). Il fattore resta in `tv.json` come controllo.
 - Non ancora verificato su un episodio vero (neve fresca + vento): il 12-14 dic 2026 la neve era quasi tutta crostata e i nivometri non mostrano accumuli legati al vento.
+
+## Rigelo e croste (sezione Neve, `neve/rg.png` + `neve/rg.json`)
+`meteo-server/rigelo.py` gira ogni ora e ricalcola, ora per ora per gli ultimi 7 giorni sul DTM a 100 m, l'energia che riceve la superficie della neve a 0 °C. Non basta la linea dello zero termico: al sole la neve fonde anche con l'aria sotto zero, e di notte col cielo sereno rigela anche con l'aria sopra zero.
+- Aria: temperatura ricostruita dai termometri ARPA (archivio di `temp.py`); umidità mediana delle stazioni sopra 1.000 m; vento AROME HD.
+- Sole: posizione del sole, pendenza ed esposizione, ombre delle montagne (orizzonte in 16 direzioni fino a 12 km, in cache) × fattore nuvole misurato dai radiometri ARPA (entro ~15 km), altrove dalle nubi AROME HD (archivio `storico/nubi_hd/`).
+- Onde lunghe: cielo sereno di Brutsaert, più nuvole (AROME HD di notte, radiometri di giorno), parte del terreno col fattore di vista del cielo.
+- Energia > 0: la superficie fonde (acqua nello strato superficiale). Energia < 0: l'acqua rigela (crosta, ~1 cm per mm d'acqua, stima grossolana). Un ciclo = fusione di almeno 0,1 mm seguita da rigelo completo.
+- `rg.png`: R = cicli in 7 giorni, G = stato (0 senza neve, 1 asciutta, 2 crosta, 3 bagnata adesso), B = mm fusi nelle ultime 24 h ×10 se bagnata, cm di crosta ×10 se crosta.
+- Confronto col radar Sentinel-1 (12-14 dic 2026, neve sopra 1.500 m): alle 13 UTC del 13 dic il modello dà la superficie in fusione sul 51 % dei punti che il radar vede bagnati e sul 19 % di quelli asciutti, alle 17 UTC 19 % contro 4 %.

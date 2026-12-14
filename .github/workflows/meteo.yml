@@ -44,6 +44,7 @@ jobs:
           if timeout 15m python3 neve.py ../out $F; then N=1; fi
           if timeout 20m python3 nevefresca.py ../out $F; then N=1; fi
           if timeout 15m python3 trasporto.py ../out $F; then N=1; fi
+          if timeout 25m python3 rigelo.py ../out $F; then N=1; fi
           timeout 10m python3 storico.py ../out ../arch || true
           if [ -d ../out/.git ] && [ -n "$(git -C ../out status --porcelain)" ]; then N=1; fi
           echo new=$N >> $GITHUB_OUTPUT
