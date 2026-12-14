@@ -31,6 +31,7 @@ jobs:
           F=${{ github.event_name == 'push' && '--force' || '' }}
           N=0
           if python3 arome.py ../out $F; then N=1; fi
+          if python3 temp.py ../out $F; then N=1; fi
           if python3 ecmwf.py ../out $F; then N=1; fi
           if python3 radar.py ../out $F; then N=1; fi
           if python3 neve.py ../out $F; then N=1; fi

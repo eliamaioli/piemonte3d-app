@@ -49,3 +49,15 @@ all'ora del passaggio è sopra -2 °C o lo è stata sopra 0 °C nelle 6 ore prim
 trasparente. Prima corsa ~25 minuti (riferimenti d'autunno di 5 orbite, conservati con actions/cache), poi ~1 minuto per passaggio nuovo.
 Prova 7→13 dic 2026 (vento forte da ovest il 9-11): nessuna differenza radar fra versanti esposti e riparati, quindi il radar
 non è usato per la neve ventata.
+
+## Temperatura adesso e archivio delle stazioni (ramo `meteo`, `temp/` e `storico/`)
+
+Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole) e **Situazione attuale** (temperatura, neve al suolo, neve bagnata).
+
+`meteo-server/temp.py` (ogni ora) legge i termometri ARPA Piemonte dell'ultima ora completa:
+- **profilo con la quota**: due rette che si incontrano alla quota di rottura (200–2.900 m), così entra l'inversione termica;
+- **differenze locali**: lo scarto di ogni stazione dal profilo, distribuito su una griglia di 2,5 km (pesi su ~20 km).
+
+`temp/meta.json` ha i coefficienti del profilo e le stazioni. `temp/r.png` contiene gli scarti, in decimi di °C + 12,7. La pagina applica la formula a ogni pixel con la sua quota e disegna la linea degli 0 °C. Errore tipico, togliendo una stazione alla volta: circa 1,5 °C. Per confronto, AROME sbaglia di 2,5 °C (14 dic 2026: troppo caldo in pianura, troppo freddo fra 1.200 e 2.500 m).
+
+`storico/AAAA-MM-GG.json.gz` conserva i valori orari di ogni stazione ARPA (ore UTC): temperatura `t`, neve `hs`, vento `vv`/`dv`, umidità `ur`, pioggia `p`. ARPA tiene in linea solo 7 giorni, mentre qui resta tutta la stagione, per ricostruire la storia del manto nevoso. Nomi, coordinate UTM e quote delle stazioni sono in `storico/stazioni.json`.
