@@ -1466,7 +1466,7 @@ const WP = (() => {
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
     const D = cam.position.distanceTo(ctl.target), nR = Math.max(.8, Math.min(40, D * .75)), t = ctl.target;
     if (Math.abs(nR - R) > R * .25 || Math.hypot(t.x - cxv, t.z - czv) > R * .5) { R = nR; cxv = t.x; czv = t.z; for (let i = 0; i < N; i++) spawn(i); }
-    const k = R * .04;                                                      // km of screen travel per (m/s x s)
+    const k = R * .012;                                                     // km of screen travel per (m/s x s) at 10 m/s
     hist += dt; const shift = hist >= .07; if (shift) hist = 0;              // trail points every 0,07 s: trail length grows with the wind
     for (let i = 0; i < N; i++) {
       age[i] += dt; if (age[i] > life[i]) { spawn(i); continue; }
@@ -1475,14 +1475,15 @@ const WP = (() => {
       if (!w || py[o] < -1e3) { spawn(i); continue; }
       const sp = Math.hypot(w[0], w[1]); spd[i] = sp;
       if (shift) for (let j = T - 1; j > 0; j--) { px[o + j] = px[o + j - 1]; pz[o + j] = pz[o + j - 1]; py[o + j] = py[o + j - 1]; }
-      px[o] += w[0] * k * dt; pz[o] -= w[1] * k * dt;
+      const f = Math.pow(sp / 10, .8) * 1.2;                                // contrast: screen speed ~ wind^1.8
+      px[o] += w[0] * k * f * dt; pz[o] -= w[1] * k * f * dt;
       const h = hFinest(px[o], pz[o]); if (!h) { spawn(i); continue; } py[o] = h[0];
       if (Math.abs(px[o] - cxv) > R || Math.abs(pz[o] - czv) > R) spawn(i);
     }
     const ex = st.ex, up = Math.max(8, D * 6);                               // metres above the ground, more from far away
     let q = 0, c4 = 0;
     for (let i = 0; i < N; i++) {
-      const o = i * T, fade = age[i] < 0 ? 0 : Math.min(1, age[i] * 2, (life[i] - age[i]) * 2) * Math.min(1, .25 + spd[i] / 8), a0 = spd[i] < .7 ? 0 : fade;
+      const o = i * T, fade = age[i] < 0 ? 0 : Math.min(1, age[i] * 2, (life[i] - age[i]) * 2) * Math.min(1, .15 + spd[i] / 10), a0 = spd[i] < .7 ? 0 : fade;
       for (let j = 0; j < T - 1; j++) {
         pos[q++] = px[o + j]; pos[q++] = (py[o + j] + up) / 1000 * ex; pos[q++] = pz[o + j];
         pos[q++] = px[o + j + 1]; pos[q++] = (py[o + j + 1] + up) / 1000 * ex; pos[q++] = pz[o + j + 1];
