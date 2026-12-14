@@ -25,8 +25,12 @@ jobs:
           restore-keys: radar-
       - name: dati pubblicati finora
         run: git clone -q --depth 1 -b meteo https://github.com/${{ github.repository }}.git out || mkdir -p out
+      - name: archivio (ramo storico, cresce con commit normali)
+        run: git clone -q --depth 1 -b storico https://github.com/${{ github.repository }}.git arch || (mkdir -p arch && git -C arch init -q -b storico)
       - id: calc
         working-directory: meteo-server
+        env:
+          STORICO: ../arch
         run: |
           F=${{ github.event_name == 'push' && '--force' || '' }}
           N=0
@@ -35,6 +39,8 @@ jobs:
           if python3 ecmwf.py ../out $F; then N=1; fi
           if python3 radar.py ../out $F; then N=1; fi
           if python3 neve.py ../out $F; then N=1; fi
+          python3 storico.py ../out ../arch || true
+          if [ -d ../out/.git ] && [ -n "$(git -C ../out status --porcelain)" ]; then N=1; fi
           echo new=$N >> $GITHUB_OUTPUT
       - name: salva la cache del radar
         if: always()
@@ -48,3 +54,12 @@ jobs:
           rm -rf .git && git init -q -b meteo && git add -A
           git -c user.name="meteo-bot" -c user.email="actions@github.com" commit -qm "meteo $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git meteo
+      - name: pubblica l'archivio
+        if: always()
+        working-directory: arch
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name="meteo-bot" -c user.email="actions@github.com" commit -qm "storico $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git HEAD:storico
+          fi

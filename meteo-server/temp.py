@@ -5,9 +5,14 @@ temp/meta.json + temp/r.png: temperature of the last complete hour.
   profile = two straight lines with height that meet at zb (fitted between 200 and 2900 m: catches the inversion)
   departure = what the stations differ from the profile, spread on the 2,5 km grid (weights ~20 km)
   r.png: departure in tenths of degC + 12,7 (0..254), 84 x 108 cells. The page applies the formula on every pixel.
-storico/AAAA-MM-GG.json.gz: hourly values of every ARPA station for one UTC day (temperature, snow depth, wind,
+Archive (folder STORICO, default OUT/storico; the workflow keeps it in the branch "storico"):
+storico/temp/AAAA-MM-GG.json + AAAA-MM-GG/HH.png: the reconstructed temperature of every hour (UTC), the same
+  formula as above: json {hour: [zb, c0, c1, c2, stations, error]}, HH.png = departures as in r.png.
+  With the DEM it gives the temperature on every slope at any past hour.
+storico/stazioni/AAAA-MM-GG.json.gz: hourly values of every ARPA station for one UTC day (temperature, snow depth, wind,
   humidity, rain) and storico/stazioni.json with name, position and height. ARPA keeps only 7 days online: this
   keeps the whole season (history of the snowpack for the avalanche work).
+  storico/stazioni.json: name, x, y, height of the stations.
 exit 0 = something new, 1 = nothing new."""
 import os, sys, json, gzip, datetime, concurrent.futures, urllib.request, time
 import numpy as np
@@ -75,6 +80,21 @@ def spread(X, Y, r, gx, gy):
     return (w * r).sum(-1) / (w.sum(-1) + 0.3)
 
 
+def hour(T, h, names=False):
+    X, Y, Z, V, nm = [], [], [], [], []
+    for s, (name, x, y, z, ser) in T.items():
+        if h in ser and -45 < ser[h] < 45:
+            X.append(x); Y.append(y); Z.append(z); V.append(float(ser[h])); nm.append(name)
+    out = tuple(map(np.array, (X, Y, Z, V)))
+    return out + (nm,) if names else out
+
+
+def loo(X, Y, r):
+    """error leaving one station out at a time (profile kept, departures without the station)"""
+    w = np.exp(-((X[:, None] - X) ** 2 + (Y[:, None] - Y) ** 2) / (2 * 20000.0 ** 2)); np.fill_diagonal(w, 0)
+    return float(np.mean(np.abs((w * r).sum(1) / (w.sum(1) + 0.3) - r)))
+
+
 def main():
     S = stations()
     T = S['terma']
@@ -82,9 +102,10 @@ def main():
         print('  troppi pochi termometri'); return 1
     new = False
     # ---- archive, one file per UTC day; a day is rewritten only if it now has at least as many values
-    da = os.path.join(OUT, 'storico'); os.makedirs(da, exist_ok=True)
+    ST = os.environ.get('STORICO') or os.path.join(OUT, 'storico')
+    da = os.path.join(ST, 'stazioni'); os.makedirs(da, exist_ok=True)
     meta = {PAR[p]: {s: v[:4] for s, v in S[p].items()} for p in PAR}
-    fs = os.path.join(da, 'stazioni.json')
+    fs = os.path.join(ST, 'stazioni.json')
     try:
         old = json.load(open(fs))
     except Exception:
@@ -108,29 +129,49 @@ def main():
             on = json.load(gzip.open(fn))['n']
         except Exception:
             on = -1
+        now = datetime.datetime.now(datetime.timezone.utc)
+        if d == f'{now:%Y-%m-%d}' and on >= 0 and now.hour % 6 and not FORCE:
+            continue
         if n > on or (n == on and FORCE):
             with gzip.open(fn, 'wt', compresslevel=9) as g:
                 json.dump(rec, g, separators=(',', ':'))
             new = new or n > on
-    # ---- temperature now: last hour with (almost) all the thermometers
     cnt = {}
     for v in T.values():
         for t in v[4]:
             cnt[t] = cnt.get(t, 0) + 1
+    gx = X0 + GR * (np.arange(GW) + .5); gy = Y0 - GR * (np.arange(GH) + .5)
+    GX, GY = np.meshgrid(gx, gy)
+    top7 = sorted(cnt.values())[len(cnt) // 2]          # typical number of thermometers in an hour
+    # ---- archive of the reconstructed temperature, hour by hour
+    dtp = os.path.join(ST, 'temp'); os.makedirs(dtp, exist_ok=True)
+    for d in days:
+        fj = os.path.join(dtp, d + '.json'); os.makedirs(os.path.join(dtp, d), exist_ok=True)
+        try:
+            P = json.load(open(fj))
+        except Exception:
+            P = {}
+        ch = False
+        for hh in range(24):
+            h = f'{d}T{hh:02d}:00'
+            if cnt.get(h, 0) < 0.8 * top7 or (h in P and P[h][4] >= cnt[h] and not FORCE):
+                continue
+            X, Y, Z, V = hour(T, h)
+            zb, c, prof, r = fit(X, Y, Z, V)
+            Image.fromarray(np.clip(np.round((spread(X, Y, r, GX, GY) + 12.7) * 10), 0, 254).astype(np.uint8), 'L').save(
+                os.path.join(dtp, d, f'{hh:02d}.png'), optimize=True)
+            P[h] = [zb] + [round(float(x), 6) for x in c] + [len(V), round(loo(X, Y, r), 2)]
+            ch = True
+        if ch:
+            json.dump(dict(sorted(P.items())), open(fj, 'w'), separators=(',', ':'))
+            new = True
+    # ---- temperature now: last hour with (almost) all the thermometers
     hrs = sorted(cnt)[-8:]
     top = max(cnt[h] for h in hrs)
     h = [h for h in hrs if cnt[h] >= 0.85 * top][-1]
-    X, Y, Z, V, nm = [], [], [], [], []
-    for s, (name, x, y, z, ser) in T.items():
-        if h in ser and -45 < ser[h] < 45:
-            X.append(x); Y.append(y); Z.append(z); V.append(float(ser[h])); nm.append(name)
-    X, Y, Z, V = map(np.array, (X, Y, Z, V))
+    X, Y, Z, V, nm = hour(T, h, names=True)
     zb, c, prof, r = fit(X, Y, Z, V)
-    # error leaving one station out at a time (profile kept, departures without the station)
-    w = np.exp(-((X[:, None] - X) ** 2 + (Y[:, None] - Y) ** 2) / (2 * 20000.0 ** 2)); np.fill_diagonal(w, 0)
-    mae = float(np.mean(np.abs((w * r).sum(1) / (w.sum(1) + 0.3) - r)))
-    gx = X0 + GR * (np.arange(GW) + .5); gy = Y0 - GR * (np.arange(GH) + .5)
-    GX, GY = np.meshgrid(gx, gy)
+    mae = loo(X, Y, r)
     R = spread(X, Y, r, GX, GY)
     dt = os.path.join(OUT, 'temp'); os.makedirs(dt, exist_ok=True)
     try:
