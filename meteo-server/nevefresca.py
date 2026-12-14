@@ -10,7 +10,9 @@ sensors moved every day by up to 15-25 cm (20-38 stations over 5 cm a day): wind
    share of snow from the air temperature at the height of every pixel (temperature rebuilt from the ARPA
    thermometers, see temp.py): all snow below -0,5 degC, all rain above +1,5 degC;
    depth from the new snow density of Hedstrom & Pomeroy (1998): rho = 67,9 + 51,3 exp(T / 2,6) kg/m3.
-3. Map corrected with the stations: ratio measured / computed where either is >= 2 cm, spread ~20 km.
+3. Precipitation corrected hour by hour with the ARPA rain gauges (comune.Nevicata, the same snowfall used by
+   Neve ventata, Rigelo and Strati deboli). Until 14 Dec 2026 the map was scaled with the snow sensors instead:
+   with their daily noise it left up to 26 cm in 72 h in Piemonte while the gauges were dry.
 
 Needs the archive (STORICO): temp/ (hourly temperatures) and precip/ (AROME HD hourly precipitation). Hours of
 precipitation missing in the archive are fetched from the Open-Meteo copy of AROME HD on AWS and archived.
@@ -85,6 +87,8 @@ def temp_at(t, Z, rows=None):
 def arpa(p):
     import concurrent.futures
     A = f'https://www.arpa.piemonte.it/rischi_naturali/data/tr/{p}/'
+    import controllo
+    bad = controllo.scarti(ST, {'nivo': 'hs', 'radd': 'rad', 'pluv': 'p', 'terma': 't', 'velv': 'vv'}.get(p, p))
     fs = json.loads(get(A + p + '.geojson'))['features']
 
     def one(f):
@@ -94,8 +98,9 @@ def arpa(p):
         except Exception:
             return None
         k = [k for k in d if isinstance(d[k], dict)]
+        b = bad.get(q['sensor'], ())                                 # values thrown away by controllo.py
         return (q['name'].title(), q['utm_x_wgs84'], q['utm_y_wgs84'], float(q['quote']),
-                {t: v['value'] for t, v in d[k[0]].items() if v.get('value') is not None} if k else {})
+                {t: v['value'] for t, v in d[k[0]].items() if v.get('value') is not None and t[:13] + ':00' not in b} if k else {})
     with concurrent.futures.ThreadPoolExecutor(16) as ex:
         return [r for r in ex.map(one, fs) if r]
 
@@ -130,6 +135,8 @@ def main():
     niv = arpa('nivo')
     stx = np.array([s[1] for s in niv], float); sty = np.array([s[2] for s in niv], float)
     slon, slat = tr.transform(stx, sty); sfi, sfj = (slat - 37.5) / .01 - I0, (slon + 12) / .01 - J0
+    import comune
+    NV = comune.Nevicata(Zf, fi, fj, ii, jj)
     for k, t in enumerate(hours[1:]):
         P = precip(t)
         if P is None:
@@ -142,10 +149,7 @@ def main():
             Tz = temp_at(t - datetime.timedelta(hours=1), Zf, (ii, jj))
         if Tz is None:
             continue
-        Pz = map_coordinates(P, [fi, fj], order=1)
-        fs = np.clip((1.5 - Tz) / 2, 0, 1)
-        rho = 67.9 + 51.3 * np.exp(np.minimum(Tz, 2) / 2.6)
-        hn = Pz * fs * 100 / rho
+        hn = NV.neve(t, Tz)                                       # corrected with the rain gauges (comune.py)
         age = len(hours) - 2 - k                                  # hours before now
         for w, lim in enumerate((24, 48, 72)):
             if age < lim:
@@ -173,18 +177,7 @@ def main():
         naive = np.maximum(np.diff(hs), 0)
         r = [round(float(inc[-w:].sum()), 1) for w in (24, 48, 72)]
         st.append([name, int(x), int(y), int(z)] + r + [round(float(naive[-24:].sum()), 1)])
-    # ---- map corrected with the stations (only where there is something to correct)
-    if used and st:
-        S = np.array([[s[1], s[2], s[4]] for s in st], float)
-        mod = map_coordinates(acc[0], [(Y0 - S[:, 1]) / RES - .5, (S[:, 0] - X0) / RES - .5], order=1)
-        sel = (S[:, 2] >= 2) | (mod >= 2)
-        if sel.sum() >= 3:
-            lr = np.log((S[sel, 2] + 1) / (mod[sel] + 1))
-            gxx = GX0 + GR * (np.arange(GW) + .5); gyy = GY0 - GR * (np.arange(GH) + .5); GXX, GYY = np.meshgrid(gxx, gyy)
-            w = np.exp(-((GXX[..., None] - S[sel, 0]) ** 2 + (GYY[..., None] - S[sel, 1]) ** 2) / (2 * 20000.0 ** 2))
-            F = np.exp(np.clip((w * lr).sum(-1) / (w.sum(-1) + .5), np.log(.3), np.log(3)))
-            Fg = map_coordinates(F, [(ii + .5) * RES / GR - .5, (jj + .5) * RES / GR - .5], order=1, mode='nearest')
-            acc *= Fg[None]
+    # the map is no longer scaled with the snow sensors (too noisy): the rain gauges correct the precipitation
     im = np.clip(np.round(acc), 0, 255).astype(np.uint8).transpose(1, 2, 0)
     im[~np.isfinite(Z)] = 0
     Image.fromarray(im, 'RGB').save(os.path.join(D, 'hn.png'), optimize=True)
