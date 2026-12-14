@@ -116,10 +116,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
   <div id="ztbox"><span class="lab">Meteo · Previsioni</span>
-  <div class="mtype" role="group" aria-label="Previsioni"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
+  <div class="mtype" role="group" aria-label="Previsioni"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole previste</button></div>
   <p class="hint" id="ztInfo" style="margin-top:4px"></p>
   <span class="lab">Meteo · Situazione attuale</span>
-  <div class="mtype" role="group" aria-label="Situazione attuale"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="ncOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
+  <div class="mtype" role="group" aria-label="Situazione attuale"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="ncOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole adesso</button></div>
   <div class="tleg" id="taleg" hidden>°C <i style="background:#5a2a9e;height:8px"></i>-15 <i style="background:#2f62d8;height:8px"></i>-10 <i style="background:#4fb2f0;height:8px"></i>-5 <i style="background:#c9f0f5;height:8px"></i>0 <i style="background:#e9f0a0;height:8px"></i>+5 <i style="background:#ffc93a;height:8px"></i>+10 <i style="background:#ff7a1f;height:8px"></i>+15 <i style="background:#d6262a;height:8px"></i>+20 <i style="background:#0d1a59;height:3px"></i>linea 0 °C</div><p class="hint" id="taInfo" hidden></p><div class="tleg" id="wileg" hidden>km/h <i style="background:#d9f2d9;height:8px"></i>calmo &lt;10 <i style="background:#8cd973;height:8px"></i>debole &lt;18 <i style="background:#ffd933;height:8px"></i>moderato 18-36 <i style="background:#ff801a;height:8px"></i>forte 36-54 <i style="background:#d91a1a;height:8px"></i>molto forte 54-92 <i style="background:#8c1a99;height:8px"></i>oltre 92 · frecce: dove va il vento</div><p class="hint" id="wiInfo" hidden></p><div class="tleg" id="ncleg" hidden>cima delle nubi <i style="background:#f2f2f2;height:8px;border:1px solid #bbb"></i>basse &lt;2.500 m <i style="background:#a9bccf;height:8px"></i>medie 2.500-6.000 <i style="background:repeating-linear-gradient(45deg,#c9b8e8 0 3px,transparent 3px 6px);height:8px;width:18px"></i>alte, cirri &gt;6.000 · sopra la cima: sole</div><p class="hint" id="ncInfo" hidden></p>
   <span class="lab">Neve</span>
   <div class="mtype" role="group" aria-label="Neve"><button id="snOn" aria-pressed="false"><i class="ic msn"></i>Neve al suolo</button><button id="hfOn" aria-pressed="false"><i class="ic mhf"></i>Neve fresca</button><button id="tvOn" aria-pressed="false"><i class="ic mtv"></i>Neve ventata</button><button id="rgOn" aria-pressed="false"><i class="ic mrg"></i>Rigelo e croste</button><button id="sdOn" aria-pressed="false"><i class="ic msd"></i>Strati deboli</button></div>
@@ -128,7 +128,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="tleg" id="tvleg" hidden>72 ore: accumulo <i style="background:#f4a6c4;height:8px"></i>2-5 cm <i style="background:#e0558f;height:8px"></i>5-15 <i style="background:#b0175e;height:8px"></i>15-30 <i style="background:#5e0a3a;height:8px"></i>oltre 30 · erosione <i style="background:#3a7bd5;height:8px"></i></div><p class="hint" id="tvInfo" hidden></p>
   <div class="tleg" id="rgleg" hidden>superficie <i style="background:#a9c9ec;height:8px"></i>asciutta <i style="background:#e9b46a;height:8px"></i>crosta 1 ciclo <i style="background:#b8641a;height:8px"></i>crosta più cicli <i style="background:#0f9c8c;height:8px"></i>bagnata adesso</div><p class="hint" id="rgInfo" hidden></p>
   <div class="tleg" id="sdleg" hidden>sepolti: <i style="background:#d7263d;height:8px"></i>brina <i style="background:#7b2cbf;height:8px"></i>cristalli sfaccettati <i style="background:#8c5a2b;height:8px"></i>crosta · in superficie: <i style="background:#4cc3e8;height:8px"></i>brina <i style="background:#f2c14e;height:8px"></i>sfaccettata</div><p class="hint" id="sdInfo" hidden></p>
-  <div class="tleg" id="snleg" hidden>neve <i style="background:#e0f0ff;height:8px"></i>1-10 cm <i style="background:#a1ccff;height:8px"></i>10-25 <i style="background:#4f96f0;height:8px"></i>25-50 <i style="background:#294fc7;height:8px"></i>50-100 <i style="background:#6e33bf;height:8px"></i>1-2 m <i style="background:#c72996;height:8px"></i>oltre 2 m <i style="background:repeating-linear-gradient(45deg,#008c80 0 3px,transparent 3px 6px);height:8px;width:18px"></i>bagnata (radar)</div><p class="hint" id="snInfo" hidden></p></div>
+  <div class="tleg" id="snleg" hidden>neve <i style="background:#e0f0ff;height:8px"></i>1-10 cm <i style="background:#a1ccff;height:8px"></i>10-25 <i style="background:#4f96f0;height:8px"></i>25-50 <i style="background:#294fc7;height:8px"></i>50-100 <i style="background:#6e33bf;height:8px"></i>1-2 m <i style="background:#c72996;height:8px"></i>oltre 2 m <span id="snwet" hidden><i style="background:repeating-linear-gradient(45deg,#008c80 0 3px,transparent 3px 6px);height:8px;width:18px"></i>bagnata</span></div><p class="hint" id="snInfo" hidden></p></div>
   <span class="lab">Nomi e sentieri (OpenStreetMap)</span>
   <div class="row">
     <button id="nmPeak" aria-pressed="true">Cime e colli</button>
@@ -170,7 +170,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}};
+const U = {uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -191,7 +191,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1, -0.8); scene.add(sun);
 
 // ---- shader colouring: bands, palettes, contour lines, holes under finer tiles
-const HEAD = `uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uTmp,uWind,uWC,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
+const HEAD = `uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uWet,uTmp,uWind,uWC,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
 float bit(float v,float k){return mod(floor(v/k),2.);}
 vec4 sdc(vec2 q){float f=floor(texture2D(uSD,q).b*255.+.5);vec3 k=bit(f,2.)>.5?vec3(.84,.15,.24):bit(f,8.)>.5?vec3(.48,.17,.75):bit(f,16.)>.5?vec3(.55,.35,.17):bit(f,1.)>.5?vec3(.3,.76,.91):bit(f,4.)>.5?vec3(.95,.76,.31):vec3(0.);float a=bit(f,2.)+bit(f,8.)+bit(f,16.)>.5?.62:bit(f,1.)+bit(f,4.)>.5?.45:0.;return vec4(k*a,a);}uniform vec2 uRGs;
 vec4 rgc(vec2 q){vec3 t=texture2D(uRG,q).rgb*255.;float a=t.g>2.5?.6:t.g>1.5?.55:t.g>.5?.35:0.;vec3 k=t.g>2.5?vec3(.06,.61,.55):t.g>1.5?mix(vec3(.91,.71,.42),vec3(.72,.39,.1),smoothstep(1.,3.,t.r)):vec3(.66,.79,.93);return vec4(k*a,a);}
@@ -220,7 +220,7 @@ float hs=max(0.,uSP.x*(ze-uSP.y)/1000.)*f*clamp(1.-(sd-38.)/22.,.15,1.);
 vec4 sv=texture2D(uSN,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(sv.g>.5){float fr=sv.r/sv.g;hs=fr<.2?0.:max(hs,3.)*clamp(fr/.8,0.,1.);}
 if(hs>=1.){vec3 c=mix(vec3(.88,.94,1.),vec3(.63,.8,1.),smoothstep(1.,10.,hs));c=mix(c,vec3(.31,.59,.94),smoothstep(10.,25.,hs));c=mix(c,vec3(.16,.31,.78),smoothstep(25.,50.,hs));c=mix(c,vec3(.43,.2,.75),smoothstep(50.,100.,hs));c=mix(c,vec3(.78,.16,.59),smoothstep(100.,200.,hs));
 cc=mix(cc,c,.5+.3*smoothstep(1.,40.,hs));
-vec4 ws=texture2D(uWS,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(ws.g>.5&&ws.r/ws.g>.5){float hl=step(.5,fract((gl_FragCoord.x-gl_FragCoord.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow seen by the radar: teal hatching
+if(uWet>.5&&texture2D(uRG,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).g*255.>2.5){float hl=step(.5,fract((gl_FragCoord.x-gl_FragCoord.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow (rigelo.py state 3): teal hatching
 if(uNc>.5){vec4 nv=texture2D(uNT,vec2((vW.x-uNG.x)/uNG.z,(vW.y-uNG.y)/uNG.w));   // clouds now (Meteosat): R = cloud fraction, G = top height / 12750 m
 if(nv.r>.05){float tp=nv.g/max(nv.r,.01)*12750.;float above=tp>1.?smoothstep(tp-60.,tp+60.,vH):0.;   // slopes above the cloud top stay in the sun
 vec3 c=tp<1.?vec3(.82,.84,.88):tp<2500.?vec3(.95):tp<6000.?vec3(.66,.74,.81):vec3(.79,.72,.91);float a=tp>6000.?.35+.3*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/9.)):.62;
@@ -983,20 +983,22 @@ cvs.addEventListener('touchmove', e => {
       const [la, lo] = fromUTM(p.X, p.Y); let snx = '';
       if (SN.on && SN.meta) { const az = (Math.atan2(-sx, sz) * 180 / Math.PI + 360) % 360, v = snAt(p.X, p.Y, p.e, sl, az);
         snx = v === null ? '' : `<br>neve stimata <b>${v < 1 ? 'nessuna' : '~' + (v < 10 ? Math.round(v) : Math.round(v / 5) * 5) + ' cm'}</b>`;
-        if (SN.wet && v >= 1) { const g = SN.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res), w = (c >= 0 && r >= 0 && c < g.w && r < g.h) ? SN.wet[r * g.w + c] : 0;
-          if (w) snx += w === 2 ? ' · <b style="color:#008c80">bagnata</b> (radar)' : ' · asciutta (radar)'; }
+        if (RG.meta && RG.px && v >= 1) { const g = RG.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res);
+          if (c >= 0 && r >= 0 && c < g.w && r < g.h && RG.px[(r * g.w + c) * 4 + 1] === 3) snx += ` · <b style="color:#008c80">bagnata</b> ${oraDati(RG.meta.t)}`; }
         let best = null, bd = 2500; for (const q of SN.meta.st) { const dd = Math.hypot(q[1] - p.X, q[2] - p.Y); if (dd < bd) { bd = dd; best = q; } }
         if (best) snx += `<br><small>nivometro ${best[0]} (${best[3]} m): ${best[5] ? 'sensore ~' + best[4] + ' cm, satellite: senza neve' : best[4] + ' cm misurati'}</small>`; }
       if (SD.on && SD.meta) { const g = SD.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res);
         if (c >= 0 && r >= 0 && c < g.w && r < g.h) { const i = (r * g.w + c) * 4, hsu = SD.px[i] / 10, hb = SD.px[i + 1] / 10, f = SD.px[i + 2], L = [];
           if (f & 2) L.push(`<b style="color:#d7263d">brina sepolta</b> ~${hb.toFixed(hb < 3 ? 1 : 0)} mm`); if (f & 8) L.push('<b style="color:#7b2cbf">cristalli sfaccettati sepolti</b>'); if (f & 16) L.push('<b>crosta sepolta</b>');
           if (f & 1) L.push(`brina in superficie ~${hsu.toFixed(hsu < 3 ? 1 : 0)} mm`); if (f & 4) L.push('superficie sfaccettata (debole se sepolta)');
-          if (f & 32) L.push('manto sottile, sotto 1 m'); if (f & 64) L.push('gradiente forte, oltre 0,2 °C/cm');
+          if (f & 64) L.push('gradiente forte, oltre 0,2 °C/cm');
           snx = `<br>strati deboli: ${L.length ? L.join(' · ') : 'nessun indizio'}` + snx; } }
       if (RG.on && RG.meta) { const g = RG.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res);
         if (c >= 0 && r >= 0 && c < g.w && r < g.h) { const i = (r * g.w + c) * 4, cy_ = RG.px[i], st = RG.px[i + 1], v = RG.px[i + 2] / 10;
-          const t = st === 3 ? `<b style="color:#0f9c8c">bagnata adesso</b>, fusi ~${v < 1 ? '<1' : Math.round(v)} mm d'acqua nelle ultime 24 h` : st === 2 ? `<b>crosta di rigelo</b>${v >= 1 ? ' ~' + Math.round(v) + ' cm (stima grossolana)' : ' sottile'}` : st === 1 ? 'asciutta, mai fusa in 7 giorni' : '';
-          if (t) snx = `<br>superficie: ${t}${cy_ ? ` · ${cy_} ${cy_ === 1 ? 'ciclo' : 'cicli'} di fusione e rigelo in 7 giorni` : ''}` + snx; } }
+          const t = st === 3 ? `<b style="color:#0f9c8c">bagnata ${oraDati(RG.meta.t)}</b>, fusi ~${v < 1 ? '<1' : Math.round(v)} mm d'acqua nelle ultime 24 h` : st === 2 ? `<b>crosta di rigelo</b>${v >= 1 ? ' ~' + Math.round(v) + ' cm (stima grossolana)' : ' sottile'}` : st === 1 ? 'asciutta, mai fusa in 7 giorni' : '';
+          let rd = ''; if (RG.wet && RG.radar && RG.radar.passes.length) { const w = RG.wet[r * g.w + c], q = new Date(RG.radar.passes[RG.radar.passes.length - 1].t);
+            if (w) rd = `<br><small>controllo radar Sentinel-1 (${q.getDate()} ${MON[q.getMonth()]} ${q.getHours() < 12 ? 'all\'alba' : 'di sera'}): ${w === 2 ? 'bagnata' : 'asciutta'}</small>`; }
+          if (t) snx = `<br>superficie: ${t}${cy_ ? ` · ${cy_} ${cy_ === 1 ? 'ciclo' : 'cicli'} di fusione e rigelo in 7 giorni` : ''}` + rd + snx; } }
       if (TV.on && TV.meta) { const g = TV.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res);
         if (c >= 0 && r >= 0 && c < g.w && r < g.h) { const i = (r * g.w + c) * 4, dp = TV.px[i], er = TV.px[i + 1], h = TV.px[i + 2];
           let t = dp >= 2 ? `accumulo <b>~${dp} cm</b>` : er >= 2 ? `erosione <b>~${er} cm</b>` : '<b>niente di rilevante</b>';
@@ -1005,7 +1007,7 @@ cvs.addEventListener('touchmove', e => {
       if (HF.on && HF.meta) { const g = HF.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res), L = [24, 48, 72][HF.w];
         if (c >= 0 && r >= 0 && c < g.w && r < g.h) { const v = HF.px[(r * g.w + c) * 4 + HF.w]; snx = `<br>neve fresca ${L} h <b>${v < 1 ? 'nessuna' : '~' + v + ' cm'}</b>` + snx;
           let best = null, bd = 10000; for (const q of HF.meta.st) { const dd = Math.hypot(q[1] - p.X, q[2] - p.Y) + 3 * Math.abs(q[3] - p.e); if (dd < bd) { bd = dd; best = q; } }
-          if (best) snx = snx.replace(/(neve fresca [^<]*<b>[^<]*<\/b>)/, `$1<br><small>nivometro ${best[0]} (${best[3]} m): +${Math.round(best[4 + HF.w])} cm in ${L} h${HF.w === 0 && best[7] - best[4] >= 3 ? ` (aumento grezzo +${Math.round(best[7])}, senza precipitazione)` : ''}</small>`); } }
+          if (best) snx = snx.replace(/(neve fresca [^<]*<b>[^<]*<\/b>)/, `$1<br><small>nivometro ${best[0]} (${best[3]} m): +${Math.round(best[4 + HF.w])} cm in ${L} h</small>`); } }
       if (NC.on && NC.meta) { const g = NC.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res);
         if (c >= 0 && r >= 0 && c < g.w && r < g.h) { const v = NC.px[(r * g.w + c) * 2], tp = NC.px[(r * g.w + c) * 2 + 1] * 50;
           let rl = '', best = null, bd = 15000; for (const q of NC.meta.rad) { if (q[5] == null) continue; const dd = Math.hypot(q[1] - p.X, q[2] - p.Y) + 3 * Math.abs(q[3] - p.e); if (dd < bd) { bd = dd; best = q; } }
@@ -1286,20 +1288,6 @@ async function snLoad(){
   U.uFG.value.set((fg.x0 - cx) / 1000, -(fg.y0 - cy) / 1000, fg.gw * fg.res / 1000, fg.gh * fg.res / 1000);
   U.uSP.value.set(m.b, m.z0, m.A, m.S);
   SN.meta = m; SN.sat = sat;
-  // wet snow from the Sentinel-1 radar (radar.py): w.png 0 = not seen, 1 = seen, not wet, 2 = wet; R = wet x seen, G = seen
-  try {
-    const rj = await fetch(MET + 'neve/radar.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null);
-    if (rj && (!SN.radar || SN.radar.made !== rj.made)) {
-      const wb = await fetch(MET + 'neve/w.png?' + rj.made).then(r => r.blob());
-      const wm = await createImageBitmap(wb, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c2 = document.createElement('canvas'); c2.width = wm.width; c2.height = wm.height;
-      const x2 = c2.getContext('2d', {willReadFrequently:true}); x2.drawImage(wm, 0, 0); const wp = x2.getImageData(0, 0, wm.width, wm.height).data;
-      const n = wm.width * wm.height, wd = new Uint8Array(n * 4), ws = new Uint8Array(n);
-      for (let i = 0; i < n; i++) { const v = wp[i * 4]; ws[i] = v; wd[i * 4] = v === 2 ? 255 : 0; wd[i * 4 + 1] = v ? 255 : 0; wd[i * 4 + 3] = 255; }
-      if (SN.wtex) SN.wtex.dispose();
-      SN.wtex = new THREE.DataTexture(wd, wm.width, wm.height); SN.wtex.magFilter = SN.wtex.minFilter = THREE.LinearFilter; SN.wtex.needsUpdate = true;
-      SN.radar = rj; SN.wet = ws;
-    }
-  } catch (e) {}
 }
 // same formula as the shader, for the tap readout (cm)
 function snAt(X, Y, e, sl, az){
@@ -1320,12 +1308,13 @@ function snTxt(){
   $('snInfo').innerHTML = `Stima da <b>${m.st.length} nivometri ARPA</b> (${dayKey(t) === dayKey(new Date()) ? 'oggi' : t.getDate() + ' ' + MON[t.getMonth()]} alle ${hm})`
     + (sd ? ` e foto satellitari Sentinel-2 (ultima foto: ${sdt})` : ' (satellite: nessuna foto utile dopo l\'ultima nevicata)')
     + `, boschi esclusi dal satellite. Quota, pendenza ed esposizione di ogni punto; errore tipico <b>±${Math.round(m.mae)} cm</b>. Tocca la mappa per il valore.`
-    + (SN.radar && SN.radar.passes.length ? (() => { const p = SN.radar.passes[SN.radar.passes.length - 1], t = new Date(p.t), h = t.getHours();
-        return `<br>Neve bagnata: radar Sentinel-1, ultimo passaggio ${t.getDate()} ${MON[t.getMonth()]} ${h < 12 ? 'all\'alba' : 'di sera'} (vede attraverso le nuvole; la neve asciutta per il radar è invisibile).`; })() : '');
+    + (RG.meta ? `<br>Tratteggio verde: <b>neve bagnata ${oraDati(RG.meta.t)}</b>, la stessa stima della scheda Rigelo e croste (bilancio di energia ora per ora; il radar Sentinel-1 è solo un controllo).` : '');
 }
 function snApply(){
   $('snOn').setAttribute('aria-pressed', SN.on);
-  U.uSnow.value = SN.on && SN.tex ? 1 : 0; if (SN.tex) { U.uSN.value = SN.tex; U.uSF.value = SN.ftex; } if (SN.wtex) U.uWS.value = SN.wtex;
+  U.uSnow.value = SN.on && SN.tex ? 1 : 0; if (SN.tex) { U.uSN.value = SN.tex; U.uSF.value = SN.ftex; }
+  if (SN.on && !RG.tex && !RG.load) RG.load = rgLoad().then(() => { snApply(); if (RG.on) rgApply(); }).catch(() => {}).finally(() => { RG.load = null; });
+  U.uWet.value = SN.on && RG.tex ? 1 : 0; if (RG.tex) U.uRG.value = RG.tex; $('snwet').hidden = !RG.tex;
   $('snleg').hidden = !(SN.on && SN.tex); $('snInfo').hidden = !SN.on; if (SN.on) snTxt();
   dirty = 3;
 }
@@ -1470,11 +1459,12 @@ async function hfLoad(){
   const g = m.grid; U.uSG.value.set((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, g.w * g.res / 1000, g.h * g.res / 1000);
   HF.meta = m; HF.px = d;
 }
+function oraDati(u){ const t = new Date(u + 'Z'); return (dayKey(t) === dayKey(new Date()) ? 'oggi' : t.getDate() + ' ' + MON[t.getMonth()]) + ' alle ' + String(t.getHours()).padStart(2, '0') + ':00'; }
 function hfTxt(){
   const m = HF.meta; if (!m) return; const L = [24, 48, 72][HF.w];
   const mx = m.st.reduce((a, s) => s[4 + HF.w] > a[1] ? [s, s[4 + HF.w]] : a, [null, 0]);
-  $('hfInfo').innerHTML = `Neve caduta nelle <b>ultime ${L} ore</b>: precipitazione del modello AROME HD trasformata in neve con la temperatura di ogni quota (rifatta dai termometri ARPA) e corretta con i nivometri. `
-    + `Dei nivometri conto solo gli aumenti nelle ore in cui sta davvero precipitando: da soli oscillano di 10-20 cm al giorno per vento e assestamento. `
+  $('hfInfo').innerHTML = `Neve caduta nelle <b>ultime ${L} ore</b> (fino a ${oraDati(m.t)}): precipitazione del modello AROME HD corretta ora per ora con i pluviometri ARPA, trasformata in neve con la temperatura di ogni quota (rifatta dai termometri ARPA). `
+    + `I nivometri servono da controllo: conto solo i loro aumenti nelle ore in cui sta davvero precipitando, perché da soli oscillano di 10-20 cm al giorno. `
     + (mx[0] ? `Massimo misurato: <b>${mx[0][0]}</b> (${mx[0][3]} m) +${Math.round(mx[1])} cm.` : `Nessun nivometro ha misurato neve fresca in ${L} ore.`) + ' Tocca la mappa per il valore.';
 }
 function hfApply(){
@@ -1511,7 +1501,7 @@ async function tvLoad(){
 function tvTxt(){
   const m = TV.meta; if (!m) return;
   const e = Object.entries(m.esposizioni_caricate || {}).filter(a => a[1] >= 1).sort((a, b) => b[1] - a[1]);
-  $('tvInfo').innerHTML = `Dove il vento delle <b>ultime 72 ore</b> ha tolto neve (blu) e dove l'ha depositata (rosa-viola): vento AROME HD corretto sul terreno, `
+  $('tvInfo').innerHTML = `Dove il vento delle <b>ultime 72 ore</b> (fino a ${oraDati(m.t)}) ha tolto neve (blu) e dove l'ha depositata (rosa-viola): vento AROME HD corretto sul terreno, `
     + `neve sollevabile solo se fresca o vecchia e asciutta (mai sopra 0 °C), soglia del vento da 18 km/h su neve fresca a ~30 km/h su neve vecchia, crosta mai. `
     + (e.length ? `Versanti più caricati sopra 1.800 m: <b>${e.slice(0, 3).map(a => a[0]).join(', ')}</b>. ` : `In queste 72 ore nessun versante risulta caricato in modo esteso. `)
     + `Gli anemometri ARPA servono da controllo, non correggono la mappa. Tocca la mappa per il valore.`;
@@ -1544,13 +1534,24 @@ async function rgLoad(){
   RG.tex = new THREE.DataTexture(d, bm.width, bm.height); RG.tex.magFilter = RG.tex.minFilter = THREE.NearestFilter; RG.tex.needsUpdate = true; U.uRGs.value.set(bm.width, bm.height);
   const g = m.grid; U.uSG.value.set((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, g.w * g.res / 1000, g.h * g.res / 1000);
   RG.meta = m; RG.px = d;
+  // wet snow from the Sentinel-1 radar (radar.py): w.png 0 = not seen, 1 = seen, not wet, 2 = wet; R = wet x seen, G = seen
+  try {
+    const rj = await fetch(MET + 'neve/radar.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null);
+    if (rj && (!RG.radar || RG.radar.made !== rj.made)) {
+      const wb = await fetch(MET + 'neve/w.png?' + rj.made).then(r => r.blob());
+      const wm = await createImageBitmap(wb, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c2 = document.createElement('canvas'); c2.width = wm.width; c2.height = wm.height;
+      const x2 = c2.getContext('2d', {willReadFrequently:true}); x2.drawImage(wm, 0, 0); const wp = x2.getImageData(0, 0, wm.width, wm.height).data;
+      const n = wm.width * wm.height, ws = new Uint8Array(n); for (let i = 0; i < n; i++) ws[i] = wp[i * 4];
+      RG.radar = rj; RG.wet = ws;
+    }
+  } catch (e) {}
 }
 function rgTxt(){
   const m = RG.meta; if (!m) return; const s = m.sopra_1500 || {}, h = m.t.slice(11, 13);
   $('rgInfo').innerHTML = `Stato della superficie della neve alle <b>${(+h + 1) % 24}:00</b> (ora italiana), dal bilancio di energia ora per ora degli ultimi ${m.giorni} giorni: `
     + `temperatura dell'aria dai termometri ARPA, sole sul versante con le ombre delle montagne, nuvole misurate dai ${m.radiometri} radiometri ARPA, vento e umidità. `
     + `Al sole la neve fonde anche con l'aria sotto zero, di notte col cielo sereno rigela anche sopra zero. `
-    + `Neve sopra 1.500 m: <b>${s.bagnata}%</b> bagnata adesso, <b>${s.crosta}%</b> crosta di rigelo, ${s.asciutta}% asciutta. Tocca la mappa per i cicli.`;
+    + `Neve sopra 1.500 m: <b>${s.bagnata}%</b> bagnata, <b>${s.crosta}%</b> crosta di rigelo, ${s.asciutta}% asciutta. Tocca la mappa per i cicli.`;
 }
 function rgApply(){
   $('rgOn').setAttribute('aria-pressed', RG.on);
@@ -1583,7 +1584,7 @@ async function sdLoad(){
 }
 function sdTxt(){
   const m = SD.meta; if (!m) return; const s = m.sopra_1800 || {}, dd = m.da.split('-');
-  $('sdInfo').innerHTML = `Possibili strati deboli nel manto, ricostruiti ora per ora dal ${+dd[2]}/${+dd[1]} con il bilancio di energia della superficie: `
+  $('sdInfo').innerHTML = `Possibili strati deboli nel manto, ricostruiti ora per ora dal ${+dd[2]}/${+dd[1]} fino a ${oraDati(m.t)} con il bilancio di energia della superficie: `
     + `<b>brina di superficie</b> nelle notti serene, calme e umide; <b>cristalli sfaccettati</b> dove il manto è sottile e il freddo in superficie crea un gradiente forte (oltre 0,1 °C/cm per almeno 2 giorni); <b>croste</b> di rigelo. `
     + `Diventano strati deboli quando una nevicata li copre (brina ≥2 cm, sfaccettati ≥10 cm, croste ≥5 cm). `
     + `Neve sopra 1.800 m: brina sepolta ${s.brina_sepolta}%, sfaccettati sepolti ${s.sfaccettati_sepolti}%, crosta sepolta ${s.crosta_sepolta}%, superficie sfaccettata ${s.superficie_sfaccettata}%, brina in superficie ${s.brina_superficie}%. `

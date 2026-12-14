@@ -59,6 +59,8 @@ def radiation(h):
     from pyproj import Transformer
     tr = Transformer.from_crs(32632, 4326, always_xy=True)
     A = 'https://www.arpa.piemonte.it/rischi_naturali/data/tr/radd/'
+    import controllo
+    bad = controllo.scarti(os.environ.get('STORICO') or os.path.join(OUT, 'storico'), 'rad')   # controllo.py
     t0 = datetime.datetime.strptime(h, '%Y-%m-%dT%H:%M'); hs = [h, (t0 - datetime.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')]
     try:
         fs = json.loads(get(A + 'radd.geojson'))['features']
@@ -73,7 +75,7 @@ def radiation(h):
             return None
         k = [k for k in d if isinstance(d[k], dict)]
         ser = d[k[0]] if k else {}
-        hh = next((x for x in hs if ser.get(x, {}).get('value') is not None), None)
+        hh = next((x for x in hs if ser.get(x, {}).get('value') is not None and x[:13] + ':00' not in bad.get(q['sensor'], ())), None)
         if hh is None:
             return None
         v = ser[hh]['value']

@@ -136,6 +136,15 @@ def main():
             with gzip.open(fn, 'wt', compresslevel=9) as g:
                 json.dump(rec, g, separators=(',', ':'))
             new = new or n > on
+    # ---- quality control (controllo.py): nonsense values out of every layer, raw archive untouched
+    import controllo
+    H = {PAR[p]: {s: v[:4] + ({t: x for t, x in v[4].items() if t.endswith(':00')},) for s, v in S[p].items()} for p in PAR}
+    bad, note = controllo.controlla(H)
+    controllo.salva(ST, bad, note, days[-1] if days else '')
+    print('  controllo stazioni: scartate', {k: len(v) for k, v in bad.items()}, '; note', {k: len(v) for k, v in note.items()})
+    for s, hh in bad.get('t', {}).items():
+        if s in T:
+            hb = set(hh); T[s] = T[s][:4] + ({t: x for t, x in T[s][4].items() if t[:13] + ':00' not in hb},)
     cnt = {}
     for v in T.values():
         for t in v[4]:

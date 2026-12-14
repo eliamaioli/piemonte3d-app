@@ -106,6 +106,28 @@ def clouds(t):
     return None
 
 
+def clm(t):
+    """Meteosat cloud mask (EUMETView msg_fes:clm, 4 km UTM like nuvole.py) at time t: 1 cloud, 0 clear, nan no data;
+    archived in storico/meteosat_clm/AAAA-MM-GG/HH.png (255 cloud, 1 clear, 0 no data)"""
+    d = os.path.join(ST, 'meteosat_clm', f'{t:%Y-%m-%d}'); fn = os.path.join(d, f'{t:%H}.png')
+    if os.path.exists(fn):
+        a = np.asarray(Image.open(fn)).astype(np.float32)
+    else:
+        try:
+            import nuvole
+            px = nuvole.png('msg_fes:clm', t)
+        except Exception:
+            px = None
+        if px is None:
+            return None
+        cloud = (px[..., 0] > 200) & (px[..., 1] > 200) & (px[..., 2] > 200)
+        clear = (px[..., 1] > 150) & (px[..., 0] < 100) | (px[..., 2] > 200) & (px[..., 0] < 100) & (px[..., 1] < 100)
+        a = np.where(cloud, 255, np.where(clear, 1, 0)).astype(np.uint8)
+        os.makedirs(d, exist_ok=True); Image.fromarray(a, 'L').save(fn, optimize=True)
+        a = a.astype(np.float32)
+    return np.where(a == 255, 1., np.where(a == 1, 0., np.nan)).astype(np.float32)
+
+
 def save_clouds(t, c):
     """c: (rows from the south, cols, 3) in % on the archive cut"""
     d = os.path.join(ST, 'nubi_hd', f'{t:%Y-%m-%d}'); os.makedirs(d, exist_ok=True)
@@ -123,20 +145,6 @@ def sunpos(t, lat=45.3, lon=7.9):
     el = math.asin(max(-1, min(1, se)))
     az = math.atan2(math.sin(ha), math.cos(ha) * math.sin(la) - math.tan(dec) * math.cos(la)) + math.pi
     return el, az
-
-
-def snow_depth(Z, sl, xi):
-    """snow depth (cm) like the Neve al suolo layer (neve.py meta.json + web shader)"""
-    try:
-        m = json.load(open(os.path.join(OUT, 'neve', 'meta.json')))
-    except Exception:
-        return np.where(Z > 1500, 50., 0.).astype(np.float32)
-    sd = np.degrees(sl)
-    ze = Z - m['A'] * np.clip(sd / m['S'], 0, 1) * (1 - np.cos(xi)) / 2
-    g = m['fgrid']; F = np.array(m['f'], np.float32).reshape(g['gh'], g['gw'])
-    jj, ii = np.meshgrid(np.arange(W), np.arange(H))
-    Fg = map_coordinates(F, [(ii + .5) * RES / g['res'] - .5, (jj + .5) * RES / g['res'] - .5], order=1, mode='nearest')
-    return (np.maximum(0, m['b'] * (ze - m['z0']) / 1000) * Fg * np.clip(1 - (sd - 38) / 22, .15, 1)).astype(np.float32)
 
 
 def layers_load(t):
@@ -163,6 +171,8 @@ def radiometers():
     """ARPA radiometers, 7 days: [(x, y, {hour: W/m2})]"""
     import concurrent.futures
     A = 'https://www.arpa.piemonte.it/rischi_naturali/data/tr/radd/'
+    import controllo
+    bad = controllo.scarti(ST, 'rad')
     try:
         fs = json.loads(nf.get(A + 'radd.geojson'))['features']
     except Exception:
@@ -175,7 +185,8 @@ def radiometers():
         except Exception:
             return None
         k = [k for k in d if isinstance(d[k], dict)]
-        return (q['utm_x_wgs84'], q['utm_y_wgs84'], {t: v['value'] for t, v in d[k[0]].items() if v.get('value') is not None} if k else {})
+        b = bad.get(q['sensor'], ())                                 # values thrown away by controllo.py
+        return (q['utm_x_wgs84'], q['utm_y_wgs84'], {t: v['value'] for t, v in d[k[0]].items() if v.get('value') is not None and t[:13] + ':00' not in b} if k else {})
     with concurrent.futures.ThreadPoolExecutor(16) as ex:
         return [r for r in ex.map(one, fs) if r and r[2]]
 
@@ -205,11 +216,9 @@ def main():
     lon, lat = tr.transform(X0 + RES * (jj + .5), Y0 - RES * (ii + .5))
     fi, fj = ((lat - 37.5) / .01 - nf.I0).astype(np.float32), ((lon + 12) / .01 - nf.J0).astype(np.float32)
     del lon, lat
-    try:
-        sc = np.asarray(Image.open(os.path.join(OUT, 'neve', 's.png'))).astype(np.float32)
-        snow = (sc >= 100) & (sc <= 200) & ok
-    except Exception:
-        snow = (Zf > 1500) & ok
+    import comune
+    hs = comune.neve_al_suolo(Zf, sl, xi)                              # cm, like the Neve al suolo layer
+    snow = comune.neve_presente(hs) & ok                              # same snow for every layer
     pr = np.float32(1013) * np.exp(-Zf / 8400)                      # hPa
     qs0 = .622 * 6.112 / pr
     # stations: radiometers (cloud factor by day), humidity
@@ -241,47 +250,15 @@ def main():
     crs = np.zeros((H, W), bool)               # melted since the last snowfall (>= 1 cm): crusted or wet surface
     lift = {}                                  # 3-hourly snow the wind can lift, last 72 h, for trasporto.py
     cyc = np.zeros((H, W), np.uint8)
-    m24 = np.zeros((H, W), np.float32)
-    used = 0; uv = None; last_c = None
+    m24 = np.zeros((H, W), np.float32); p24 = np.zeros((H, W), np.float32)   # melt / water into the snowpack, last 24 h
+    used = 0; uv = None; last_c = None; n_sat = 0
+    ci4, cj4 = (ii + .5) * RES / 4000 - .5, (jj + .5) * RES / 4000 - .5
     # ---- weak layers (strati deboli): state at the window start from the archive (storico/strati/AAAA-MM-GG.png)
-    hs = snow_depth(Zf, sl, xi) * snow                                 # cm, from neve.py (meta.json)
+    hs = hs * snow
     Lw = layers_load(start)                                           # dict of arrays
     fsurf_cover = np.zeros((H, W), np.float32); crust_cover = np.zeros((H, W), np.float32); hoar_cover = np.zeros((H, W), np.float32)
     ts_min = np.zeros((H, W), np.float32)
-    # AROME HD spills the precipitation of the border crests into Piemonte (9-11 Dec 2026: up to 16 cm a day computed
-    # where the snow sensors did not rise): each day the model precipitation is scaled by measured / computed at the
-    # ARPA rain gauges (daily sums, archive), spread ~20 km; far from the gauges the model stays as it is.
-    # (The snow sensors are too noisy for this: +-5-15 cm a day without any snowfall.)
-    dfac_cache = {}
-
-    def day_factor(d):
-        if d in dfac_cache:
-            return dfac_cache[d]
-        F = np.float32(1)
-        try:
-            g = json.load(gzip.open(os.path.join(ST, 'stazioni', f'{d:%Y-%m-%d}.json.gz')))
-            S = [(sid, info[sid]) for sid in (g.get('p') or {}) if sid in info]
-            Ps = [nf.precip(datetime.datetime.combine(d, datetime.time(h))) for h in range(24)]
-            Ps = [p for p in Ps if p is not None]
-            if Ps and S:
-                Pd = np.sum(Ps, axis=0) * 24 / len(Ps)
-                xs = np.array([s[1][1] for s in S], float); ys = np.array([s[1][2] for s in S], float)
-                lon_, lat_ = tr.transform(xs, ys)
-                mod = map_coordinates(Pd, [(lat_ - 37.5) / .01 - nf.I0, (lon_ + 12) / .01 - nf.J0], order=1)
-                obs = np.array([np.nansum([a for a in g['p'][s[0]] if a is not None]) if sum(a is not None for a in g['p'][s[0]]) >= 20 else np.nan
-                                for s in S], float)
-                k = np.isfinite(obs) & ((obs >= 1) | (mod >= 1))
-                if k.sum() >= 3:
-                    lr = np.log((obs[k] + .5) / (mod[k] + .5))
-                    w = np.exp(-((GXX[..., None] - xs[k]) ** 2 + (GYY[..., None] - ys[k]) ** 2) / (2 * 20000.0 ** 2))
-                    Fg = np.exp(np.clip((w * lr).sum(-1) / (w.sum(-1) + .3), np.log(.05), np.log(3)))
-                    F = map_coordinates(Fg, [ci, cj], order=1, mode='nearest').astype(np.float32)
-                    print(f'   precipitazione del {d}: {int(k.sum())} pluviometri, misurata max {obs[k].max():.0f} mm, '
-                          f'AROME max {mod[k].max():.0f} mm, fattore mediano {np.median(np.exp(lr)):.2f}')
-        except Exception as ex:
-            print('   fattore precipitazione', d, ex)
-        dfac_cache.clear(); dfac_cache[d] = F
-        return F
+    NV = comune.Nevicata(Zf, fi, fj, ii, jj)                         # one snowfall for every layer, corrected with the rain gauges
     for n, t in enumerate(hours):
         Ta = nf.temp_at(t, Zf, (ii, jj))
         if Ta is None:
@@ -307,6 +284,12 @@ def main():
                 uv = map_coordinates(np.hypot(*w), [fi, fj], order=1)
         U = np.maximum(uv if uv is not None else np.float32(2), 1)
         mu = math.sin(el)
+        if mu <= .03:                                                   # night: clouds seen by Meteosat (70 %) with AROME (30 %)
+            cm = clm(t)
+            if cm is not None and np.isfinite(cm).mean() > .5:
+                cmf = map_coordinates(np.nan_to_num(cm, nan=.5), [ci4, cj4], order=1, mode='nearest')
+                clw = .7 * cmf + .3 * clw
+                n_sat += 1
         K = np.zeros((H, W), np.float32)
         if mu > .03:
             G0 = 1098 * mu * math.exp(-.057 / mu)
@@ -365,16 +348,16 @@ def main():
         Rf = np.where(mlt > .5, 0, Rf)                               # real melt: the old crust is soft again
         if (hours[-1] - t).total_seconds() < DAYS * 24 * 3600:
             cyc += (was_wet & (Wl <= .1)).astype(np.uint8)
-        Wl = np.where(Wl <= .1, 0, np.minimum(Wl, 20))               # more than ~20 mm drains into the snowpack
+        perc = np.maximum(Wl - 3, 0)                               # the surface layer holds ~3 mm, the rest drains into the snowpack
+        if (hours[-1] - t).total_seconds() < 24 * 3600:
+            p24 += perc
+        Wl = np.where(Wl <= .1, 0, np.minimum(Wl, 3))
         if (hours[-1] - t).total_seconds() < 24 * 3600:
             m24 += mlt
         # snowfall of the hour buries what is on the surface
-        P = nf.precip(t)
-        if P is not None and P.max() >= .05:
-            Ta2 = nf.temp_at(t, Zf, (ii, jj))
-            Pz = map_coordinates(P, [fi, fj], order=1) * day_factor(t.date())
-            hn = np.where(snow, Pz * np.clip((1.5 - Ta2) / 2, 0, 1) * 100 / (67.9 + 51.3 * np.exp(np.minimum(Ta2, 2) / 2.6)), 0)
-            del Ta2, Pz
+        hn = NV.neve(t)
+        if hn is not None and hn.max() > 0:
+            hn = np.where(snow, hn, 0)
             hoar_cover = np.where(Lw['hs'] >= 1, hoar_cover + hn, 0)
             b = hoar_cover >= 2                                        # >= 2 cm on the hoar: buried surface hoar
             Lw['hb'] = np.where(b, np.maximum(Lw['hb'], Lw['hs']), Lw['hb']); Lw['hs'] = np.where(b, 0, Lw['hs']); hoar_cover[b] = 0
@@ -425,10 +408,11 @@ def main():
     hi = snow & (Zf >= 1500) & pie
     sh = {k: round(float(((state == v) & hi).sum() / max(hi.sum(), 1) * 100), 1) for k, v in (('asciutta', 1), ('crosta', 2), ('bagnata', 3))}
     m = {'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 't': f'{now:%Y-%m-%dT%H:00}',
-         'ore': used, 'giorni': DAYS, 'radiometri': len(rads), 'sopra_1500': sh,
+         'ore': used, 'giorni': DAYS, 'radiometri': len(rads), 'ore_notte_meteosat': n_sat, 'sopra_1500': sh,
+         'acqua_nel_manto_24h_mm_max': round(float(p24.max()), 1),
          'grid': {'x0': X0, 'y0': Y0, 'res': RES, 'w': W, 'h': H}}
     json.dump(m, open(os.path.join(D, 'rg.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(f'  rigelo: {used} ore, {len(rads)} radiometri; neve sopra 1500 m {sh}; cicli max {cyc.max()}, '
+    print(f'  rigelo: {used} ore, {len(rads)} radiometri, {n_sat} ore di notte con Meteosat; neve sopra 1500 m {sh}; cicli max {cyc.max()}, '
           f'fusione 24 h max {m24.max():.1f} mm; {time.time() - t0:.0f} s')
     return 0
 

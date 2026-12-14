@@ -6,8 +6,9 @@ A simple SnowTran-3D-like balance (Liston & Sturm 1998) on the 100 m DEM, in ste
    at the anemometers above 1500 m) made the leave-one-out error worse (12-14 Dec 2026: 2,31 -> 2,36 m/s); it is
    only written in tv.json (fattore_vento) as a check of the model.
 2. Snow that the wind can lift (cm, per pixel):
-   - fresh snow of the step (AROME HD precipitation x share of snow x density, like nevefresca.py);
-   - old dry snow: up to 3 cm where the satellite sees snow and the surface is loose;
+   - fresh snow of the step (comune.Nevicata: AROME HD precipitation corrected with the rain gauges x share of
+     snow x density, the same snowfall as Neve fresca, Rigelo and Strati deboli);
+   - old dry snow: up to 3 cm where there is snow (comune.neve_presente) and the surface is loose;
    - loose = no melt of the surface since the last snowfall, from the energy balance of rigelo.py (which runs first
      and leaves the 3-hourly state in /tmp/rg_lift.npz): a sunny slope crusts even in cold air, a shaded one stays
      loose even in mild air. Without it, the old rule: crusted where the air went above 0 degC.
@@ -98,6 +99,9 @@ def relax(q, th):
     return out
 
 
+import controllo
+
+
 def stations_archive(days):
     """hourly station series from the archive (temp.py): {id: [name, x, y, z]}, {key: {id: {hour: value}}}"""
     try:
@@ -111,9 +115,10 @@ def stations_archive(days):
         except Exception:
             continue
         for k in ('vv', 'hs', 'p'):
+            bad = controllo.scarti(ST, k)
             for sid, vals in (g.get(k) or {}).items():
                 for h, v in enumerate(vals):
-                    if v is not None:
+                    if v is not None and f'{d:%Y-%m-%d}T{h:02d}:00' not in bad.get(sid, ()):
                         ser.setdefault(k, {}).setdefault(sid, {})[f'{d:%Y-%m-%d}T{h:02d}:00'] = v
     info = {}
     for k in meta.values():
@@ -143,12 +148,10 @@ def main():
     lon, lat = tr.transform(X0 + RES * (jj + .5), Y0 - RES * (ii + .5))
     fi, fj = ((lat - 37.5) / .01 - I0).astype(np.float32), ((lon + 12) / .01 - J0).astype(np.float32)
     del lon, lat
-    # satellite snow cover (neve.py): old snow only where it is seen
-    try:
-        sc = np.asarray(Image.open(os.path.join(OUT, 'neve', 's.png'))).astype(np.float32)
-        snow = (sc >= 100) & (sc <= 200)
-    except Exception:
-        snow = Zf > 1500
+    # where there is snow: the same for every layer (comune.py: Neve al suolo >= 5 cm or fresh snow >= 2 cm)
+    import comune
+    snow = comune.neve_presente(comune.neve_al_suolo(Zf, sl, xi)) & ok
+    NV = comune.Nevicata(Zf, fi, fj, ii, jj)                      # one snowfall for every layer, corrected with the rain gauges
     # thaw since the archive starts (temperatures on the DEM, every 3 hours)
     days = sorted({(steps[0] - datetime.timedelta(days=k)).date() for k in range(0, 8)} | {s.date() for s in steps})
     thaw = np.zeros((H, W), bool); tmin = None
@@ -217,10 +220,9 @@ def main():
         # fresh snow of the step
         hn = np.zeros((H, W), np.float32)
         for h in range(STEP):
-            P = nf.precip(s - datetime.timedelta(hours=h))
-            if P is not None and P.max() >= .05:
-                Pz = map_coordinates(P, [fi, fj], order=1)
-                hn += Pz * np.clip((1.5 - Tz) / 2, 0, 1) * 100 / (67.9 + 51.3 * np.exp(np.minimum(Tz, 2) / 2.6))
+            x = NV.neve(s - datetime.timedelta(hours=h), Tz)
+            if x is not None:
+                hn += x
         new = hn >= 1
         A += hn; age = np.where(new, 0, age + STEP); crust &= ~new
         crust |= Tz > 0                                            # thaw: the surface crusts (old rule)
