@@ -81,6 +81,8 @@ def stations(h):
     A = 'https://www.arpa.piemonte.it/rischi_naturali/data/tr/'
     import concurrent.futures
     out = {}
+    t = datetime.datetime.strptime(h, '%Y-%m-%dT%H:%M')
+    hs = [h, (t - datetime.timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')]
     for p in ('velv', 'dirv', 'velr'):
         try:
             fs = json.loads(get(A + p + '/' + p + '.geojson'))['features']
@@ -94,7 +96,8 @@ def stations(h):
             except Exception:
                 return None
             k = [k for k in d if isinstance(d[k], dict)]
-            v = d[k[0]].get(h, {}).get('value') if k else None
+            ser = d[k[0]] if k else {}
+            v = next((ser[t]['value'] for t in hs if ser.get(t, {}).get('value') is not None), None)   # this hour, or the one before
             return (q['sensor'], q['name'].title(), q['utm_x_wgs84'], q['utm_y_wgs84'], q['quote'], v)
         with concurrent.futures.ThreadPoolExecutor(16) as ex:
             for r in ex.map(one, fs):
