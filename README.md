@@ -43,8 +43,9 @@ Prova del 14 dic 2026: errore medio 7 cm sulle stazioni (lasciandone fuori una a
 
 `meteo-server/radar.py` usa le immagini radar grezze Sentinel-1 (GRD, bucket AWS `sentinel-s1-l1c`, accesso anonimo):
 calibrazione sigma0, geocodifica inversa sul DEM Copernicus GLO-30, maschere di ombra/layover e boschi, e il metodo di
-Nagler (rapporto con la mediana dei passaggi d'autunno della stessa orbita, sotto -2 dB = neve bagnata), solo sotto lo zero
-termico ICON-2I + 300 m all'ora del passaggio. Il radar vede attraverso le nuvole ma solo la neve bagnata: quella asciutta è
+Nagler (rapporto con la mediana dei passaggi d'autunno della stessa orbita, sotto -2 dB = neve bagnata), solo dove l'aria
+all'ora del passaggio è sopra -2 °C o lo è stata sopra 0 °C nelle 6 ore prima (277 termometri ARPA, profilo con inversione
++ stazioni vicine, errore medio 1,3-2 °C). Il radar vede attraverso le nuvole ma solo la neve bagnata: quella asciutta è
 trasparente. Prima corsa ~25 minuti (riferimenti d'autunno di 5 orbite, conservati con actions/cache), poi ~1 minuto per passaggio nuovo.
 Prova 7→13 dic 2026 (vento forte da ovest il 9-11): nessuna differenza radar fra versanti esposti e riparati, quindi il radar
 non è usato per la neve ventata.
