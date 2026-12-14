@@ -110,7 +110,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
   <div id="ztbox"><span class="lab">Meteo</span>
   <div class="mtype" role="group" aria-label="Mappe meteo"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button><button id="snOn" aria-pressed="false"><i class="ic msn"></i>Neve al suolo</button></div>
-  <p class="hint" id="ztInfo" style="margin-top:4px"></p><div class="tleg" id="snleg" hidden>neve <i style="background:#e0f0ff;height:8px"></i>1-10 cm <i style="background:#a1ccff;height:8px"></i>10-25 <i style="background:#4f96f0;height:8px"></i>25-50 <i style="background:#294fc7;height:8px"></i>50-100 <i style="background:#6e33bf;height:8px"></i>1-2 m <i style="background:#c72996;height:8px"></i>oltre 2 m</div><p class="hint" id="snInfo" hidden></p></div>
+  <p class="hint" id="ztInfo" style="margin-top:4px"></p><div class="tleg" id="snleg" hidden>neve <i style="background:#e0f0ff;height:8px"></i>1-10 cm <i style="background:#a1ccff;height:8px"></i>10-25 <i style="background:#4f96f0;height:8px"></i>25-50 <i style="background:#294fc7;height:8px"></i>50-100 <i style="background:#6e33bf;height:8px"></i>1-2 m <i style="background:#c72996;height:8px"></i>oltre 2 m <i style="background:repeating-linear-gradient(45deg,#008c80 0 3px,transparent 3px 6px);height:8px;width:18px"></i>bagnata (radar)</div><p class="hint" id="snInfo" hidden></p></div>
   <span class="lab">Nomi e sentieri (OpenStreetMap)</span>
   <div class="row">
     <button id="nmPeak" aria-pressed="true">Cime e colli</button>
@@ -152,7 +152,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}};
+const U = {uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -173,7 +173,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1, -0.8); scene.add(sun);
 
 // ---- shader colouring: bands, palettes, contour lines, holes under finer tiles
-const HEAD = `uniform sampler2D uZT,uCT,uSN,uSF;uniform float uSnow;uniform vec4 uSG,uFG,uSP;uniform float uMet,uCl;uniform vec4 uZG;uniform float uRel,uSat,uMix,uBright,uFlat,uFT,uThr,uZmax,uStep,uPal,uCont,uCI,uSlope,uAsp;varying float vNy;varying vec2 vNxz;uniform vec4 uHoles[${MAXH}];uniform int uNH;varying float vH;varying vec2 vW;varying float vS;
+const HEAD = `uniform sampler2D uZT,uCT,uSN,uSF,uWS;uniform float uSnow;uniform vec4 uSG,uFG,uSP;uniform float uMet,uCl;uniform vec4 uZG;uniform float uRel,uSat,uMix,uBright,uFlat,uFT,uThr,uZmax,uStep,uPal,uCont,uCI,uSlope,uAsp;varying float vNy;varying vec2 vNxz;uniform vec4 uHoles[${MAXH}];uniform int uNH;varying float vH;varying vec2 vW;varying float vS;
 vec3 turbo(float x){x=clamp(x,0.,1.);const vec4 kR=vec4(.13572138,4.6153926,-42.66032258,132.13108234);const vec4 kG=vec4(.09140261,2.19418839,4.84296658,-14.18503333);const vec4 kB=vec4(.1066733,12.64194608,-60.58204836,110.36276771);const vec2 kR2=vec2(-152.94239396,59.28637943);const vec2 kG2=vec2(4.27729857,2.82956604);const vec2 kB2=vec2(-89.90310912,27.34824973);vec4 v4=vec4(1.,x,x*x,x*x*x);vec2 v2=v4.zw*v4.z;return vec3(dot(v4,kR)+dot(v2,kR2),dot(v4,kG)+dot(v2,kG2),dot(v4,kB)+dot(v2,kB2));}
 vec3 hyps(float t){vec3 c=mix(vec3(.18,.43,.25),vec3(.47,.63,.33),smoothstep(0.,.14,t));c=mix(c,vec3(.84,.8,.5),smoothstep(.14,.28,t));c=mix(c,vec3(.8,.59,.32),smoothstep(.28,.42,t));c=mix(c,vec3(.63,.38,.24),smoothstep(.42,.56,t));c=mix(c,vec3(.5,.38,.36),smoothstep(.56,.7,t));c=mix(c,vec3(.73,.71,.7),smoothstep(.7,.84,t));return mix(c,vec3(1.),smoothstep(.84,1.,t));}
 `;
@@ -191,7 +191,8 @@ float ze=vH-uSP.z*clamp(sd/uSP.w,0.,1.)*(1.-cos(az))*.5;float f=texture2D(uSF,ve
 float hs=max(0.,uSP.x*(ze-uSP.y)/1000.)*f*clamp(1.-(sd-38.)/22.,.15,1.);
 vec4 sv=texture2D(uSN,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(sv.g>.5){float fr=sv.r/sv.g;hs=fr<.2?0.:max(hs,3.)*clamp(fr/.8,0.,1.);}
 if(hs>=1.){vec3 c=mix(vec3(.88,.94,1.),vec3(.63,.8,1.),smoothstep(1.,10.,hs));c=mix(c,vec3(.31,.59,.94),smoothstep(10.,25.,hs));c=mix(c,vec3(.16,.31,.78),smoothstep(25.,50.,hs));c=mix(c,vec3(.43,.2,.75),smoothstep(50.,100.,hs));c=mix(c,vec3(.78,.16,.59),smoothstep(100.,200.,hs));
-cc=mix(cc,c,.5+.3*smoothstep(1.,40.,hs));}}
+cc=mix(cc,c,.5+.3*smoothstep(1.,40.,hs));
+vec4 ws=texture2D(uWS,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(ws.g>.5&&ws.r/ws.g>.5){float hl=step(.5,fract((gl_FragCoord.x-gl_FragCoord.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow seen by the radar: teal hatching
 if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q),1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
 if(uCl>.5){vec4 cl=texture2D(uCT,vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w));if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
@@ -204,7 +205,7 @@ cc=mix(cc,vec3(.03,.28,.85),1.-smoothstep(1.3*fw,2.6*fw,abs(vH-z)));}}
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
-const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uZT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uCT.value = NOZT;
+const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uZT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uWS.value = NOZT; U.uCT.value = NOZT;
 function mkMat(h, tex){
   const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE});
   m.onBeforeCompile = s => {
@@ -935,6 +936,8 @@ cvs.addEventListener('touchmove', e => {
       const [la, lo] = fromUTM(p.X, p.Y); let snx = '';
       if (SN.on && SN.meta) { const az = (Math.atan2(-sx, sz) * 180 / Math.PI + 360) % 360, v = snAt(p.X, p.Y, p.e, sl, az);
         snx = v === null ? '' : `<br>neve stimata <b>${v < 1 ? 'nessuna' : '~' + (v < 10 ? Math.round(v) : Math.round(v / 5) * 5) + ' cm'}</b>`;
+        if (SN.wet && v >= 1) { const g = SN.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res), w = (c >= 0 && r >= 0 && c < g.w && r < g.h) ? SN.wet[r * g.w + c] : 0;
+          if (w) snx += w === 2 ? ' · <b style="color:#008c80">bagnata</b> (radar)' : ' · asciutta (radar)'; }
         let best = null, bd = 2500; for (const q of SN.meta.st) { const dd = Math.hypot(q[1] - p.X, q[2] - p.Y); if (dd < bd) { bd = dd; best = q; } }
         if (best) snx += `<br><small>nivometro ${best[0]} (${best[3]} m): ${best[5] ? 'sensore ~' + best[4] + ' cm, satellite: senza neve' : best[4] + ' cm misurati'}</small>`; }
       tip.innerHTML = `<b>${Math.round(p.e).toLocaleString('it-IT')} m</b> · pendenza ${Math.round(sl)}°${snx}<br>${la.toFixed(5)}, ${lo.toFixed(5)}`; tip.style.whiteSpace = 'nowrap'; tip.style.textAlign = 'center';
@@ -1206,6 +1209,20 @@ async function snLoad(){
   U.uFG.value.set((fg.x0 - cx) / 1000, -(fg.y0 - cy) / 1000, fg.gw * fg.res / 1000, fg.gh * fg.res / 1000);
   U.uSP.value.set(m.b, m.z0, m.A, m.S);
   SN.meta = m; SN.sat = sat;
+  // wet snow from the Sentinel-1 radar (radar.py): w.png 0 = not seen, 1 = seen, not wet, 2 = wet; R = wet x seen, G = seen
+  try {
+    const rj = await fetch(MET + 'neve/radar.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null);
+    if (rj && (!SN.radar || SN.radar.made !== rj.made)) {
+      const wb = await fetch(MET + 'neve/w.png?' + rj.made).then(r => r.blob());
+      const wm = await createImageBitmap(wb, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c2 = document.createElement('canvas'); c2.width = wm.width; c2.height = wm.height;
+      const x2 = c2.getContext('2d', {willReadFrequently:true}); x2.drawImage(wm, 0, 0); const wp = x2.getImageData(0, 0, wm.width, wm.height).data;
+      const n = wm.width * wm.height, wd = new Uint8Array(n * 4), ws = new Uint8Array(n);
+      for (let i = 0; i < n; i++) { const v = wp[i * 4]; ws[i] = v; wd[i * 4] = v === 2 ? 255 : 0; wd[i * 4 + 1] = v ? 255 : 0; wd[i * 4 + 3] = 255; }
+      if (SN.wtex) SN.wtex.dispose();
+      SN.wtex = new THREE.DataTexture(wd, wm.width, wm.height); SN.wtex.magFilter = SN.wtex.minFilter = THREE.LinearFilter; SN.wtex.needsUpdate = true;
+      SN.radar = rj; SN.wet = ws;
+    }
+  } catch (e) {}
 }
 // same formula as the shader, for the tap readout (cm)
 function snAt(X, Y, e, sl, az){
@@ -1225,11 +1242,13 @@ function snTxt(){
   const sd = m.sat.length ? String(m.sat[m.sat.length - 1]) : null, sdt = sd ? +sd.slice(6) + ' ' + MON[+sd.slice(4, 6) - 1] : '';
   $('snInfo').innerHTML = `Stima da <b>${m.st.length} nivometri ARPA</b> (${dayKey(t) === dayKey(new Date()) ? 'oggi' : t.getDate() + ' ' + MON[t.getMonth()]} alle ${hm})`
     + (sd ? ` e foto satellitari Sentinel-2 (ultima foto: ${sdt})` : ' (satellite: nessuna foto utile dopo l\'ultima nevicata)')
-    + `, boschi esclusi dal satellite. Quota, pendenza ed esposizione di ogni punto; errore tipico <b>±${Math.round(m.mae)} cm</b>. Tocca la mappa per il valore.`;
+    + `, boschi esclusi dal satellite. Quota, pendenza ed esposizione di ogni punto; errore tipico <b>±${Math.round(m.mae)} cm</b>. Tocca la mappa per il valore.`
+    + (SN.radar && SN.radar.passes.length ? (() => { const p = SN.radar.passes[SN.radar.passes.length - 1], t = new Date(p.t), h = t.getHours();
+        return `<br>Neve bagnata: radar Sentinel-1, ultimo passaggio ${t.getDate()} ${MON[t.getMonth()]} ${h < 12 ? 'all\'alba' : 'di sera'} (vede attraverso le nuvole; la neve asciutta per il radar è invisibile).`; })() : '');
 }
 function snApply(){
   $('snOn').setAttribute('aria-pressed', SN.on);
-  U.uSnow.value = SN.on && SN.tex ? 1 : 0; if (SN.tex) { U.uSN.value = SN.tex; U.uSF.value = SN.ftex; }
+  U.uSnow.value = SN.on && SN.tex ? 1 : 0; if (SN.tex) { U.uSN.value = SN.tex; U.uSF.value = SN.ftex; } if (SN.wtex) U.uWS.value = SN.wtex;
   $('snleg').hidden = !(SN.on && SN.tex); $('snInfo').hidden = !SN.on; if (SN.on) snTxt();
   dirty = 3;
 }

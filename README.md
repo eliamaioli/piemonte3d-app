@@ -38,3 +38,13 @@ File: `meta.json` (parametri, fattore locale su griglia 2,5 km, stazioni, errore
 satellite 0..200, 255 = non visto, griglia UTM 100 m). La pagina applica la formula a ogni pixel del terreno 3D.
 Prova del 14 dic 2026: errore medio 7 cm sulle stazioni (lasciandone fuori una alla volta), contro 12 cm di ICON-2I e 19 cm di ICON-CH1.
 
+
+## Neve bagnata dal radar (ramo `meteo`, `neve/w.png` e `neve/radar.json`)
+
+`meteo-server/radar.py` usa le immagini radar grezze Sentinel-1 (GRD, bucket AWS `sentinel-s1-l1c`, accesso anonimo):
+calibrazione sigma0, geocodifica inversa sul DEM Copernicus GLO-30, maschere di ombra/layover e boschi, e il metodo di
+Nagler (rapporto con la mediana dei passaggi d'autunno della stessa orbita, sotto -2 dB = neve bagnata), solo sotto lo zero
+termico ICON-2I + 300 m all'ora del passaggio. Il radar vede attraverso le nuvole ma solo la neve bagnata: quella asciutta è
+trasparente. Prima corsa ~25 minuti (riferimenti d'autunno di 5 orbite, conservati con actions/cache), poi ~1 minuto per passaggio nuovo.
+Prova 7→13 dic 2026 (vento forte da ovest il 9-11): nessuna differenza radar fra versanti esposti e riparati, quindi il radar
+non è usato per la neve ventata.
