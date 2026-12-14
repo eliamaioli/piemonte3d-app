@@ -7,8 +7,10 @@ A simple SnowTran-3D-like balance (Liston & Sturm 1998) on the 100 m DEM, in ste
    only written in tv.json (fattore_vento) as a check of the model.
 2. Snow that the wind can lift (cm, per pixel):
    - fresh snow of the step (AROME HD precipitation x share of snow x density, like nevefresca.py);
-   - old dry snow: up to 3 cm where the satellite sees snow and the air (temp.py archive) has never been above 0 degC
-     since the archive starts; snow that has had a thaw since it fell is crusted and does not move.
+   - old dry snow: up to 3 cm where the satellite sees snow and the surface is loose;
+   - loose = no melt of the surface since the last snowfall, from the energy balance of rigelo.py (which runs first
+     and leaves the 3-hourly state in /tmp/rg_lift.npz): a sunny slope crusts even in cold air, a shaded one stays
+     loose even in mild air. Without it, the old rule: crusted where the air went above 0 degC.
 3. Threshold wind at 10 m: 5 m/s on snow younger than 24 h, then towards Li & Pomeroy (1997)
    9,43 + 0,18 T + 0,0033 T^2 m/s at 72 h (dry old snow); never on crusted snow.
 4. Transport (kg per metre per second) Q = 2,2e-6 (U^4,04 - Ut^4,04) (Pomeroy & Male 1992), along the wind.
@@ -157,6 +159,22 @@ def main():
             thaw |= Tz > 0
             tmin = t if tmin is None else tmin
         t += datetime.timedelta(hours=STEP)
+    # surface state from rigelo.py (energy balance of the snow surface: melt by the sun even in cold air, no melt in
+    # the shade even in mild air); without it, the old rule: thaw = air above 0 degC
+    lift = None
+    try:
+        z = np.load(os.environ.get('RG_LIFT', '/tmp/rg_lift.npz'))
+        lift = {k: z[k] for k in z.files if k != 'shape'}
+    except Exception:
+        pass
+
+    def liftable(s):
+        k = f'{s:%Y-%m-%dT%H_00}'
+        return None if lift is None or k not in lift else np.unpackbits(lift[k])[:H * W].reshape(H, W).astype(bool)
+    l0 = liftable(steps[0])
+    if l0 is not None:
+        thaw = ~l0
+    used_rg = 0
     A = np.where(snow & ~thaw, 3., 0.).astype(np.float32)        # cm of snow the wind can lift
     age = np.full((H, W), 999., np.float32)                       # hours since the last snowfall of >= 1 cm
     crust = ~(snow & ~thaw)                                        # surface not liftable
@@ -205,7 +223,10 @@ def main():
                 hn += Pz * np.clip((1.5 - Tz) / 2, 0, 1) * 100 / (67.9 + 51.3 * np.exp(np.minimum(Tz, 2) / 2.6))
         new = hn >= 1
         A += hn; age = np.where(new, 0, age + STEP); crust &= ~new
-        crust |= Tz > 0                                            # thaw: the surface crusts
+        crust |= Tz > 0                                            # thaw: the surface crusts (old rule)
+        ls = liftable(s)
+        if ls is not None:                                         # rigelo.py where the satellite sees snow
+            crust = np.where(snow, ~ls, crust); used_rg += 1
         A = np.where(crust, 0, A)
         Ut = 9.43 + .18 * Tz + .0033 * Tz ** 2
         Ut = np.where(age < 24, 5., np.where(age < 72, 5 + (Ut - 5) * (age - 24) / 48, Ut))
@@ -257,7 +278,7 @@ def main():
     print(f'  trasporto: {len([f for f in facs if f])} passi, fattore vento {min([f for f in facs if f] or [1]):.2f}..'
           f'{max([f for f in facs if f] or [1]):.2f} (errore anemometri {l0:.2f} -> {l1:.2f} m/s), accumulo max {dep.max():.0f} cm, '
           f'erosione max {ero.max():.0f} cm, neve ancora sollevabile {(A > 0).mean() * 100:.0f}% del territorio; esposizioni {esp}; '
-          f'{time.time() - t0:.0f} s')
+          f'stato della superficie dal rigelo in {used_rg} passi su {len(steps)}; {time.time() - t0:.0f} s')
     return 0
 
 
