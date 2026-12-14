@@ -10,7 +10,7 @@ storico/temp/AAAA-MM-GG.json + AAAA-MM-GG/HH.png: the reconstructed temperature 
   formula as above: json {hour: [zb, c0, c1, c2, stations, error]}, HH.png = departures as in r.png.
   With the DEM it gives the temperature on every slope at any past hour.
 storico/stazioni/AAAA-MM-GG.json.gz: hourly values of every ARPA station for one UTC day (temperature, snow depth, wind,
-  humidity, rain) and storico/stazioni.json with name, position and height. ARPA keeps only 7 days online: this
+  humidity, rain, gusts, radiation) and storico/stazioni.json with name, position and height. ARPA keeps only 7 days online: this
   keeps the whole season (history of the snowpack for the avalanche work).
   storico/stazioni.json: name, x, y, height of the stations.
 exit 0 = something new, 1 = nothing new."""
@@ -22,7 +22,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '../out'
 FORCE = '--force' in sys.argv
 X0, Y0, GW, GH, GR = 313250, 5146100, 84, 108, 2500
 A = 'https://www.arpa.piemonte.it/rischi_naturali/data/tr/'
-PAR = {'terma': 't', 'nivo': 'hs', 'velv': 'vv', 'dirv': 'dv', 'igro': 'ur', 'pluv': 'p'}
+PAR = {'terma': 't', 'nivo': 'hs', 'velv': 'vv', 'dirv': 'dv', 'igro': 'ur', 'pluv': 'p', 'velr': 'vr', 'radd': 'rad'}   # vr = gust m/s, rad = global radiation W/m2 (from 14 Dec 2026)
 
 
 def get(u, tries=4):

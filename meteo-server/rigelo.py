@@ -238,6 +238,8 @@ def main():
     Wl = np.zeros((H, W), np.float32)          # liquid water in the surface layer, kg/m2 (= mm)
     Rf = np.zeros((H, W), np.float32)          # water refrozen since the last melt, mm
     melted = np.zeros((H, W), bool)            # some melt in the window
+    crs = np.zeros((H, W), bool)               # melted since the last snowfall (>= 1 cm): crusted or wet surface
+    lift = {}                                  # 3-hourly snow the wind can lift, last 72 h, for trasporto.py
     cyc = np.zeros((H, W), np.uint8)
     m24 = np.zeros((H, W), np.float32)
     used = 0; uv = None; last_c = None
@@ -383,12 +385,18 @@ def main():
             b = crust_cover >= 5                                       # >= 5 cm on a refrozen crust: buried crust
             Lw['fl'] |= np.where(b, 2, 0).astype(np.uint8); crust_cover[b] = 0
             Lw['fs'] = np.where(hn >= 1, np.maximum(Lw['fs'] - hn * 5, 0), Lw['fs'])   # new snow on top: new surface
+            crs &= hn < 1
+        crs |= mlt > .05
+        if t.hour % 3 == 0 and (hours[-1] - t).total_seconds() <= 78 * 3600:
+            lift[f'{t:%Y-%m-%dT%H:00}'] = np.packbits(snow & ~crs & (Wl <= .1))
         # strong melt washes out the buried hoar near the surface
         Lw['hb'] = np.where(mlt > 2, Lw['hb'] * .9, Lw['hb'])
         if t.hour == 23 and t.date() < now.date():
             layers_save(t + datetime.timedelta(hours=1), Lw)
         used += 1
         del dm, mlt, fr, E
+    # surface state for trasporto.py (same job, runs after this): not published, not archived
+    np.savez(os.environ.get('RG_LIFT', '/tmp/rg_lift.npz'), shape=np.array([H, W]), **{k.replace(':', '_'): v for k, v in lift.items()})
     # ---- weak layers: R = surface hoar now (mm x10), G = buried surface hoar (mm x10),
     # B = flags: 1 surface hoar >= 1 mm, 2 buried surface hoar, 4 faceted surface (>= 48 h of gradient > 0,1 degC/cm),
     # 8 buried facets, 16 buried crust, 32 thin snowpack (< 100 cm, gradient easy), 64 strong gradient now (> 0,2 degC/cm)

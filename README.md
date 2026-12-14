@@ -51,6 +51,8 @@ Prova 7→13 dic 2026 (vento forte da ovest il 9-11): nessuna differenza radar f
 non è usato per la neve ventata.
 
 ## Temperatura adesso e archivio delle stazioni (ramo `meteo`, `temp/` e `storico/`)
+Dal 14 dic 2026 l'archivio giornaliero delle stazioni (`storico/stazioni/AAAA-MM-GG.json.gz`) contiene anche `vr` (raffica, m/s) e `rad` (radiazione globale, W/m2), oltre a t, hs, vv, dv, ur, p.
+
 
 Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole) e **Situazione attuale** (temperatura, neve al suolo, neve bagnata).
 
@@ -129,7 +131,7 @@ Nel pannello la neve è ora una sezione a parte, **Neve**, con due tasti:
 ## Neve ventata 72 h (sezione Neve, `neve/tv.png` + `neve/tv.json`)
 `meteo-server/trasporto.py` gira ogni ora e rifà il bilancio delle ultime 72 ore a passi di 3 ore, sul DTM a 100 m, come SnowTran-3D in piccolo.
 - Vento: AROME HD a 10 m (archivio `storico/vento/`, oppure la copia Open-Meteo su AWS) con la correzione del terreno di MicroMet già usata per lo strato Vento.
-- Neve che il vento può sollevare: la neve fresca di ogni passo (come in `nevefresca.py`) e fino a 3 cm di neve vecchia, solo dove il satellite vede neve e l'aria non è mai andata sopra 0 °C dall'inizio dell'archivio. Neve che ha avuto un disgelo è crostata e non si muove.
+- Neve che il vento può sollevare: la neve fresca di ogni passo (come in `nevefresca.py`) e fino a 3 cm di neve vecchia, solo dove la superficie è sciolta. Dal 14 dic 2026 lo stato della superficie viene dal bilancio di energia di `rigelo.py` (che gira prima e lascia lo stato ogni 3 ore in `/tmp/rg_lift.npz`): neve fusa dall'ultima nevicata = crosta o bagnata, non si muove. Così un versante al sole fa crosta anche con l'aria sotto zero e uno in ombra resta sciolto anche con l'aria sopra zero. Dove manca, vale la vecchia regola (aria sopra 0 °C = crosta).
 - Soglia del vento a 10 m: 5 m/s (18 km/h) su neve di meno di 24 ore, poi verso Li & Pomeroy (1997) per la neve vecchia asciutta (~8-9 m/s); mai su crosta.
 - Trasporto Q = 2,2e-6 (U^4,04 - Ut^4,04) kg/m/s (Pomeroy & Male 1992) lungo il vento, che segue la capacità del vento con un ritardo di ~200 m. Dove Q cresce la neve viene tolta, dove cala (sottovento alle creste, conche, cambi di pendenza) viene depositata come lastra da 250 kg/m3.
 - `tv.png`: R = accumulo netto cm, G = erosione netta cm, B = ore di trasporto. `tv.json`: versanti caricati sopra 1.800 m per esposizione, anemometri (ore oltre 18 km/h, massimo).
