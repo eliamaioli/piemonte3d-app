@@ -19,7 +19,22 @@ surface melting on 51 % of the pixels the radar sees wet and on 19 % of those it
 melting at 13 UTC: south slopes 83 % at 1500-2000 m, 46 % at 2000-2500 m, 11 % at 2500-3000 m, north slopes ~0 above 2000 m.
 Output neve/rg.png (100 m, like s.png): R = cycles in 7 days, G = state (0 no snow, 1 dry: no melt in 7 days,
 2 refrozen crust, 3 wet now), B = wet: melt of the last 24 h x10 mm; crust: crust x10 cm (both max 255).
-neve/rg.json: time, hours used, share of snow wet / crust / dry above 1500 m. exit 0 = new, 1 = nothing new."""
+neve/rg.json: time, hours used, share of snow wet / crust / dry above 1500 m.
+
+Weak layers (Strati deboli), from the same hours (window from 00 UTC 7 days ago, state at the start read from the
+archive storico/strati/AAAA-MM-GG.png and saved there every day):
+- surface hoar: clear (clouds < 40 %), calm (AROME HD < 3 m/s) nights with the surface colder than the air and vapour
+  depositing on it (air humidity above saturation over ice at the surface temperature): ~0,3 mm per hour; blown away
+  over 6 m/s, gone when the surface melts. Surface temperature = energy at 0 degC / (longwave + turbulent + conduction);
+- faceting: hours with the gradient across the snowpack (0 degC at the ground - surface temperature) / snow depth of
+  the Neve al suolo layer > 0,1 degC/cm; a surface with >= 48 such hours is "faceted";
+- refrozen crusts (melt-freeze above);
+- buried: snowfall of the hour (AROME HD x share of snow x density, scaled each day by measured / computed at the
+  ARPA rain gauges, because AROME carries the border crest precipitation into Piemonte) >= 2 cm on hoar, >= 10 cm on
+  facets, >= 5 cm on a crust.
+neve/sd.png: R = surface hoar mm x10, G = buried hoar mm x10, B = flags 1 surface hoar, 2 buried hoar, 4 faceted
+surface, 8 buried facets, 16 buried crust, 32 snowpack < 100 cm, 64 gradient > 0,2 degC/cm in the window;
+neve/sd.json: shares above 1800 m within 15 km of ARPA stations. exit 0 = new, 1 = nothing new."""
 import os, sys, json, gzip, math, datetime, time
 import numpy as np
 from PIL import Image
@@ -110,6 +125,40 @@ def sunpos(t, lat=45.3, lon=7.9):
     return el, az
 
 
+def snow_depth(Z, sl, xi):
+    """snow depth (cm) like the Neve al suolo layer (neve.py meta.json + web shader)"""
+    try:
+        m = json.load(open(os.path.join(OUT, 'neve', 'meta.json')))
+    except Exception:
+        return np.where(Z > 1500, 50., 0.).astype(np.float32)
+    sd = np.degrees(sl)
+    ze = Z - m['A'] * np.clip(sd / m['S'], 0, 1) * (1 - np.cos(xi)) / 2
+    g = m['fgrid']; F = np.array(m['f'], np.float32).reshape(g['gh'], g['gw'])
+    jj, ii = np.meshgrid(np.arange(W), np.arange(H))
+    Fg = map_coordinates(F, [(ii + .5) * RES / g['res'] - .5, (jj + .5) * RES / g['res'] - .5], order=1, mode='nearest')
+    return (np.maximum(0, m['b'] * (ze - m['z0']) / 1000) * Fg * np.clip(1 - (sd - 38) / 22, .15, 1)).astype(np.float32)
+
+
+def layers_load(t):
+    """weak layer state at time t (00 UTC) from the archive, or empty"""
+    fn = os.path.join(ST, 'strati', f'{t:%Y-%m-%d}.png')
+    L = {'hs': np.zeros((H, W), np.float32), 'hb': np.zeros((H, W), np.float32), 'fs': np.zeros((H, W), np.float32),
+         'fl': np.zeros((H, W), np.uint8), 'from': None}
+    if os.path.exists(fn):
+        a = np.asarray(Image.open(fn))
+        L.update(hs=a[..., 0] / 10., hb=a[..., 1] / 10., fs=a[..., 2].astype(np.float32), fl=a[..., 3].copy(), **{'from': f'{t:%Y-%m-%d}'})
+    return L
+
+
+def layers_save(t, L):
+    """weak layer state at time t (00 UTC) into the archive (RGBA: surface hoar mm x10, buried hoar mm x10,
+    hours of faceting gradient, flags 1 buried facets 2 buried crust)"""
+    d = os.path.join(ST, 'strati'); os.makedirs(d, exist_ok=True)
+    a = np.dstack([np.clip(np.round(L['hs'] * 10), 0, 255), np.clip(np.round(L['hb'] * 10), 0, 255),
+                   np.clip(np.round(L['fs']), 0, 255), L['fl']]).astype(np.uint8)
+    Image.fromarray(a, 'RGBA').save(os.path.join(d, f'{t:%Y-%m-%d}.png'), optimize=True)
+
+
 def radiometers():
     """ARPA radiometers, 7 days: [(x, y, {hour: W/m2})]"""
     import concurrent.futures
@@ -133,7 +182,8 @@ def radiometers():
 
 def main():
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
-    hours = [now - datetime.timedelta(hours=k) for k in range(DAYS * 24 - 1, -1, -1)]
+    start = datetime.datetime.combine((now - datetime.timedelta(days=DAYS)).date(), datetime.time())   # 00 UTC, for the saved layer state
+    hours = [start + datetime.timedelta(hours=k) for k in range(int((now - start).total_seconds() // 3600) + 1)]
     D = os.path.join(OUT, 'neve'); os.makedirs(D, exist_ok=True)
     try:
         old = json.load(open(os.path.join(D, 'rg.json')))
@@ -191,6 +241,45 @@ def main():
     cyc = np.zeros((H, W), np.uint8)
     m24 = np.zeros((H, W), np.float32)
     used = 0; uv = None; last_c = None
+    # ---- weak layers (strati deboli): state at the window start from the archive (storico/strati/AAAA-MM-GG.png)
+    hs = snow_depth(Zf, sl, xi) * snow                                 # cm, from neve.py (meta.json)
+    Lw = layers_load(start)                                           # dict of arrays
+    fsurf_cover = np.zeros((H, W), np.float32); crust_cover = np.zeros((H, W), np.float32); hoar_cover = np.zeros((H, W), np.float32)
+    ts_min = np.zeros((H, W), np.float32)
+    # AROME HD spills the precipitation of the border crests into Piemonte (9-11 Dec 2026: up to 16 cm a day computed
+    # where the snow sensors did not rise): each day the model precipitation is scaled by measured / computed at the
+    # ARPA rain gauges (daily sums, archive), spread ~20 km; far from the gauges the model stays as it is.
+    # (The snow sensors are too noisy for this: +-5-15 cm a day without any snowfall.)
+    dfac_cache = {}
+
+    def day_factor(d):
+        if d in dfac_cache:
+            return dfac_cache[d]
+        F = np.float32(1)
+        try:
+            g = json.load(gzip.open(os.path.join(ST, 'stazioni', f'{d:%Y-%m-%d}.json.gz')))
+            S = [(sid, info[sid]) for sid in (g.get('p') or {}) if sid in info]
+            Ps = [nf.precip(datetime.datetime.combine(d, datetime.time(h))) for h in range(24)]
+            Ps = [p for p in Ps if p is not None]
+            if Ps and S:
+                Pd = np.sum(Ps, axis=0) * 24 / len(Ps)
+                xs = np.array([s[1][1] for s in S], float); ys = np.array([s[1][2] for s in S], float)
+                lon_, lat_ = tr.transform(xs, ys)
+                mod = map_coordinates(Pd, [(lat_ - 37.5) / .01 - nf.I0, (lon_ + 12) / .01 - nf.J0], order=1)
+                obs = np.array([np.nansum([a for a in g['p'][s[0]] if a is not None]) if sum(a is not None for a in g['p'][s[0]]) >= 20 else np.nan
+                                for s in S], float)
+                k = np.isfinite(obs) & ((obs >= 1) | (mod >= 1))
+                if k.sum() >= 3:
+                    lr = np.log((obs[k] + .5) / (mod[k] + .5))
+                    w = np.exp(-((GXX[..., None] - xs[k]) ** 2 + (GYY[..., None] - ys[k]) ** 2) / (2 * 20000.0 ** 2))
+                    Fg = np.exp(np.clip((w * lr).sum(-1) / (w.sum(-1) + .3), np.log(.05), np.log(3)))
+                    F = map_coordinates(Fg, [ci, cj], order=1, mode='nearest').astype(np.float32)
+                    print(f'   precipitazione del {d}: {int(k.sum())} pluviometri, misurata max {obs[k].max():.0f} mm, '
+                          f'AROME max {mod[k].max():.0f} mm, fattore mediano {np.median(np.exp(lr)):.2f}')
+        except Exception as ex:
+            print('   fattore precipitazione', d, ex)
+        dfac_cache.clear(); dfac_cache[d] = F
+        return F
     for n, t in enumerate(hours):
         Ta = nf.temp_at(t, Zf, (ii, jj))
         if Ta is None:
@@ -252,7 +341,18 @@ def main():
         Hs = 1.2 * 1005 * CH * U * Ta
         LE = 1.2 * 2.83e6 * CH * U * (.622 * e / pr - qs0)
         E = (1 - ALB) * K + .98 * Lin - .98 * 315.6 + Hs + LE
-        del K, Lin, Hs, LE, eps, e, Ta, Tk
+        # surface temperature when the surface is not melting: E / (longwave + turbulent + conduction from below)
+        Ts = np.minimum(E / (4.6 + 4.4 * U + 1.), 0)
+        qsi = .622 * 6.112 * np.exp(22.46 * Ts / (272.62 + Ts)) / pr
+        dq = .622 * e / pr - qsi                                       # > 0: vapour deposits on the cold surface (hoar)
+        night = mu < .05
+        hoar = snow & night & (Ts < -1) & (dq > 0) & (U < 3) & (clw < .4) & (Wl <= .1) & (Ts < Ta - 2)
+        Lw['hs'] = np.where(hoar, Lw['hs'] + .3, Lw['hs'])            # ~0,3 mm per good hour (3 mm in a long clear calm night)
+        Lw['hs'] = np.where((U > 6) | (E > 0), 0, Lw['hs'])           # blown away or melted by the sun
+        grad = np.where(hs >= 5, -Ts / np.maximum(hs, 5), 0)           # degC/cm across the whole snowpack
+        Lw['fs'] = np.minimum(Lw['fs'] + (grad > .1) * 1., 255)
+        ts_min = np.minimum(ts_min, Ts)
+        del K, Lin, Hs, LE, eps, e, Ta, Tk, qsi, dq, Ts, grad
         dm = E * 3600 / LF                                         # mm melted (+) or refrozen capacity (-)
         mlt = np.maximum(dm, 0) * snow
         was_wet = Wl > .1
@@ -261,17 +361,60 @@ def main():
         fr = np.minimum(Wl, np.maximum(-dm, 0))
         Wl -= fr; Rf += fr
         Rf = np.where(mlt > .5, 0, Rf)                               # real melt: the old crust is soft again
-        cyc += (was_wet & (Wl <= .1)).astype(np.uint8)
+        if (hours[-1] - t).total_seconds() < DAYS * 24 * 3600:
+            cyc += (was_wet & (Wl <= .1)).astype(np.uint8)
         Wl = np.where(Wl <= .1, 0, np.minimum(Wl, 20))               # more than ~20 mm drains into the snowpack
         if (hours[-1] - t).total_seconds() < 24 * 3600:
             m24 += mlt
+        # snowfall of the hour buries what is on the surface
+        P = nf.precip(t)
+        if P is not None and P.max() >= .05:
+            Ta2 = nf.temp_at(t, Zf, (ii, jj))
+            Pz = map_coordinates(P, [fi, fj], order=1) * day_factor(t.date())
+            hn = np.where(snow, Pz * np.clip((1.5 - Ta2) / 2, 0, 1) * 100 / (67.9 + 51.3 * np.exp(np.minimum(Ta2, 2) / 2.6)), 0)
+            del Ta2, Pz
+            hoar_cover = np.where(Lw['hs'] >= 1, hoar_cover + hn, 0)
+            b = hoar_cover >= 2                                        # >= 2 cm on the hoar: buried surface hoar
+            Lw['hb'] = np.where(b, np.maximum(Lw['hb'], Lw['hs']), Lw['hb']); Lw['hs'] = np.where(b, 0, Lw['hs']); hoar_cover[b] = 0
+            fsurf_cover = np.where(Lw['fs'] >= 48, fsurf_cover + hn, 0)
+            b = fsurf_cover >= 10                                      # >= 10 cm on a faceted surface: buried facets
+            Lw['fl'] |= np.where(b, 1, 0).astype(np.uint8); Lw['fs'] = np.where(b, 0, Lw['fs']); fsurf_cover[b] = 0
+            crust_cover = np.where(melted & (Wl <= .1) & (Rf >= .5), crust_cover + hn, 0)
+            b = crust_cover >= 5                                       # >= 5 cm on a refrozen crust: buried crust
+            Lw['fl'] |= np.where(b, 2, 0).astype(np.uint8); crust_cover[b] = 0
+            Lw['fs'] = np.where(hn >= 1, np.maximum(Lw['fs'] - hn * 5, 0), Lw['fs'])   # new snow on top: new surface
+        # strong melt washes out the buried hoar near the surface
+        Lw['hb'] = np.where(mlt > 2, Lw['hb'] * .9, Lw['hb'])
+        if t.hour == 23 and t.date() < now.date():
+            layers_save(t + datetime.timedelta(hours=1), Lw)
         used += 1
         del dm, mlt, fr, E
+    # ---- weak layers: R = surface hoar now (mm x10), G = buried surface hoar (mm x10),
+    # B = flags: 1 surface hoar >= 1 mm, 2 buried surface hoar, 4 faceted surface (>= 48 h of gradient > 0,1 degC/cm),
+    # 8 buried facets, 16 buried crust, 32 thin snowpack (< 100 cm, gradient easy), 64 strong gradient now (> 0,2 degC/cm)
+    fl = ((Lw['hs'] >= 1) * 1 + (Lw['hb'] >= 1) * 2 + (Lw['fs'] >= 48) * 4 + (Lw['fl'] & 1) * 8 + ((Lw['fl'] & 2) > 0) * 16
+          + ((hs > 5) & (hs < 100)) * 32 + ((hs >= 5) & (-ts_min / np.maximum(hs, 5) > .2)) * 64) * snow
+    ims = np.dstack([np.clip(np.round(Lw['hs'] * 10), 0, 255), np.clip(np.round(Lw['hb'] * 10), 0, 255), fl]).astype(np.uint8)
+    Image.fromarray(ims, 'RGB').save(os.path.join(D, 'sd.png'), optimize=True)
+    # statistics only where ARPA has stations within 15 km (Piemonte; the grid also covers Valle d'Aosta, France, Switzerland)
+    pie = np.ones((H, W), bool)
+    if info:
+        sx_ = np.array([v[1] for v in info.values()], float); sy_ = np.array([v[2] for v in info.values()], float)
+        dmin = np.sqrt(((GXX[..., None] - sx_) ** 2 + (GYY[..., None] - sy_) ** 2).min(-1))
+        pie = map_coordinates((dmin < 15000).astype(np.float32), [ci, cj], order=0, mode='nearest') > .5
+    hi2 = snow & (Zf >= 1800) & pie
+    sd = {k: round(float(((fl & v) > 0)[hi2].mean() * 100), 1) if hi2.any() else 0 for k, v in
+          (('brina_superficie', 1), ('brina_sepolta', 2), ('superficie_sfaccettata', 4), ('sfaccettati_sepolti', 8), ('crosta_sepolta', 16), ('manto_sottile', 32))}
+    json.dump({'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 't': f'{now:%Y-%m-%dT%H:00}',
+               'da': f'{start:%Y-%m-%d}', 'stato_iniziale': Lw.get('from'), 'sopra_1800': sd,
+               'grid': {'x0': X0, 'y0': Y0, 'res': RES, 'w': W, 'h': H}},
+              open(os.path.join(D, 'sd.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    print(f'  strati deboli sopra 1800 m (% della neve): {sd}')
     state = np.where(~snow, 0, np.where(Wl > .1, 3, np.where(melted, 2, 1))).astype(np.uint8)
     val = np.where(state == 3, m24 * 10, np.where(state == 2, Rf * 10, 0))
     im = np.dstack([np.minimum(cyc, 255), state, np.clip(np.round(val), 0, 255)]).astype(np.uint8)
     Image.fromarray(im, 'RGB').save(os.path.join(D, 'rg.png'), optimize=True)
-    hi = snow & (Zf >= 1500)
+    hi = snow & (Zf >= 1500) & pie
     sh = {k: round(float(((state == v) & hi).sum() / max(hi.sum(), 1) * 100), 1) for k, v in (('asciutta', 1), ('crosta', 2), ('bagnata', 3))}
     m = {'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 't': f'{now:%Y-%m-%dT%H:00}',
          'ore': used, 'giorni': DAYS, 'radiometri': len(rads), 'sopra_1500': sh,
