@@ -125,3 +125,13 @@ Poi la mappa viene corretta con le stazioni, usando il rapporto misurato/calcola
 Nel pannello la neve è ora una sezione a parte, **Neve**, con due tasti:
 - **Neve al suolo**, con la neve bagnata del radar;
 - **Neve fresca**, con le finestre 24, 48 e 72 ore.
+
+## Neve ventata 72 h (sezione Neve, `neve/tv.png` + `neve/tv.json`)
+`meteo-server/trasporto.py` gira ogni ora e rifà il bilancio delle ultime 72 ore a passi di 3 ore, sul DTM a 100 m, come SnowTran-3D in piccolo.
+- Vento: AROME HD a 10 m (archivio `storico/vento/`, oppure la copia Open-Meteo su AWS) con la correzione del terreno di MicroMet già usata per lo strato Vento.
+- Neve che il vento può sollevare: la neve fresca di ogni passo (come in `nevefresca.py`) e fino a 3 cm di neve vecchia, solo dove il satellite vede neve e l'aria non è mai andata sopra 0 °C dall'inizio dell'archivio. Neve che ha avuto un disgelo è crostata e non si muove.
+- Soglia del vento a 10 m: 5 m/s (18 km/h) su neve di meno di 24 ore, poi verso Li & Pomeroy (1997) per la neve vecchia asciutta (~8-9 m/s); mai su crosta.
+- Trasporto Q = 2,2e-6 (U^4,04 - Ut^4,04) kg/m/s (Pomeroy & Male 1992) lungo il vento, che segue la capacità del vento con un ritardo di ~200 m. Dove Q cresce la neve viene tolta, dove cala (sottovento alle creste, conche, cambi di pendenza) viene depositata come lastra da 250 kg/m3.
+- `tv.png`: R = accumulo netto cm, G = erosione netta cm, B = ore di trasporto. `tv.json`: versanti caricati sopra 1.800 m per esposizione, anemometri (ore oltre 18 km/h, massimo).
+- Gli anemometri ARPA non correggono la mappa: anche un solo fattore regionale per passo (misurato / calcolato sopra 1.500 m) peggiorava l'errore lascia-una-fuori (12-14 dic 2026: 2,31 -> 2,36 m/s). Il fattore resta in `tv.json` come controllo.
+- Non ancora verificato su un episodio vero (neve fresca + vento): il 12-14 dic 2026 la neve era quasi tutta crostata e i nivometri non mostrano accumuli legati al vento.
