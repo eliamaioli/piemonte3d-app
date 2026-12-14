@@ -22,3 +22,19 @@ le cartelle `arome/` ed `ecmwf/`:
 
 Ogni ora della previsione è una fascia di righe delle immagini. Si pubblica solo quando c'è una corsa nuova.
 Per rifare il calcolo subito: Actions → meteo → Run workflow.
+
+## Neve al suolo (ramo `meteo`, cartella `neve/`)
+
+`meteo-server/neve.py` parte con lo stesso lavoro orario e stima i cm di neve al suolo per quota, esposizione e luogo:
+- misure: nivometri automatici ARPA Piemonte (altezza neve ogni 30 minuti);
+- dove c'è neve: Sentinel-2 L2A (classe neve della SCL, 20 m, specchio AWS), solo foto successive all'ultima nevicata vista dalle stazioni
+  e non più vecchie di 10 giorni; nei boschi (ESA WorldCover) il satellite vede le chiome, quindi lì "senza neve" non vale;
+- formula: neve = b × (quota efficace − z0) / 1000 × fattore locale, con quota efficace = quota − 870 m × min(pendenza/20°, 1) × (1 − cos esposizione)/2
+  (i versanti sud perdono la neve come se fossero 870 m più in basso: misurato da Sentinel-2 l'11 dic 2026); b e z0 adattati
+  alle stazioni a ogni corsa; fattore locale = misura/stima delle stazioni entro ~20 km.
+  Poi il satellite: copertura < 20% = niente neve, altrimenti almeno 3 cm per la copertura.
+
+File: `meta.json` (parametri, fattore locale su griglia 2,5 km, stazioni, errore lascia-una-fuori) e `s.png` (copertura neve
+satellite 0..200, 255 = non visto, griglia UTM 100 m). La pagina applica la formula a ogni pixel del terreno 3D.
+Prova del 14 dic 2026: errore medio 7 cm sulle stazioni (lasciandone fuori una alla volta), contro 12 cm di ICON-2I e 19 cm di ICON-CH1.
+

@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev
-      - run: pip install -q eccodes numpy pyproj pillow
+      - run: pip install -q eccodes numpy pyproj pillow scipy rasterio
       - name: dati pubblicati finora
         run: git clone -q --depth 1 -b meteo https://github.com/${{ github.repository }}.git out || mkdir -p out
       - id: calc
@@ -26,6 +26,7 @@ jobs:
           N=0
           if python3 arome.py ../out $F; then N=1; fi
           if python3 ecmwf.py ../out $F; then N=1; fi
+          if python3 neve.py ../out $F; then N=1; fi
           echo new=$N >> $GITHUB_OUTPUT
       - if: steps.calc.outputs.new == '1'
         working-directory: out
