@@ -1,6 +1,8 @@
 """Fase 2 del rischio valanghe: strati fissi del terreno, per ogni blocco 10 km del DTM 5 m (stessa griglia di g5/).
 
 Uso:  python3 terreno.py <cartella g5> <cartella di uscita> [blocco ...]
+      variabili BOSCO_CAT e BOSCO_DENS: cartelle con la carta forestale e la copertura delle chiome (vedi bosco.py);
+      se mancano si usa ESA WorldCover come prima.
 
 Ingresso: g5/<gx>_<gy>.png (altezza = (R*256+G)/2 m, 0 = vuoto) e g5/index.json, come nella mappa 3D.
 Uscita, per ogni blocco:
@@ -12,10 +14,14 @@ Uscita, per ogni blocco:
               8 trappola: canale o avvallamento nella traiettoria (deposito profondo)
              16 trappola: piede del pendio, cambio brusco di pendenza nella traiettoria
              32 salto di roccia (>50 gradi) a valle entro 150 m lungo la massima pendenza
-             64 bosco (ESA WorldCover 2021, classe alberi)
+             64 bosco che protegge: chiome >= 45% (ortofoto 2010) e bosco della carta forestale 2016,
+                arbusteti esclusi. Senza i dati del bosco: alberi di ESA WorldCover 2021
             128 pendio grande: dal punto al fondo del pendio (dove scende sotto 20 gradi) piu' di 100 m di dislivello
     B = classe del terreno (Tremper, fig. 2-18): 0 normalmente sicuro, 1 medio, 2 pericoloso, 3 molto pericoloso
         (pericoloso + conseguenze pessime); 255 = vuoto
+  bosco/<g>.png 2001x2001, 5 m, grigio = tipo*50 + copertura chiome/2 (0-49, cioe' 0-98%; 50*tipo+49 = sconosciuta)
+                tipo: 0 niente, 1 sempreverde (abete, peccio, pini), 2 larice/cembro e rimboschimenti,
+                      3 latifoglie, 4 arbusteti (ontano verde, arbusteti montani), 5 alberi fuori dalla carta forestale
   sx/<g>.png    400x400, 25 m, RGBA x2 righe: indice di Winstral Sx (gradi + 100) per vento da N, NE, E, SE (prima meta')
                 e S, SW, W, NW (seconda meta'): immagine 400x800. Sx > 0 = riparato (accumulo), < 0 = esposto (erosione).
 Soglie da: Cresta (30 gradi), Tremper (34-45, 39, 10 m, 15 m di dislivello "conseguenze sicure"). ALPHA e i 400 m2 sono
@@ -55,7 +61,32 @@ def load(g):
     return z
 
 
-def mosaic(gx, gy):
+BOSCO_CAT = os.environ.get('BOSCO_CAT'); BOSCO_DENS = os.environ.get('BOSCO_DENS')
+# categorie della carta forestale (codici di bosco.py) -> tipo
+GROUP = {'AB': 1, 'PE': 1, 'PS': 1, 'PN': 1, 'LC': 2, 'RI': 2, 'OV': 4, 'AS': 4}
+CATS = ['FA', 'CA', 'LC', 'BS', 'AF', 'OV', 'QV', 'AB', 'PS', 'PE', 'QR', 'OS', 'RB', 'PN', 'AN', 'SP', 'AS', 'RI']
+LUT = np.array([0] + [GROUP.get(c, 3) for c in CATS] + [0] * (255 - len(CATS)), np.uint8)
+DENSE = 45                      # % di chiome: bosco fitto (Tremper/Cresta: ancora la neve)
+TREES = 20                      # % di chiome: alberi radi fuori dalla carta
+
+
+def load_cat(g):
+    f = os.path.join(BOSCO_CAT, g + '.png')
+    return LUT[np.asarray(Image.open(f))].astype(np.float32) if os.path.exists(f) else None
+
+
+def load_dens(g):
+    f = os.path.join(BOSCO_DENS, g + '.png')
+    if not os.path.exists(f):
+        return None
+    d = np.asarray(Image.open(f)).astype(np.float32)            # 400x400, 25 m, 255 = non calcolato
+    d = np.repeat(np.repeat(d, 5, 0), 5, 1)
+    d = np.pad(d, ((0, 1), (0, 1)), mode='edge')
+    d[d == 255] = -1
+    return d
+
+
+def mosaic(gx, gy, load=load):
     """blocco con HALO pixel dei vicini (i blocchi si sovrappongono di 1 pixel: passo 2000)"""
     M = np.full((N + 2 * HALO, N + 2 * HALO), np.nan, np.float32)
     for dy in (-1, 0, 1):
@@ -245,7 +276,15 @@ def block(g):
     zz = np.where(valid, M, np.nan).astype(np.float32)
     order = np.argsort(-np.nan_to_num(zz, nan=-1e9), axis=None).astype(np.int64)
     order = order[valid.ravel()[order]]
-    fom = forest(gx, gy, M.shape[0], HALO)
+    if BOSCO_CAT and BOSCO_DENS:
+        typ = np.nan_to_num(mosaic(gx, gy, load_cat), nan=0).astype(np.uint8)
+        den = np.nan_to_num(mosaic(gx, gy, load_dens), nan=-1)
+        typ[(typ == 0) & (den >= TREES)] = 5
+        fom = (typ >= 1) & (typ != 4) & (den >= DENSE)
+        protect = fom & (typ == 1)                           # solo il sempreverde fitto abbassa la classe
+    else:
+        typ = den = None
+        fom = forest(gx, gy, M.shape[0], HALO); protect = fom
     drop = fall_height(zz, np.nan_to_num(s), 20.0, 3000.0)
     E = runout(zz, order, rel & ~fom, math.tan(math.radians(ALPHA)))   # nel bosco niente distacchi che scendono
     reach = (E >= zz) & valid & ~rel
@@ -255,7 +294,7 @@ def block(g):
     foot = reach & (s < 20) & (ndimage.maximum_filter(np.where(rel, 1, 0), 21) > 0)   # entro 50 m da un pendio ripido
     cl = cliff_below(zz, np.nan_to_num(s), CLIFF, CLIFF_DIST) & (rel | reach)
     c = slice(HALO, HALO + N)
-    fo = fom[c, c]
+    fo = fom[c, c]; pr = protect[c, c]
     bits = (rel * 1 | reach * 2 | near * 4 | gully * 8 | foot * 16 | cl * 32 | ((rel | reach) & (drop > BIG_DROP)) * 128)[c, c]
     bits = bits.astype(np.uint8) | (fo * 64).astype(np.uint8)
     S = s[c, c]; V = valid[c, c]; dr = drop[c, c]
@@ -270,9 +309,13 @@ def block(g):
     cls[steep] = 2
     cls[(steep | (conn & bad)) & bad] = 3
     cls[(small > 0) & (cls >= 2)] = 1                         # pendio piccolo senza trappole
-    cls = np.where(fo & (cls > 0), cls - 1, cls).astype(np.uint8)   # bosco: una tacca in meno (Tremper)
+    cls = np.where(pr & (cls > 0), cls - 1, cls).astype(np.uint8)   # bosco fitto sempreverde: una tacca in meno
     B = np.where(V, cls, 255).astype(np.uint8)
     os.makedirs(os.path.join(out, 't5'), exist_ok=True); os.makedirs(os.path.join(out, 'sx'), exist_ok=True)
+    if typ is not None:
+        os.makedirs(os.path.join(out, 'bosco'), exist_ok=True)
+        dd = den[c, c]; q = np.where(dd < 0, 49, np.clip(np.round(dd / 2), 0, 49))
+        Image.fromarray((typ[c, c].astype(np.int32) * 50 + q).astype(np.uint8)).save(os.path.join(out, 'bosco', g + '.png'), optimize=True)
     Image.fromarray(np.dstack([R, bits, B])).save(os.path.join(out, 't5', g + '.png'), optimize=True)
     SX = sx25(np.where(valid, M, np.nan)[c, c])[:, :400, :400]
     q = np.clip(np.round(np.nan_to_num(SX, nan=-100) + 100), 0, 255).astype(np.uint8)
