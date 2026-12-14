@@ -86,3 +86,20 @@ Il risultato è in `vento/v.png`, su una griglia di 200 m: R = u·4+128, G = v·
 La correzione del rilievo migliora un poco le stazioni sopra i 1.500 m. Spalmare gli scarti delle stazioni sui dintorni invece peggiora il risultato, perché il vento misurato è troppo locale: per questo gli anemometri si mostrano al tocco e non si mescolano al modello. I venti termici sotto la scala di AROME HD non ci sono.
 
 **Archivio** (ramo `storico`, `vento/AAAA-MM-GG/HH.png`): ogni 3 ore si salva il campo AROME HD ritagliato sul Piemonte e si ricalcola la mappa a 200 m con il DEM.
+
+## Nuvole adesso (ramo `meteo`, `nuvole/`)
+
+`meteo-server/nuvole.py` gira ogni ora e prende da **Meteosat** (EUMETSAT, EUMETView WMS, gratuito, © EUMETSAT) l'immagine più recente, che esce ogni 15 minuti, di due prodotti:
+- la maschera delle nuvole (Cloud Mask);
+- la quota della cima (Cloud Top Height).
+
+Il server le restituisce già riproiettate su una griglia UTM di 4 km, circa la dimensione del pixel Meteosat in Piemonte. Le immagini sono colorate, quindi la quota si legge confrontando il colore con la barra della legenda (da 320 a 16.000 m, lineare).
+
+Il satellite vede **la cima delle nubi, non la base**. La pagina usa la cima per tre cose:
+- distinguere nubi basse, medie e alte;
+- lasciare al sole i versanti più alti della cima (mare di nubi);
+- disegnare i cirri, che il satellite conta come nuvola anche quando lasciano passare il sole.
+
+Al tocco la pagina mostra anche il **sole misurato** dal radiometro ARPA più vicino (`radd`, 64 stazioni): radiazione misurata divisa per quella a cielo sereno. In fondo valle d'inverno un valore basso può voler dire ombra.
+
+`nuvole/n.png`: R = 255 nuvola / 1 sereno / 0 senza dato, G = quota della cima / 50 m. L'archivio va nel ramo `storico`, in `nuvole/AAAA-MM-GG/HHMM.png`, circa 2 KB a immagine.
