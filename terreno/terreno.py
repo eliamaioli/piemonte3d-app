@@ -297,7 +297,7 @@ def block(g):
         den = np.nan_to_num(mosaic(gx, gy, load_dens), nan=-1)
         typ[(typ == 0) & (den >= TREES)] = 5
         fom = (typ >= 1) & (typ <= 3) & (den >= DENSE)      # arbusteti e alberi fuori carta non bloccano i distacchi
-        protect = fom & (typ == 1)                           # solo il sempreverde fitto abbassa la classe
+        protect = fom                                        # bosco fitto (sempreverde, larice, latifoglie): una tacca in meno (Eli, 14 dic)
     else:
         typ = den = None
         fom = forest(gx, gy, M.shape[0], HALO); protect = fom
@@ -325,7 +325,7 @@ def block(g):
     cls[steep] = 2
     cls[(steep | (conn & bad)) & bad] = 3
     cls[(small > 0) & (cls >= 2)] = 1                         # pendio piccolo senza trappole
-    cls = np.where(pr & (cls > 0), cls - 1, cls).astype(np.uint8)   # bosco fitto sempreverde: una tacca in meno
+    cls = np.where(pr & (cls > 0), cls - 1, cls).astype(np.uint8)   # bosco fitto: una tacca in meno
     B = np.where(V, cls, 255).astype(np.uint8)
     os.makedirs(os.path.join(out, 't5'), exist_ok=True); os.makedirs(os.path.join(out, 'sx'), exist_ok=True)
     if typ is not None:
