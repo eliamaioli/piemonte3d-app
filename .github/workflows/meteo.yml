@@ -12,11 +12,17 @@ concurrency: meteo
 jobs:
   meteo:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-dev
-      - run: pip install -q eccodes numpy pyproj pillow scipy rasterio
+      - run: pip install -q eccodes numpy pyproj pillow scipy rasterio omfiles
+      - name: cache del radar (riferimenti d'autunno e DEM)
+        uses: actions/cache/restore@v4
+        with:
+          path: meteo-server/cache
+          key: radar-none
+          restore-keys: radar-
       - name: dati pubblicati finora
         run: git clone -q --depth 1 -b meteo https://github.com/${{ github.repository }}.git out || mkdir -p out
       - id: calc
@@ -26,8 +32,15 @@ jobs:
           N=0
           if python3 arome.py ../out $F; then N=1; fi
           if python3 ecmwf.py ../out $F; then N=1; fi
+          if python3 radar.py ../out $F; then N=1; fi
           if python3 neve.py ../out $F; then N=1; fi
           echo new=$N >> $GITHUB_OUTPUT
+      - name: salva la cache del radar
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: meteo-server/cache
+          key: radar-${{ hashFiles('meteo-server/cache/**') }}
       - if: steps.calc.outputs.new == '1'
         working-directory: out
         run: |
