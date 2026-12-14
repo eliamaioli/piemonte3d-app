@@ -1,6 +1,7 @@
 """Carta del bosco per la pagina dell'app (scheda "Bosco" tra le mappe del territorio).
 
-Uso:  python3 bosco_app.py <cartella g5> <cartella di bosco.py> <uscita.png>
+Uso:  VER=<n> python3 bosco_app.py <cartella g5> <cartella di bosco.py> <uscita.png>   (VER: aumentarlo a ogni nuova versione,
+      la pagina lo usa per non tenere in cache l'immagine vecchia)
 
 Una sola immagine in scala di grigi, griglia 50 m sui 129 blocchi del DTM 5 m (origine e passo in bosco.json):
 valore = categoria * 4 + densita'
@@ -36,5 +37,5 @@ for g in G:
     ox = int(round((g['x0'] - 2.5 - X0) / 50)); oy = int(round((Y1 - g['y0'] - 2.5) / 50))
     A[oy:oy + 200, ox:ox + 200] = np.maximum(A[oy:oy + 200, ox:ox + 200], v)
 Image.fromarray(A).save(out, optimize=True)
-json.dump({'x0': X0, 'y0': Y1, 'res': 50, 'w': W, 'h': H}, open(os.path.splitext(out)[0] + '.json', 'w'))
+json.dump({'x0': X0, 'y0': Y1, 'res': 50, 'w': W, 'h': H, 'v': int(os.environ.get('VER', '1'))}, open(os.path.splitext(out)[0] + '.json', 'w'))
 print(W, H, os.path.getsize(out), (A > 0).mean())

@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button data-m="bos"><i class="ic bos"></i>Bosco</button>
     <button data-m="photo" aria-pressed="true"><i class="ic photo"></i>Aerea</button>
   </div>
-  <div class="tleg" id="bleg" hidden><i style="background:#1f6b35"></i>sempreverde (abete, peccio, pini) <i style="background:#e0a020"></i>larice e cembro <i style="background:#8fd14f"></i>latifoglie <i style="background:#a07fd6"></i>arbusteti · colore pieno = fitto, chiaro = rado, righe = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
+  <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
   <div id="ztbox"><span class="lab">Meteo · Previsioni</span>
   <div class="mtype" role="group" aria-label="Previsioni"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
@@ -216,8 +216,7 @@ if(uSlope>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));vec4 sc=(uFlat>.5&&sd*10.
 if(uAsp>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));if(sd>5.){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;int k=int(mod(floor((az+22.5)/45.),8.));
 vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?vec3(.78,.89,.23):k==4?vec3(1.,.23,.18):k==5?vec3(1.,.54,.12):k==6?vec3(1.,.82,.12):vec3(.61,.35,1.);cc=mix(cc,ac,.62*smoothstep(5.,9.,sd));}}
 if(uBos>.5){float v=floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
-if(v>.5){float c=floor(v/4.),d=v-c*4.;vec3 k=(c==8.||c==9.||c==10.||c==14.)?vec3(.12,.42,.21):(c==3.||c==18.)?vec3(.88,.63,.13):(c==6.||c==17.)?vec3(.63,.5,.84):vec3(.56,.82,.31);
-float a=d>2.5?.72:d>1.5?.45:d>.5?.62*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/8.)):.4;cc=mix(cc,k,a);}}
+if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(gl_FragCoord.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((gl_FragCoord.x-gl_FragCoord.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
 if(uTmp>.5){float tr=texture2D(uTA,vec2((vW.x-uTG.x)/uTG.z,(vW.y-uTG.y)/uTG.w)).r*25.5-12.7;   // air temperature now: see meteo-server/temp.py
 float ta=uTP.x+uTP.y*min(vH,uTP.w)+uTP.z*max(vH-uTP.w,0.)+tr;cc=mix(cc,tcol(ta),.62);float fw=max(fwidth(ta),.005);cc=mix(cc,vec3(.05,.1,.35),(1.-smoothstep(1.2*fw,2.4*fw,abs(ta)))*(1.-smoothstep(.3,.8,fw)));}
 if(uSnow>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));float az=atan(vNxz.x,-vNxz.y);   // snow on the ground (cm): see meteo-server/neve.py
@@ -1278,8 +1277,8 @@ const BOS = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/main/te
 const BCAT = ['', 'Faggete', 'Castagneti', 'Lariceti e cembrete', 'Boscaglie e betuleti', 'Acero-tiglio-frassineti', 'Alneti di ontano verde e arbusteti subalpini', 'Querceti di rovere', 'Abetine', 'Pinete di pino silvestre', 'Peccete', 'Querceti di roverella', 'Orno-ostrieti', 'Robinieti', 'Pinete di pino montano', 'Alneti di ontano nero', 'Pioppeti', 'Arbusteti montani', 'Rimboschimenti'];
 const BO = {on:false, meta:null, tex:null, px:null, load:null};
 async function boLoad(){
-  const m = await fetch(BOS + 'bosco.json').then(r => { if (!r.ok) throw new Error('carta del bosco non raggiungibile'); return r.json(); });
-  const b = await fetch(BOS + 'bosco.png').then(r => { if (!r.ok) throw new Error('carta del bosco non raggiungibile'); return r.blob(); });
+  const m = await fetch(BOS + 'bosco.json?' + Math.floor(Date.now() / 36e5)).then(r => { if (!r.ok) throw new Error('carta del bosco non raggiungibile'); return r.json(); });
+  const b = await fetch(BOS + 'bosco.png?v=' + (m.v || 1)).then(r => { if (!r.ok) throw new Error('carta del bosco non raggiungibile'); return r.blob(); });
   const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'});
   const mx = renderer.capabilities.maxTextureSize, f = Math.max(1, Math.ceil(Math.max(bm.width, bm.height) / mx)), w = Math.floor(bm.width / f), h = Math.floor(bm.height / f);
   const px = new Uint8Array(w * h);

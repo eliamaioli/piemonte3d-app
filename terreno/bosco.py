@@ -42,11 +42,17 @@ def get(u, magic, timeout=120):
 
 
 def carta(x0, y1):
-    b = get(f'{CF}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CartaFor&STYLES=&SRS=EPSG:32632'
-            f'&BBOX={x0},{y1 - 10005},{x0 + 10005},{y1}&WIDTH=2001&HEIGHT=2001&FORMAT=image/png', b'\x89PNG')
-    if b is None:
-        return None
-    a = np.asarray(Image.open(io.BytesIO(b)).convert('RGB')).astype(np.float32)
+    # il server a volte risponde con un'immagine tutta bianca anche dove c'e' bosco (14 dic: 5 blocchi su 129):
+    # si riprova; un blocco bianco anche dopo i tentativi e' fuori dalla carta (Francia, Svizzera, Valle d'Aosta)
+    for k in range(4):
+        b = get(f'{CF}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CartaFor&STYLES=&SRS=EPSG:32632'
+                f'&BBOX={x0},{y1 - 10005},{x0 + 10005},{y1}&WIDTH=2001&HEIGHT=2001&FORMAT=image/png', b'\x89PNG')
+        if b is None:
+            return None
+        a = np.asarray(Image.open(io.BytesIO(b)).convert('RGB')).astype(np.float32)
+        if (a < 250).any():
+            break
+        time.sleep(5)
     k = np.zeros(a.shape[:2], np.uint8); dm = np.full(a.shape[:2], 1e9, np.float32)
     for i, p in enumerate(PAL):
         d = ((a - p) ** 2).sum(-1); m = d < dm; k[m] = i; dm[m] = d[m]
