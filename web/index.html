@@ -114,8 +114,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="mtype" role="group" aria-label="Previsioni"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button></div>
   <p class="hint" id="ztInfo" style="margin-top:4px"></p>
   <span class="lab">Meteo · Situazione attuale</span>
-  <div class="mtype" role="group" aria-label="Situazione attuale"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="snOn" aria-pressed="false"><i class="ic msn"></i>Neve al suolo</button></div>
-  <div class="tleg" id="taleg" hidden>°C <i style="background:#5a2a9e;height:8px"></i>-15 <i style="background:#2f62d8;height:8px"></i>-10 <i style="background:#4fb2f0;height:8px"></i>-5 <i style="background:#c9f0f5;height:8px"></i>0 <i style="background:#e9f0a0;height:8px"></i>+5 <i style="background:#ffc93a;height:8px"></i>+10 <i style="background:#ff7a1f;height:8px"></i>+15 <i style="background:#d6262a;height:8px"></i>+20 <i style="background:#0d1a59;height:3px"></i>linea 0 °C</div><p class="hint" id="taInfo" hidden></p><div class="tleg" id="wileg" hidden>km/h <i style="background:#d9f2d9;height:8px"></i>calmo &lt;10 <i style="background:#8cd973;height:8px"></i>debole &lt;18 <i style="background:#ffd933;height:8px"></i>moderato 18-36 <i style="background:#ff801a;height:8px"></i>forte 36-54 <i style="background:#d91a1a;height:8px"></i>molto forte 54-92 <i style="background:#8c1a99;height:8px"></i>oltre 92 · frecce: dove va il vento</div><p class="hint" id="wiInfo" hidden></p><div class="tleg" id="snleg" hidden>neve <i style="background:#e0f0ff;height:8px"></i>1-10 cm <i style="background:#a1ccff;height:8px"></i>10-25 <i style="background:#4f96f0;height:8px"></i>25-50 <i style="background:#294fc7;height:8px"></i>50-100 <i style="background:#6e33bf;height:8px"></i>1-2 m <i style="background:#c72996;height:8px"></i>oltre 2 m <i style="background:repeating-linear-gradient(45deg,#008c80 0 3px,transparent 3px 6px);height:8px;width:18px"></i>bagnata (radar)</div><p class="hint" id="snInfo" hidden></p></div>
+  <div class="mtype" role="group" aria-label="Situazione attuale"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="ncOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button><button id="snOn" aria-pressed="false"><i class="ic msn"></i>Neve al suolo</button></div>
+  <div class="tleg" id="taleg" hidden>°C <i style="background:#5a2a9e;height:8px"></i>-15 <i style="background:#2f62d8;height:8px"></i>-10 <i style="background:#4fb2f0;height:8px"></i>-5 <i style="background:#c9f0f5;height:8px"></i>0 <i style="background:#e9f0a0;height:8px"></i>+5 <i style="background:#ffc93a;height:8px"></i>+10 <i style="background:#ff7a1f;height:8px"></i>+15 <i style="background:#d6262a;height:8px"></i>+20 <i style="background:#0d1a59;height:3px"></i>linea 0 °C</div><p class="hint" id="taInfo" hidden></p><div class="tleg" id="wileg" hidden>km/h <i style="background:#d9f2d9;height:8px"></i>calmo &lt;10 <i style="background:#8cd973;height:8px"></i>debole &lt;18 <i style="background:#ffd933;height:8px"></i>moderato 18-36 <i style="background:#ff801a;height:8px"></i>forte 36-54 <i style="background:#d91a1a;height:8px"></i>molto forte 54-92 <i style="background:#8c1a99;height:8px"></i>oltre 92 · frecce: dove va il vento</div><p class="hint" id="wiInfo" hidden></p><div class="tleg" id="ncleg" hidden>cima delle nubi <i style="background:#f2f2f2;height:8px;border:1px solid #bbb"></i>basse &lt;2.500 m <i style="background:#a9bccf;height:8px"></i>medie 2.500-6.000 <i style="background:repeating-linear-gradient(45deg,#c9b8e8 0 3px,transparent 3px 6px);height:8px;width:18px"></i>alte, cirri &gt;6.000 · sopra la cima: sole</div><p class="hint" id="ncInfo" hidden></p><div class="tleg" id="snleg" hidden>neve <i style="background:#e0f0ff;height:8px"></i>1-10 cm <i style="background:#a1ccff;height:8px"></i>10-25 <i style="background:#4f96f0;height:8px"></i>25-50 <i style="background:#294fc7;height:8px"></i>50-100 <i style="background:#6e33bf;height:8px"></i>1-2 m <i style="background:#c72996;height:8px"></i>oltre 2 m <i style="background:repeating-linear-gradient(45deg,#008c80 0 3px,transparent 3px 6px);height:8px;width:18px"></i>bagnata (radar)</div><p class="hint" id="snInfo" hidden></p></div>
   <span class="lab">Nomi e sentieri (OpenStreetMap)</span>
   <div class="row">
     <button id="nmPeak" aria-pressed="true">Cime e colli</button>
@@ -137,7 +137,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <label for="tilt">Angolo sull'orizzonte <b id="tiltv">45°</b></label>
   <input id="tilt" type="range" min="4" max="90" step="1" value="45">
   <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
-  <p style="font-size:11px;color:var(--mut);margin:14px 0 0">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME (Licence Ouverte 2.0) ed ECMWF (CC BY 4.0) · misure ARPA Piemonte · satelliti Copernicus Sentinel (ESA)</p>
+  <p style="font-size:11px;color:var(--mut);margin:14px 0 0">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME (Licence Ouverte 2.0) ed ECMWF (CC BY 4.0) · misure ARPA Piemonte · satelliti Copernicus Sentinel (ESA) · nuvole Meteosat © EUMETSAT</p>
   <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:8px 0 4px"></p>
 </div>
 <div id="tip"></div>
@@ -157,7 +157,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWC:{value:1}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}};
+const U = {uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -178,7 +178,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1, -0.8); scene.add(sun);
 
 // ---- shader colouring: bands, palettes, contour lines, holes under finer tiles
-const HEAD = `uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV;uniform float uTmp,uWind,uWC;uniform vec4 uTG,uTP,uWG;
+const HEAD = `uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV,uNT;uniform float uTmp,uWind,uWC,uNc;uniform vec4 uTG,uTP,uWG,uNG;
 vec3 wcol(float s){vec3 c=mix(vec3(.85,.95,.85),vec3(.55,.85,.45),smoothstep(8.,12.,s));c=mix(c,vec3(1.,.85,.2),smoothstep(16.,20.,s));c=mix(c,vec3(1.,.5,.1),smoothstep(33.,39.,s));c=mix(c,vec3(.85,.1,.1),smoothstep(50.,58.,s));return mix(c,vec3(.55,.1,.6),smoothstep(85.,99.,s));}
 vec3 tcol(float t){vec3 c=mix(vec3(.35,.16,.62),vec3(.18,.38,.85),smoothstep(-15.,-10.,t));c=mix(c,vec3(.31,.7,.94),smoothstep(-10.,-5.,t));c=mix(c,vec3(.79,.94,.96),smoothstep(-5.,0.,t));c=mix(c,vec3(.91,.94,.63),smoothstep(0.,5.,t));c=mix(c,vec3(1.,.79,.23),smoothstep(5.,10.,t));c=mix(c,vec3(1.,.48,.12),smoothstep(10.,15.,t));return mix(c,vec3(.84,.15,.16),smoothstep(15.,20.,t));}
 uniform float uSnow;uniform vec4 uSG,uFG,uSP;uniform float uMet,uCl;uniform vec4 uZG;uniform float uRel,uSat,uMix,uBright,uFlat,uFT,uThr,uZmax,uStep,uPal,uCont,uCI,uSlope,uAsp;varying float vNy;varying vec2 vNxz;uniform vec4 uHoles[${MAXH}];uniform int uNH;varying float vH;varying vec2 vW;varying float vS;
@@ -203,6 +203,10 @@ vec4 sv=texture2D(uSN,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(sv.g>.5){f
 if(hs>=1.){vec3 c=mix(vec3(.88,.94,1.),vec3(.63,.8,1.),smoothstep(1.,10.,hs));c=mix(c,vec3(.31,.59,.94),smoothstep(10.,25.,hs));c=mix(c,vec3(.16,.31,.78),smoothstep(25.,50.,hs));c=mix(c,vec3(.43,.2,.75),smoothstep(50.,100.,hs));c=mix(c,vec3(.78,.16,.59),smoothstep(100.,200.,hs));
 cc=mix(cc,c,.5+.3*smoothstep(1.,40.,hs));
 vec4 ws=texture2D(uWS,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(ws.g>.5&&ws.r/ws.g>.5){float hl=step(.5,fract((gl_FragCoord.x-gl_FragCoord.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow seen by the radar: teal hatching
+if(uNc>.5){vec4 nv=texture2D(uNT,vec2((vW.x-uNG.x)/uNG.z,(vW.y-uNG.y)/uNG.w));   // clouds now (Meteosat): R = cloud fraction, G = top height / 12750 m
+if(nv.r>.05){float tp=nv.g/max(nv.r,.01)*12750.;float above=tp>1.?smoothstep(tp-60.,tp+60.,vH):0.;   // slopes above the cloud top stay in the sun
+vec3 c=tp<1.?vec3(.82,.84,.88):tp<2500.?vec3(.95):tp<6000.?vec3(.66,.74,.81):vec3(.79,.72,.91);float a=tp>6000.?.35+.3*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/9.)):.62;
+cc=mix(cc,c,a*nv.r*(1.-above));}}
 if(uWind>.5){vec4 wv=texture2D(uWV,vec2((vW.x-uWG.x)/uWG.z,(vW.y-uWG.y)/uWG.w));float s=length((wv.rg*255.-128.)/4.)*3.6;   // wind now: see meteo-server/vento.py
 cc=mix(cc,wcol(s),.3+.3*smoothstep(5.,30.,s));
 float cs=uWC;vec2 ct=(floor(vW/cs)+.5)*cs;vec2 w2=(texture2D(uWV,vec2((ct.x-uWG.x)/uWG.z,(ct.y-uWG.y)/uWG.w)).rg*255.-128.)/4.;vec2 d=vec2(w2.x,-w2.y);float L=length(d);   // one arrow per cell (size from the camera distance, same for the whole view)
@@ -221,7 +225,7 @@ cc=mix(cc,vec3(.03,.28,.85),1.-smoothstep(1.3*fw,2.6*fw,abs(vH-z)));}}
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
-const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uZT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uWS.value = NOZT; U.uCT.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT;
+const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uZT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uWS.value = NOZT; U.uCT.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT;
 function mkMat(h, tex){
   const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE});
   m.onBeforeCompile = s => {
@@ -957,6 +961,11 @@ cvs.addEventListener('touchmove', e => {
           if (w) snx += w === 2 ? ' · <b style="color:#008c80">bagnata</b> (radar)' : ' · asciutta (radar)'; }
         let best = null, bd = 2500; for (const q of SN.meta.st) { const dd = Math.hypot(q[1] - p.X, q[2] - p.Y); if (dd < bd) { bd = dd; best = q; } }
         if (best) snx += `<br><small>nivometro ${best[0]} (${best[3]} m): ${best[5] ? 'sensore ~' + best[4] + ' cm, satellite: senza neve' : best[4] + ' cm misurati'}</small>`; }
+      if (NC.on && NC.meta) { const g = NC.meta.grid, c = Math.floor((p.X - g.x0) / g.res), r = Math.floor((g.y0 - p.Y) / g.res);
+        if (c >= 0 && r >= 0 && c < g.w && r < g.h) { const v = NC.px[(r * g.w + c) * 2], tp = NC.px[(r * g.w + c) * 2 + 1] * 50;
+          let rl = '', best = null, bd = 15000; for (const q of NC.meta.rad) { if (q[5] == null) continue; const dd = Math.hypot(q[1] - p.X, q[2] - p.Y) + 3 * Math.abs(q[3] - p.e); if (dd < bd) { bd = dd; best = q; } }
+          if (best) rl = `<br><small>radiometro ${best[0]} (${best[3]} m): ${best[5] >= .75 ? 'sole pieno' : best[5] >= .4 ? 'sole velato' : 'coperto o in ombra'}</small>`;
+          snx = (v === 255 ? (tp ? (p.e > tp + 50 ? `<br>sopra le nuvole (cima ~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m)` : `<br>nuvole, cima <b>~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m</b>${tp > 6000 ? ' (cirri)' : ''}`) : '<br>nuvole') : v === 1 ? '<br>sereno (satellite)' : '') + rl + snx;} }
       if (WI.on && WI.meta) { const w = wiAt(p.X, p.Y); if (w) { snx = (w.s < 3 ? '<br>vento <b>calmo</b>' : `<br>vento <b>${Math.round(w.s)} km/h da ${dirTxt(w.dir)}</b>, raffiche ${Math.round(w.g)}`) + snx;
         let best = null, bd = 10000; for (const q of WI.meta.st) { const dd = Math.hypot(q[1] - p.X, q[2] - p.Y) + 4 * Math.abs(q[3] - p.e); if (dd < bd) { bd = dd; best = q; } }   // near and at a similar height
         if (best) snx = snx.replace(/(raffiche \d+|<b>calmo<\/b>)/, `$1<br><small>anemometro ${best[0]} (${best[3]} m): ${Math.round(best[4] * 3.6)} km/h${best[5] != null ? ' da ' + dirTxt(best[5]) : ''}${best[6] != null ? ', raffiche ' + Math.round(best[6] * 3.6) : ''}</small>`); } }
@@ -1364,6 +1373,41 @@ $('wiOn').onclick = () => { WI.on = !WI.on;
     WI.load = wiLoad().then(wiApply).catch(err => { if (!WI.tex) $('wiInfo').textContent = 'Vento non disponibile: ' + (err.message || err) + '.'; }).finally(() => { WI.load = null; }); }
   wiApply(); };
 setInterval(() => { if (WI.on && !WI.load) WI.load = wiLoad().then(wiApply).catch(() => {}).finally(() => { WI.load = null; }); }, 10 * 60 * 1000);
+
+// ---- clouds now (Situazione attuale): Meteosat cloud mask + cloud top height (meteo-server/nuvole.py), ARPA radiation sensors
+const NC = {on:false, meta:null, tex:null, px:null, load:null};
+async function ncLoad(){
+  const m = await fetch(MET + 'nuvole/meta.json?' + Math.floor(Date.now() / 3e5)).then(r => { if (!r.ok) throw new Error('dati non raggiungibili'); return r.json(); });
+  if (NC.meta && NC.meta.made === m.made && NC.tex) return;
+  const b = await fetch(MET + 'nuvole/n.png?' + m.made).then(r => { if (!r.ok) throw new Error('dati non raggiungibili'); return r.blob(); });
+  const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+  const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); const px = x.getImageData(0, 0, bm.width, bm.height).data;
+  const n = bm.width * bm.height, d = new Uint8Array(n * 4), P = new Uint8Array(n * 2);
+  // R = cloud (0/255), G = top x cloud (so that linear filtering gives top = G / R), height coded / 50 m -> / 12750 m
+  for (let i = 0; i < n; i++) { const cl = px[i * 4] === 255; d[i * 4] = cl ? 255 : 0; d[i * 4 + 1] = cl ? px[i * 4 + 1] : 0; d[i * 4 + 3] = 255; P[i * 2] = px[i * 4]; P[i * 2 + 1] = px[i * 4 + 1]; }
+  if (NC.tex) NC.tex.dispose();
+  NC.tex = new THREE.DataTexture(d, bm.width, bm.height); NC.tex.magFilter = NC.tex.minFilter = THREE.LinearFilter; NC.tex.needsUpdate = true;
+  const g = m.grid; U.uNG.value.set((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, g.w * g.res / 1000, g.h * g.res / 1000);
+  NC.meta = m; NC.px = P;
+}
+function ncTxt(){
+  const m = NC.meta; if (!m) return;
+  const t = new Date(m.t + 'Z'), hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  $('ncInfo').innerHTML = `Nuvole viste dal satellite <b>Meteosat</b> ${dayKey(t) === dayKey(new Date()) ? 'oggi' : t.getDate() + ' ' + MON[t.getMonth()]} alle <b>${hm}</b> (immagine ogni 15 minuti, pixel di ~4 km). `
+    + `Il colore dice la quota della cima: i versanti più alti della cima restano al sole (mare di nubi). I cirri sottili contano come nuvola anche se lasciano passare il sole. `
+    + `Tocca la mappa: c'è anche il sole misurato dai ${m.rad.length} radiometri ARPA.`;
+}
+function ncApply(){
+  $('ncOn').setAttribute('aria-pressed', NC.on);
+  U.uNc.value = NC.on && NC.tex ? 1 : 0; if (NC.tex) U.uNT.value = NC.tex;
+  $('ncleg').hidden = !(NC.on && NC.tex); $('ncInfo').hidden = !NC.on; if (NC.on) ncTxt();
+  dirty = 3;
+}
+$('ncOn').onclick = () => { NC.on = !NC.on;
+  if (NC.on && !NC.load) { if (!NC.tex) { $('ncInfo').hidden = false; $('ncInfo').textContent = 'Scarico le nuvole…'; }
+    NC.load = ncLoad().then(ncApply).catch(err => { if (!NC.tex) $('ncInfo').textContent = 'Nuvole non disponibili: ' + (err.message || err) + '.'; }).finally(() => { NC.load = null; }); }
+  ncApply(); };
+setInterval(() => { if (NC.on && !NC.load) NC.load = ncLoad().then(ncApply).catch(() => {}).finally(() => { NC.load = null; }); }, 5 * 60 * 1000);
 
 window.appUpd = v => { $('upd').hidden = false; };
 $('updGo').onclick = () => { if (window.App && App.ricarica) App.ricarica(); else location.reload(); };

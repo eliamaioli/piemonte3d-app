@@ -38,6 +38,7 @@ jobs:
           if timeout 15m python3 arome.py ../out $F; then N=1; fi
           if timeout 15m python3 temp.py ../out $F; then N=1; fi
           if timeout 15m python3 vento.py ../out $F; then N=1; fi
+          if timeout 10m python3 nuvole.py ../out $F; then N=1; fi
           if timeout 15m python3 ecmwf.py ../out $F; then N=1; fi
           if timeout 45m python3 radar.py ../out $F; then N=1; fi
           if timeout 15m python3 neve.py ../out $F; then N=1; fi
