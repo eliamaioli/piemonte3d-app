@@ -9,6 +9,12 @@ valore = categoria * 4 + densita'
             la piu' frequente nei 10x10 pixel da 5 m della Carta forestale 2016;
   densita' 0 sconosciuta, 1 molto rado (< 20% di chiome), 2 rado (20-55%), 3 fitto (>= 55%),
             dalla stessa combinazione foto 2010 + altezze Meta/WRI usata da terreno.py.
+
+Dettaglio 10 m (richiesta Eli 14 dic 2026): se bosco.py e' stato lanciato anche con N=1000 (cartelle dens10, luce10, alt10)
+scrive anche bosco10/<blocco>.png, 1000x1000 celle da 10 m per ogni blocco del DTM 5 m (bordo alto-sinistro = x0-2,5, y0+2,5),
+stessa codifica. Categoria = la piu' frequente fra le categorie di bosco nei 2x2 pixel 5 m (bosco se almeno 2 su 4);
+densita' = chiome foto e % alberi >= 5 m mediate su 30 m (finestra 3x3) e poi combinate come sopra: su 10 m soli
+una cella contiene una o due chiome e la densita' salterebbe tra 0 e 100. La pagina carica questi riquadri solo da vicino.
 """
 import json, os, sys
 import numpy as np
@@ -37,5 +43,26 @@ for g in G:
     ox = int(round((g['x0'] - 2.5 - X0) / 50)); oy = int(round((Y1 - g['y0'] - 2.5) / 50))
     A[oy:oy + 200, ox:ox + 200] = np.maximum(A[oy:oy + 200, ox:ox + 200], v)
 Image.fromarray(A).save(out, optimize=True)
-json.dump({'x0': X0, 'y0': Y1, 'res': 50, 'w': W, 'h': H, 'v': int(os.environ.get('VER', '1'))}, open(os.path.splitext(out)[0] + '.json', 'w'))
+t10 = []
+if os.path.isdir(os.path.join(bos, 'dens10')):
+    from scipy import ndimage
+    od = os.path.join(os.path.dirname(out) or '.', 'bosco10'); os.makedirs(od, exist_ok=True)
+    for g in G:
+        n = g['g']
+        if not all(os.path.exists(os.path.join(bos, d, n + '.png')) for d in ('dens10', 'alt10', 'luce10')):
+            continue
+        k = np.asarray(Image.open(os.path.join(bos, 'cat', n + '.png')))[:2000, :2000]
+        cnt = np.stack([(k == c).reshape(1000, 2, 1000, 2).sum(axis=(1, 3)) for c in range(1, 19)])
+        cat = np.where(cnt.max(0) >= 2, cnt.argmax(0) + 1, 0).astype(np.uint8)
+        o = np.asarray(Image.open(os.path.join(bos, 'dens10', n + '.png'))).astype(np.float32)
+        c = ndimage.uniform_filter(np.asarray(Image.open(os.path.join(bos, 'alt10', n + '.png'))).astype(np.float32), 3, mode='nearest')
+        lu = np.asarray(Image.open(os.path.join(bos, 'luce10', n + '.png'))).astype(np.float32)
+        oo = ndimage.uniform_filter(np.where(o == 255, 0, o), 3, mode='nearest'); d = np.maximum(oo, c)
+        readable = (o != 255) & (lu >= DARK) & (lu != 255)
+        d = np.where(readable & (oo < RADO) & (c > oo), np.minimum(d, DENSE - 1), d)
+        dc = np.where(d >= DENSE, 3, np.where(d >= 20, 2, 1)).astype(np.uint8)
+        Image.fromarray(np.where(cat > 0, cat * 4 + dc, 0).astype(np.uint8)).save(os.path.join(od, n + '.png'), optimize=True)
+        t10.append(n)
+json.dump({'x0': X0, 'y0': Y1, 'res': 50, 'w': W, 'h': H, 'v': int(os.environ.get('VER', '1')),
+           't10': sorted(t10), 'gx0': 290745.5, 'gy0': 5165173.5, 'gs': 10000}, open(os.path.splitext(out)[0] + '.json', 'w'))
 print(W, H, os.path.getsize(out), (A > 0).mean())

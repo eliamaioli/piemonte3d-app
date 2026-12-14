@@ -117,7 +117,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button data-m="bos"><i class="ic bos"></i>Bosco</button>
     <button data-m="photo" aria-pressed="true"><i class="ic photo"></i>Aerea</button>
   </div>
-  <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
+  <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
   <div id="ztbox"><span class="lab">Meteo · Previsioni</span>
   <div class="mtype" role="group" aria-label="Previsioni"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole previste</button></div>
@@ -175,7 +175,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}};
+const U = {uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -196,7 +196,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1, -0.8); scene.add(sun);
 
 // ---- shader colouring: bands, palettes, contour lines, holes under finer tiles
-const HEAD = `uniform sampler2D uBO;uniform float uBos;uniform vec4 uBG;uniform sampler2D uNS;uniform float uNs;uniform vec2 uNSs;uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uWet,uTmp,uWind,uWC,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
+const HEAD = `uniform sampler2D uBO,uBN;uniform float uBos,uBn;uniform vec4 uBG,uBNG;uniform sampler2D uNS;uniform float uNs;uniform vec2 uNSs;uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uWet,uTmp,uWind,uWC,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
 float bit(float v,float k){return mod(floor(v/k),2.);}
 vec4 sdc(vec2 q){float f=floor(texture2D(uSD,q).b*255.+.5);vec3 k=bit(f,2.)>.5?vec3(.84,.15,.24):bit(f,8.)>.5?vec3(.48,.17,.75):bit(f,16.)>.5?vec3(.55,.35,.17):bit(f,1.)>.5?vec3(.3,.76,.91):bit(f,4.)>.5?vec3(.95,.76,.31):vec3(0.);float a=bit(f,2.)+bit(f,8.)+bit(f,16.)>.5?.62:bit(f,1.)+bit(f,4.)>.5?.45:0.;return vec4(k*a,a);}uniform vec2 uRGs;
 vec4 nsc(vec2 q){float k=floor(texture2D(uNS,q).r*255.+.5);if(k<.5)return vec4(0.);vec3 c=k<1.5?vec3(0.604,0.604,0.604):k<2.5?vec3(0.059,0.612,0.549):k<3.5?vec3(0.435,0.827,0.627):k<4.5?vec3(0.816,0.333,0.561):k<5.5?vec3(0.184,0.490,0.965):k<6.5?vec3(0.227,0.290,0.612):k<7.5?vec3(0.722,0.392,0.102):k<8.5?vec3(0.914,0.706,0.416):k<9.5?vec3(0.561,0.890,0.961):k<10.5?vec3(0.949,0.816,0.306):vec3(0.788,0.827,0.871);return vec4(c*.62,.62);}
@@ -218,7 +218,7 @@ cc=mix(pc,cc,uMix);
 if(uSlope>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));vec4 sc=(uFlat>.5&&sd*10.<=uFT+.5)?vec4(.05,.42,1.,.85):sd<10.?vec4(0.):sd<20.?vec4(.66,.85,.42,.5):sd<27.?vec4(.25,.62,.25,.55):sd<30.?vec4(1.,.92,0.,.7):sd<35.?vec4(1.,.55,0.,.72):sd<40.?vec4(.9,.08,.05,.72):sd<45.?vec4(.6,.15,.7,.75):vec4(.25,.25,.3,.75);cc=mix(cc,sc.rgb,sc.a);}
 if(uAsp>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));if(sd>5.){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;int k=int(mod(floor((az+22.5)/45.),8.));
 vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?vec3(.78,.89,.23):k==4?vec3(1.,.23,.18):k==5?vec3(1.,.54,.12):k==6?vec3(1.,.82,.12):vec3(.61,.35,1.);cc=mix(cc,ac,.62*smoothstep(5.,9.,sd));}}
-if(uBos>.5){float v=floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
+if(uBos>.5){vec2 bq=vec2((vW.x-uBNG.x)/uBNG.z,(vW.y-uBNG.y)/uBNG.w);float v=(uBn>.5&&bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.)?floor(texture2D(uBN,bq).r*255.+.5):floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
 if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(gl_FragCoord.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((gl_FragCoord.x-gl_FragCoord.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
 if(uTmp>.5){float tr=texture2D(uTA,vec2((vW.x-uTG.x)/uTG.z,(vW.y-uTG.y)/uTG.w)).r*25.5-12.7;   // air temperature now: see meteo-server/temp.py
 float ta=uTP.x+uTP.y*min(vH,uTP.w)+uTP.z*max(vH-uTP.w,0.)+tr;cc=mix(cc,tcol(ta),.62);float fw=max(fwidth(ta),.005);cc=mix(cc,vec3(.05,.1,.35),(1.-smoothstep(1.2*fw,2.4*fw,abs(ta)))*(1.-smoothstep(.3,.8,fw)));}
@@ -756,7 +756,7 @@ const poke = () => { dirty = 3; dirtyNm = true; };
   requestAnimationFrame(loop);
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
-  ctl.update(); lod(now || 0);
+  ctl.update(); lod(now || 0); boNear();
   if (U.uWind.value && WP.tick(now || 0)) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
   if ((now || 0) - lastMove > 150) { pumpUploads(); if (ready.length) { ready.shift()(); poke(); } }
@@ -1300,14 +1300,41 @@ async function boLoad(){
   if (BO.tex) BO.tex.dispose(); BO.tex = t; BO.px = px; BO.meta = Object.assign({}, m, {w, h, res: m.res * f});
   U.uBG.value.set((m.x0 - cx) / 1000, -(m.y0 - cy) / 1000, w * m.res * f / 1000, h * m.res * f / 1000); U.uBO.value = t;
 }
+// close up (target < 15 km from the camera) a 20 x 20 km window of 10 m tiles (territorio/bosco10/<block>.png, 2 x 2 blocks
+// around the point looked at) replaces the 50 m map; it is reloaded when the view moves to another 2 x 2 window
+const BN = {key:'', tex:null, px:null, x0:0, y0:0, load:null};
+async function bnTile(n, m){
+  const b = await fetch(BOS + 'bosco10/' + n + '.png?v=' + (m.v || 1)).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
+  const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
+  const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); bm.close && bm.close(); return x.getImageData(0, 0, c.width, c.height).data;
+}
+function boNear(){
+  const m = BO.meta, t = ctl.target; if (!BO.on || !m || !m.t10 || !m.t10.length) return;
+  const D = cam.position.distanceTo(t), on = D < 15 && BN.tex ? 1 : 0; if (U.uBn.value !== on) { U.uBn.value = on; dirty = 3; }
+  if (D >= 15 || BN.load) return;
+  const fx = (cx + t.x * 1000 - m.gx0) / m.gs, fy = (m.gy0 - (cy - t.z * 1000)) / m.gs;
+  const gx = fx - Math.floor(fx) < .5 ? Math.floor(fx) - 1 : Math.floor(fx), gy = fy - Math.floor(fy) < .5 ? Math.floor(fy) - 1 : Math.floor(fy), key = gx + '_' + gy;
+  if (key === BN.key) return;
+  BN.key = key;
+  BN.load = (async () => {
+    const px = new Uint8Array(2000 * 2000), q = [[0, 0], [1, 0], [0, 1], [1, 1]];
+    const d = await Promise.all(q.map(([a, b]) => { const n = (gx + a) + '_' + (gy + b); return m.t10.includes(n) ? bnTile(n, m) : null; }));
+    q.forEach(([a, b], i) => { const s = d[i]; if (!s) return; for (let r = 0; r < 1000; r++) { const o = (b * 1000 + r) * 2000 + a * 1000; for (let c = 0; c < 1000; c++) px[o + c] = s[(r * 1000 + c) * 4]; } });
+    const tx = new THREE.DataTexture(px, 2000, 2000, renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat);
+    tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; tx.needsUpdate = true;
+    if (BN.tex) BN.tex.dispose(); BN.tex = tx; BN.px = px; BN.x0 = m.gx0 + gx * m.gs; BN.y0 = m.gy0 - gy * m.gs;
+    U.uBNG.value.set((BN.x0 - cx) / 1000, -(BN.y0 - cy) / 1000, 2 * m.gs / 1000, 2 * m.gs / 1000); U.uBN.value = tx; dirty = 3;
+  })().catch(() => { BN.key = ''; }).finally(() => { BN.load = null; });
+}
 function boAt(X, Y){
+  if (BN.px && U.uBn.value) { const c = Math.floor((X - BN.x0) / 10), r = Math.floor((BN.y0 - Y) / 10); if (c >= 0 && r >= 0 && c < 2000 && r < 2000) { const v = BN.px[r * 2000 + c]; return v ? [v >> 2, v & 3] : 0; } }
   const m = BO.meta; if (!m) return null; const c = Math.floor((X - m.x0) / m.res), r = Math.floor((m.y0 - Y) / m.res);
   if (c < 0 || r < 0 || c >= m.w || r >= m.h) return null; const v = BO.px[r * m.w + c]; return v ? [v >> 2, v & 3] : 0;
 }
 function boApply(){
   U.uBos.value = BO.on && BO.tex ? 1 : 0; $('bleg').hidden = !(BO.on && BO.tex); $('bInfo').hidden = !BO.on;
   if (BO.on && !BO.tex && !BO.load) { $('bInfo').textContent = 'Scarico la carta del bosco…';
-    BO.load = boLoad().then(() => { $('bInfo').textContent = 'Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall\'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.'; boApply(); })
+    BO.load = boLoad().then(() => { $('bInfo').textContent = 'Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall\'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.'; boApply(); })
       .catch(err => { $('bInfo').textContent = 'Carta del bosco non disponibile: ' + (err.message || err) + '.'; }).finally(() => { BO.load = null; }); }
   dirty = 3;
 }
