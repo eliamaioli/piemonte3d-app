@@ -256,7 +256,7 @@ def forest(gx, gy, n=N, h=0):
             w = from_bounds(*lb, s.transform).round_offsets().round_lengths()
             a = s.read(1, window=w, boundless=True, fill_value=0)
             dst = np.zeros((n, n), np.uint8)
-            reproject((a == 10).astype(np.uint8) + (a > 0), dst, src_transform=s.window_transform(w), src_crs=s.crs,
+            reproject((a == 10).astype(np.uint8) + (a > 0).astype(np.uint8), dst, src_transform=s.window_transform(w), src_crs=s.crs,
                       dst_transform=T, dst_crs='EPSG:32632', resampling=Resampling.nearest)
             o = np.maximum(o, dst)
     return o == 2
