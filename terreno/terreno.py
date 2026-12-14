@@ -1,8 +1,7 @@
 """Fase 2 del rischio valanghe: strati fissi del terreno, per ogni blocco 10 km del DTM 5 m (stessa griglia di g5/).
 
 Uso:  python3 terreno.py <cartella g5> <cartella di uscita> [blocco ...]
-      variabili BOSCO_CAT e BOSCO_DENS: cartelle con la carta forestale e la copertura delle chiome (vedi bosco.py);
-      se mancano si usa ESA WorldCover come prima.
+      variabile BOSCO: cartella di uscita di bosco.py (cat/, dens/, luce/, alt/); se manca si usa ESA WorldCover.
 
 Ingresso: g5/<gx>_<gy>.png (altezza = (R*256+G)/2 m, 0 = vuoto) e g5/index.json, come nella mappa 3D.
 Uscita, per ogni blocco:
@@ -14,7 +13,7 @@ Uscita, per ogni blocco:
               8 trappola: canale o avvallamento nella traiettoria (deposito profondo)
              16 trappola: piede del pendio, cambio brusco di pendenza nella traiettoria
              32 salto di roccia (>50 gradi) a valle entro 150 m lungo la massima pendenza
-             64 bosco che protegge: chiome >= 45% (ortofoto 2010) e bosco della carta forestale 2016,
+             64 bosco che protegge: chiome >= 55% (foto 2010 + altezze Meta/WRI) e bosco della carta forestale 2016,
                 arbusteti esclusi. Senza i dati del bosco: alberi di ESA WorldCover 2021
             128 pendio grande: dal punto al fondo del pendio (dove scende sotto 20 gradi) piu' di 100 m di dislivello
     B = classe del terreno (Tremper, fig. 2-18): 0 normalmente sicuro, 1 medio, 2 pericoloso, 3 molto pericoloso
@@ -61,29 +60,41 @@ def load(g):
     return z
 
 
-BOSCO_CAT = os.environ.get('BOSCO_CAT'); BOSCO_DENS = os.environ.get('BOSCO_DENS')
+BOSCO = os.environ.get('BOSCO')
 # categorie della carta forestale (codici di bosco.py) -> tipo
 GROUP = {'AB': 1, 'PE': 1, 'PS': 1, 'PN': 1, 'LC': 2, 'RI': 2, 'OV': 4, 'AS': 4}
 CATS = ['FA', 'CA', 'LC', 'BS', 'AF', 'OV', 'QV', 'AB', 'PS', 'PE', 'QR', 'OS', 'RB', 'PN', 'AN', 'SP', 'AS', 'RI']
 LUT = np.array([0] + [GROUP.get(c, 3) for c in CATS] + [0] * (255 - len(CATS)), np.uint8)
-DENSE = 45                      # % di chiome: bosco fitto (Tremper/Cresta: ancora la neve)
+DENSE = 55                      # % di chiome: bosco fitto (Tremper/Cresta: ancora la neve). 55 scelto da Eli sui ritagli
+RADO_FOTO = 45                  # se la foto (leggibile) vede meno di cosi', l'altezza non porta la cella oltre il rado
+DARK = 45                       # luminosita' media sotto cui la foto non e' leggibile
 TREES = 20                      # % di chiome: alberi radi fuori dalla carta
 
 
 def load_cat(g):
-    f = os.path.join(BOSCO_CAT, g + '.png')
+    f = os.path.join(BOSCO, 'cat', g + '.png')
     return LUT[np.asarray(Image.open(f))].astype(np.float32) if os.path.exists(f) else None
 
 
 def load_dens(g):
-    f = os.path.join(BOSCO_DENS, g + '.png')
+    """copertura combinata (14 dic 2026, provata da Eli su 30 ritagli a caso): il massimo tra chiome dalla foto 2010 e
+    % di alberi >= 5 m della carta Meta/WRI; dove la foto e' leggibile e vede bosco rado (< 45%) l'altezza non porta oltre
+    il rado. Fuori dalla carta forestale il valore resta ma non protegge (vedi block)."""
+    f = os.path.join(BOSCO, 'dens', g + '.png')
     if not os.path.exists(f):
         return None
-    d = np.asarray(Image.open(f)).astype(np.float32)            # 400x400, 25 m, 255 = non calcolato
+    o = np.asarray(Image.open(f)).astype(np.float32)
+    fa, fl = os.path.join(BOSCO, 'alt', g + '.png'), os.path.join(BOSCO, 'luce', g + '.png')
+    if os.path.exists(fa) and os.path.exists(fl):
+        c = np.asarray(Image.open(fa)).astype(np.float32); lu = np.asarray(Image.open(fl)).astype(np.float32)
+        oo = np.where(o == 255, 0, o)
+        d = np.maximum(oo, c)
+        readable = (o != 255) & (lu >= DARK) & (lu != 255)
+        d = np.where(readable & (oo < RADO_FOTO) & (c > oo), np.minimum(d, DENSE - 1), d)
+    else:
+        d = np.where(o == 255, -1, o)
     d = np.repeat(np.repeat(d, 5, 0), 5, 1)
-    d = np.pad(d, ((0, 1), (0, 1)), mode='edge')
-    d[d == 255] = -1
-    return d
+    return np.pad(d, ((0, 1), (0, 1)), mode='edge')
 
 
 def mosaic(gx, gy, load=load):
@@ -276,11 +287,11 @@ def block(g):
     zz = np.where(valid, M, np.nan).astype(np.float32)
     order = np.argsort(-np.nan_to_num(zz, nan=-1e9), axis=None).astype(np.int64)
     order = order[valid.ravel()[order]]
-    if BOSCO_CAT and BOSCO_DENS:
+    if BOSCO:
         typ = np.nan_to_num(mosaic(gx, gy, load_cat), nan=0).astype(np.uint8)
         den = np.nan_to_num(mosaic(gx, gy, load_dens), nan=-1)
         typ[(typ == 0) & (den >= TREES)] = 5
-        fom = (typ >= 1) & (typ != 4) & (den >= DENSE)
+        fom = (typ >= 1) & (typ <= 3) & (den >= DENSE)      # arbusteti e alberi fuori carta non bloccano i distacchi
         protect = fom & (typ == 1)                           # solo il sempreverde fitto abbassa la classe
     else:
         typ = den = None

@@ -8,7 +8,9 @@ Uscita:
                 va al colore di legenda piu' vicino, le linee di bordo prendono la categoria accanto.
   dens/<g>.png  400x400, 25 m: copertura delle chiome in % dall'ortofoto ICE 2010 (0,5 m, WMS mapproxy Regione
                 Piemonte); 255 = non calcolato. Si scaricano solo i riquadri di 1 km con alberi per ESA WorldCover.
-Prova a Sestriere (14 dic 2026): celle "fitte" (>= 45%) dentro il bosco della carta all'86%, "rade" (>= 20%) al 62%.
+  luce/<g>.png  400x400: luminosita' media della foto nella cella (sotto 45 = foto troppo scura); 255 = non scaricata.
+  alt/<g>.png   400x400: % della cella con alberi alti almeno 5 m secondo la carta delle altezze Meta/WRI.
+Metodo delle chiome: vedi crown_mask (versione 2, controllata da Eli su ritagli a piena risoluzione).
 Il tipo di albero dal colore Sentinel-2 non era affidabile: per il tipo si usa solo la carta forestale.
 """
 import io, json, os, sys, time, urllib.request
@@ -75,21 +77,37 @@ def worldcover(x0, y1):
     return o
 
 
-def crowns(A, veg):
-    """chiome = macchie piu' scure dello sfondo locale (30 m) e verdi; fuori dalla vegetazione WorldCover niente"""
-    A = A.astype(np.float32); R, G, B = A[..., 0], A[..., 1], A[..., 2]
-    Ls = ndimage.uniform_filter((R + G + B) / 3, 3); exg = 2 * G - R - B
+def disk(r):
+    y, x = np.mgrid[-r:r + 1, -r:r + 1]
+    return x * x + y * y <= r * r
+
+
+def crown_mask(A, veg):
+    """chiome sulla foto 0,5 m (2000x2000), veg = vegetazione WorldCover 10 m (100x100).
+    1. parti scure e verdi rispetto allo sfondo locale (30 m): chiome in ombra e ombre tra le chiome;
+    2. ombre a terra tolte: molto scure (< 45) e lisce (dev. std < 10 su 3,5 m), le chiome in ombra hanno tessitura;
+    3. i vuoti fino a ~5 m tra parti scure sono chiome illuminate (chiusura con disco di 5 px): bosco chiuso pieno.
+    Versione 2 (14 dic 2026), dopo il controllo di Eli: la prima prendeva solo le ombre e sottostimava le latifoglie."""
+    A = A.astype(np.float32); R, G, B = A[..., 0], A[..., 1], A[..., 2]; L = (R + G + B) / 3
+    Ls = ndimage.uniform_filter(L, 3); exg = 2 * G - R - B
     bg = ndimage.median_filter(Ls[::4, ::4], size=15); bg = np.kron(bg, np.ones((4, 4), np.float32))[:2000, :2000]
-    t = ((Ls < bg - 12) | (Ls < 60)) & (exg > 4) & (Ls < 110)
-    t = ndimage.binary_closing(ndimage.binary_opening(t))
-    t = ndimage.binary_opening(t, iterations=2)
-    t &= np.kron(veg, np.ones((20, 20), bool))
-    return t.reshape(40, 50, 40, 50).mean(axis=(1, 3))
+    D = ((Ls < bg - 12) | (Ls < 60)) & (exg > 4) & (Ls < 110)
+    D = ndimage.binary_opening(D)
+    m1 = ndimage.uniform_filter(L, 7); sd = np.sqrt(np.maximum(ndimage.uniform_filter(L * L, 7) - m1 * m1, 0))
+    S = ndimage.binary_opening((m1 < 45) & (sd < 10), disk(2))
+    D &= ~S
+    C = ndimage.binary_closing(D, disk(5))
+    C = ndimage.binary_opening(C, disk(2)) & ~S
+    return C & np.kron(veg, np.ones((20, 20), bool))
+
+
+def crowns(A, veg):
+    return crown_mask(A, veg).reshape(40, 50, 40, 50).mean(axis=(1, 3))
 
 
 def density(x0, y1):
     wc = worldcover(x0, y1); veg = np.isin(wc, (10, 20, 30, 40))
-    out = np.zeros((400, 400), np.uint8)
+    out = np.zeros((400, 400), np.uint8); lum = np.full((400, 400), 255, np.uint8)
     jobs = [(i, j) for i in range(10) for j in range(10) if (wc[i * 100:(i + 1) * 100, j * 100:(j + 1) * 100] == 10).mean() > 0.005]
 
     def one(ij):
@@ -97,19 +115,66 @@ def density(x0, y1):
         b = get(f'{ORTO}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=rp_ortofoto_2010&STYLES=&SRS=EPSG:32632'
                 f'&BBOX={x},{y - 1000},{x + 1000},{y}&WIDTH=2000&HEIGHT=2000&FORMAT=image/jpeg', b'\xff\xd8', 90)
         if b is None:
-            return ij, None
+            return ij, None, None
         A = np.asarray(Image.open(io.BytesIO(b)).convert('RGB'))
-        return ij, (crowns(A, veg[i * 100:(i + 1) * 100, j * 100:(j + 1) * 100]) if A.max() >= 5 else None)
+        if A.max() < 5:
+            return ij, None, None
+        L = A.astype(np.float32).mean(-1).reshape(40, 50, 40, 50).mean(axis=(1, 3))
+        return ij, crowns(A, veg[i * 100:(i + 1) * 100, j * 100:(j + 1) * 100]), L
     with ThreadPoolExecutor(8) as ex:
-        for (i, j), c in ex.map(one, jobs):
-            out[i * 40:(i + 1) * 40, j * 40:(j + 1) * 40] = 255 if c is None else np.round(c * 100).astype(np.uint8)
+        for (i, j), c, L in ex.map(one, jobs):
+            sl = (slice(i * 40, (i + 1) * 40), slice(j * 40, (j + 1) * 40))
+            out[sl] = 255 if c is None else np.round(c * 100).astype(np.uint8)
+            if L is not None:
+                lum[sl] = np.clip(np.round(L), 0, 254).astype(np.uint8)
+    return out, lum
+
+
+CHM = 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/'
+
+
+def _quadkeys(lb, z=9):
+    import math
+    n = 2 ** z
+
+    def xy(lon, lat):
+        la = math.radians(lat)
+        return int((lon + 180) / 360 * n), int((1 - math.log(math.tan(la) + 1 / math.cos(la)) / math.pi) / 2 * n)
+    x0, y0 = xy(lb[0], lb[3]); x1, y1 = xy(lb[2], lb[1]); out = []
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            out.append(''.join(str((1 if x >> (i - 1) & 1 else 0) + (2 if y >> (i - 1) & 1 else 0)) for i in range(z, 0, -1)))
     return out
+
+
+def altezza(x0, y1):
+    """altezza delle chiome Meta/WRI 2024 (1 m, immagini Maxar ~2014-2019): % della cella 25 m con alberi >= 5 m.
+    Da sola sbaglia a chiazze (laghi, pascoli, boschi persi): si usa solo insieme alla foto, vedi terreno.py."""
+    import rasterio
+    from rasterio.warp import reproject, Resampling, transform_bounds
+    from rasterio.transform import from_origin
+    from rasterio.windows import from_bounds
+    H = np.zeros((10000, 10000), np.uint8)
+    lb = transform_bounds('EPSG:32632', 'EPSG:4326', x0, y1 - 10000, x0 + 10000, y1)
+    for q in _quadkeys(lb):
+        try:
+            with rasterio.open(CHM + q + '.tif') as s:
+                b = transform_bounds('EPSG:32632', s.crs, x0 - 30, y1 - 10030, x0 + 10030, y1 + 30)
+                w = from_bounds(*b, s.transform).round_offsets().round_lengths()
+                a = s.read(1, window=w, boundless=True, fill_value=0); d = np.zeros_like(H)
+                reproject(a, d, src_transform=s.window_transform(w), src_crs=s.crs, dst_transform=from_origin(x0, y1, 1, 1),
+                          dst_crs='EPSG:32632', resampling=Resampling.nearest)
+                H = np.maximum(H, d)
+        except Exception as e:
+            print('altezza', q, e, flush=True)
+    return np.round((H >= 5).reshape(400, 25, 400, 25).mean(axis=(1, 3)) * 100).astype(np.uint8)
 
 
 if __name__ == '__main__':
     src, out = sys.argv[1], sys.argv[2]
     groups = {g['g']: g for g in json.load(open(os.path.join(src, 'index.json')))['groups']}
-    os.makedirs(os.path.join(out, 'cat'), exist_ok=True); os.makedirs(os.path.join(out, 'dens'), exist_ok=True)
+    for d in ('cat', 'dens', 'luce', 'alt'):
+        os.makedirs(os.path.join(out, d), exist_ok=True)
     for g in sys.argv[3:] or sorted(groups):
         x0, y1 = groups[g]['x0'] - 2.5, groups[g]['y0'] + 2.5      # bordi dei pixel
         fc, fd = os.path.join(out, 'cat', g + '.png'), os.path.join(out, 'dens', g + '.png')
@@ -118,5 +183,10 @@ if __name__ == '__main__':
             if k is not None:
                 Image.fromarray(k).save(fc, optimize=True)
         if not os.path.exists(fd):
-            Image.fromarray(density(x0, y1)).save(fd, optimize=True)
+            dn, lu = density(x0, y1)
+            Image.fromarray(lu).save(os.path.join(out, 'luce', g + '.png'), optimize=True)
+            Image.fromarray(dn).save(fd, optimize=True)
+        fa = os.path.join(out, 'alt', g + '.png')
+        if not os.path.exists(fa):
+            Image.fromarray(altezza(x0, y1)).save(fa, optimize=True)
         print(g, flush=True)
