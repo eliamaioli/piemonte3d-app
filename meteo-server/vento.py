@@ -126,6 +126,7 @@ def main():
     r = omfiles.OmFileReader(fn)
     rd = lambda n: np.asarray(r.get_child_by_name(n)[:], np.float32)
     U, V, G = rd('wind_u_component_10m'), rd('wind_v_component_10m'), rd('wind_gusts_10m')
+    PR = rd('precipitation')                                       # mm in the hour before (for the fresh snow, nevefresca.py)
     os.remove(fn)
     Z = dem()
     from pyproj import Transformer
@@ -157,8 +158,13 @@ def main():
     # archive (branch storico), every 3 hours: the AROME HD field cut on Piemonte (1,3 km, same coding; ~100 KB) and the
     # stations. The terrain correction is the same every time, so the 200 m map can be rebuilt from it with the DEM.
     ST = os.environ.get('STORICO')
+    i0, i1, j0, j1 = int((43.7 - 37.5) / .01), int((46.6 - 37.5) / .01), int((6.4 + 12) / .01), int((9.4 + 12) / .01)
+    if ST:   # every hour: AROME HD precipitation of the hour, 0,1 mm (storico/precip/AAAA-MM-GG/HH.png, rows from the south, lat0/lon0 below)
+        dp = os.path.join(ST, 'precip', tag[:10]); os.makedirs(dp, exist_ok=True)
+        Image.fromarray(np.clip(np.round(PR[i0:i1, j0:j1] * 10), 0, 255).astype(np.uint8), 'L').save(os.path.join(dp, tag[11:13] + '.png'), optimize=True)
+        json.dump({'t': tag, 'run': m['run'], 'lat0': 37.5 + i0 * .01, 'lon0': -12 + j0 * .01, 'step': .01, 'unit': '0,1 mm/h'},
+                  open(os.path.join(dp, tag[11:13] + '.json'), 'w'), separators=(',', ':'))
     if ST and now.hour % 3 == 0:
-        i0, i1, j0, j1 = int((43.7 - 37.5) / .01), int((46.6 - 37.5) / .01), int((6.4 + 12) / .01), int((9.4 + 12) / .01)
         cut = np.dstack([np.clip(np.round(U[i0:i1, j0:j1] * 4 + 128), 0, 255), np.clip(np.round(V[i0:i1, j0:j1] * 4 + 128), 0, 255),
                          np.clip(np.round(G[i0:i1, j0:j1] * 2), 0, 255)]).astype(np.uint8)
         da = os.path.join(ST, 'vento', tag[:10]); os.makedirs(da, exist_ok=True)
