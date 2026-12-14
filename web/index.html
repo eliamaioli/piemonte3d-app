@@ -756,7 +756,7 @@ const poke = () => { dirty = 3; dirtyNm = true; };
   requestAnimationFrame(loop);
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
-  ctl.update(); lod(now || 0); boNear();
+  ctl.update(); lod(now || 0); window.boNearOk && boNear();   // BO and BN are declared further down
   if (U.uWind.value && WP.tick(now || 0)) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
   if ((now || 0) - lastMove > 150) { pumpUploads(); if (ready.length) { ready.shift()(); poke(); } }
@@ -1303,6 +1303,7 @@ async function boLoad(){
 // close up (target < 15 km from the camera) a 20 x 20 km window of 10 m tiles (territorio/bosco10/<block>.png, 2 x 2 blocks
 // around the point looked at) replaces the 50 m map; it is reloaded when the view moves to another 2 x 2 window
 const BN = {key:'', tex:null, px:null, x0:0, y0:0, load:null};
+window.boNearOk = true;
 async function bnTile(n, m){
   const b = await fetch(BOS + 'bosco10/' + n + '.png?v=' + (m.v || 1)).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
   const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
