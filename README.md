@@ -170,3 +170,17 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 ## Nebbia e nubi basse sul terreno (14 dic 2026, pagina 79)
 - "Nuvole previste": sotto 1.250 m non ci sono più fogli piatti a quota fissa (a 250-1000 m tagliavano la pianura: riquadri a gradini, bordi, righe). La copertura AROME/ECMWF a 500 e 1000 m è disegnata direttamente sul terreno (uFog/uFD nello shader del terreno), con bordi irregolari e sfumata in salita (500 m fino a 650-900 m, 1000 m fino a 1100-1300 m); più grigia se sopra ci sono altre nubi.
 - Gli strati 3D da 1.250 a 7.000 m restano come prima. Patch: patch_nebbia2.py.
+
+## Posti per la yurta (Mappe del territorio > Yurta, 15 dic 2026, pagina 80)
+
+`territorio/yurta.py` calcola una volta sola `territorio/yurta.json` (la pagina lo legge da `main`, come la carta del bosco).
+Un posto va bene se: quota 1.850-2.200 m; pendenza fino a 3° (DTM 5 m) su almeno un quadrato di 10 x 10 m, dove sta la yurta
+di raggio 4 m (50 m²); non nel bosco fitto (chiome >= 55% o sconosciute: sotto le chiome fitte il LiDAR può sbagliare la quota),
+il bosco rado va bene; alberi (arbusteti esclusi) entro 150 m; sentiero o pista OSM (non EEA) entro 100 m, raggiungibile
+senza passare su pendenze oltre 25°; fuori da acqua, costruito e ghiaccio (ESA WorldCover 2021) e dalle traiettorie delle valanghe
+(`terreno/terreno.py`). I laghi "spianati" nel DTM (quota identica al millimetro su >= 20 celle, letta dal WCS della Regione)
+sono tolti anche quando WorldCover non li vede (bacini, laghetti).
+Punteggio 0-100: 30% quanto è piano, 25% superficie, 20% vicinanza al bosco, 25% vicinanza al sentiero.
+Risultato del 15 dic 2026: 1.191 posti, 66 ha piani. Nella pagina: pallini colorati per punteggio, da vicino (sotto 6 km) le celle
+piane da 5 m, cursori per pendenza media, distanza dal bosco e dal sentiero e superficie minima; tocca un posto per i dettagli.
+Rifare il calcolo: `python3 territorio/yurta.py <g5> <uscita di terreno.py con t5/ e bosco/> <cartella con trails/ e t50/index.json> territorio/yurta.json`.
