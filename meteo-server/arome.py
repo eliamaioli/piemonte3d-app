@@ -1,6 +1,6 @@
 """AROME 0,025 gradi (Meteo-France, Licence Ouverte 2.0) -> zero termico, inversione e nuvole sul Piemonte montano, ora per ora.
 Scrive out/arome/: meta.json, a.png (zero termico/20, cima dell'aria fredda/20, copertura totale %) e b.png (base/20, cima/20, nubi alte %)
-su griglia UTM 32N a 2,5 km; p.png = precipitazione oraria e quote neve/mista/pioggia (vedi precip.py); c.png = copertura % a 500..6000 m ogni 500 m su griglia 1,25 km, con le nubi basse corrette da AROME HD 0,01.
+su griglia UTM 32N a 2,5 km; t.png = temperatura vicino al suolo a 12 quote (TALT, (T+50)x2,5); p.png = precipitazione oraria e quote neve/mista/pioggia (vedi precip.py); c.png = copertura % a 500..6000 m ogni 500 m su griglia 1,25 km, con le nubi basse corrette da AROME HD 0,01.
 Ogni ora e' una fascia di righe delle immagini."""
 import json, os, sys, time, urllib.request, datetime
 import numpy as np, eccodes
@@ -184,6 +184,43 @@ def cloud_levels(Z, C):
     return out
 
 
+TALT = [250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2500, 3000, 3500, 4500]   # heights (m) of the forecast temperature, t.png
+
+
+def temp_levels(T, Z, P, t2=None, sp=None):
+    """air temperature near the ground (C) at the heights TALT. T (C), Z (m) shaped (nlev, n), P the pressures (hPa), lowest level first.
+    Free air from the pressure levels (below the lowest one -6,5 C/km); the model's own 2 m temperature t2 at its ground height
+    (from the surface pressure sp, Pa) adds the surface-layer departure (cold valleys at night, warm slopes by day), fading
+    away from that height (700 m): the page shows terrain, so every pixel is near the ground"""
+    n, N = T.shape
+
+    def free(h):
+        h = np.broadcast_to(np.asarray(h, np.float32), (N,))
+        v = np.where(h <= Z[0], T[0] + (Z[0] - h) * .0065, np.nan)
+        for k in range(n - 1):
+            m = np.isnan(v) & (Z[k] <= h) & (h < Z[k + 1])
+            v = np.where(m, T[k] + (T[k + 1] - T[k]) * (h - Z[k]) / np.maximum(1, Z[k + 1] - Z[k]), v)
+        return np.where(np.isnan(v), T[-1], v)
+    ds, hs = np.zeros(N, np.float32), np.zeros(N, np.float32)
+    if t2 is not None and sp is not None:
+        lp, ls = np.log(np.asarray(P, np.float32)), np.log(np.maximum(sp.reshape(-1), 1e4) / 100)
+        hs = Z[0] + 29.27 * (T[0] + 273.15) * (lp[0] - ls)          # below the lowest level: hypsometric
+        for k in range(n - 1):
+            m = (ls <= lp[k]) & (ls > lp[k + 1])
+            hs = np.where(m, Z[k] + (Z[k + 1] - Z[k]) * (lp[k] - ls) / (lp[k] - lp[k + 1]), hs)
+        ds = np.clip(t2.reshape(-1) - free(hs), -15, 15)
+    return np.stack([free(h) + ds * np.exp(-np.abs(h - hs) / 700) for h in TALT]).astype(np.float32)
+
+
+def temp_band(tl, gw=GW, gh=GH):
+    """12 heights -> one band gh x (4*gw) RGB like c.png, (T + 50) x 2,5 (-50..+52 C)"""
+    b = np.zeros((gh, 4 * gw, 3), np.uint8)
+    for a in range(len(TALT)):
+        t, ch = divmod(a, 3)
+        b[:, t * gw:(t + 1) * gw, ch] = np.clip(np.round((tl[a] + 50) * 2.5), 0, 255).astype(np.uint8).reshape(gh, gw)
+    return b
+
+
 def cloud_band(cl, gw=GW, gh=GH):
     """12 heights -> one band gh x (4*gw) RGB: tile t, channel ch = height t*3+ch"""
     b = np.zeros((gh, 4 * gw, 3), np.uint8)
@@ -283,9 +320,9 @@ def main():
         elif p == 'IP2':
             w = lambda s, tl, l: (s, l) if s == 'cc' and tl == 'isobaricInhPa' and l in LEV else None
         elif p == 'SP1':   # accumulated since the start of the run (kg/m2 = mm)
-            w = lambda s, tl, l: (s, 0) if s in ('tp', 'tsnowp', 'tgrp') and tl == 'surface' or s in ('10u', '10v', 'max_i10fg') else None
+            w = lambda s, tl, l: (s, 0) if s in ('tp', 'tsnowp', 'tgrp') and tl == 'surface' or s in ('10u', '10v', 'max_i10fg', '2t') else None
         else:
-            w = lambda s, tl, l: (s, 0) if s in ('lcc', 'mcc', 'hcc') else None
+            w = lambda s, tl, l: (s, 0) if s in ('lcc', 'mcc', 'hcc', 'sp') else None
         for h0, u in sorted(F[p]):
             fn = '/tmp/%s_%02d.grib2' % (p, h0)
             t = time.time()
@@ -302,6 +339,7 @@ def main():
     Cl = np.zeros((len(steps) * GH2, 4 * GW2, 3), np.uint8)
     Pp = np.zeros((len(steps) * GH, 3 * GW, 3), np.uint8)
     Wd = np.zeros((len(steps) * GH, 2 * GW, 3), np.uint8)
+    Tl = np.zeros((len(steps) * GH, 4 * GW, 3), np.uint8)
     acc = lambda k, s: data.get(((k, 0), s), None)
     arch = {}   # hour -> (graupel mm, precipitation band) for the archive
     HDL = hd_low(run, steps)
@@ -352,6 +390,8 @@ def main():
         Pp[n * GH:(n + 1) * GH] = precip.band(rate, zW, zR, zF, tmin, zD, gr, sfr, GW, GH)
         nz = np.zeros(GW * GH, np.float32); g = lambda k, l=0: data.get(((k, l), s), nz)
         Wd[n * GH:(n + 1) * GH] = wind_band(g('u', 700), g('v', 700), g('10u'), g('10v'), g('max_i10fg'))
+        t2 = data.get((('2t', 0), s))
+        Tl[n * GH:(n + 1) * GH] = temp_band(temp_levels(T, Z, LEV, None if t2 is None else t2 - 273.15, data.get((('sp', 0), s))))
         if s <= 6:
             arch[s] = (grmm, Pp[n * GH:(n + 1) * GH])
         if s in (6, 24):
@@ -363,12 +403,13 @@ def main():
     A, B, Cl = A[:len(hours) * GH], B[:len(hours) * GH], Cl[:len(hours) * GH2]
     Image.fromarray(Pp[:len(hours) * GH]).save(OUT + '/arome/p.png', optimize=True)
     Image.fromarray(Wd[:len(hours) * GH]).save(OUT + '/arome/w.png', optimize=True)
+    Image.fromarray(Tl[:len(hours) * GH]).save(OUT + '/arome/t.png', optimize=True)
     Image.fromarray(Cl).save(OUT + '/arome/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/arome/a.png', optimize=True)
     Image.fromarray(B).save(OUT + '/arome/b.png', optimize=True)
     meta = {'run': run, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': X0, 'y0': Y0, 'res': RES,
             'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
-            'alt': ALT, 'cgw': GW2, 'cgh': GH2, 'cres': RES2, 'hd': len(HDL), 'p': 1, 'w': 1, 'src': 'Meteo-France AROME 0.025 + AROME HD 0.01, Licence Ouverte 2.0'}
+            'alt': ALT, 'cgw': GW2, 'cgh': GH2, 'cres': RES2, 'hd': len(HDL), 'p': 1, 'w': 1, 't': TALT, 'src': 'Meteo-France AROME 0.025 + AROME HD 0.01, Licence Ouverte 2.0'}
     json.dump(meta, open(OUT + '/arome/meta.json', 'w'))
     archive(run, arch)
     print('ok', len(hours), 'hours', os.path.getsize(OUT + '/arome/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/arome/b.png') // 1000, 'kB')

@@ -93,11 +93,12 @@ def main():
     Cl = np.zeros((A.shape[0], 4 * GW, 3), np.uint8)
     Pp = np.zeros((A.shape[0], 3 * GW, 3), np.uint8)
     Wd = np.zeros((A.shape[0], 2 * GW, 3), np.uint8)
+    Tl = np.zeros((A.shape[0], 4 * GW, 3), np.uint8)
     last = None   # (hour, tp, sf, cp) of the previous decoded step: accumulations since the start of the run, in metres
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
     def dl(h):   # download in parallel (network bound), decode one at a time below
         try:
-            return h, fetch(run, h, 'pl', lambda m: (m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV] or m.get('param') in ('u', 'v') and m.get('levelist') == '700')), fetch(run, h, 'sfc', lambda m: m.get('param') in ('tcc', 'hcc', 'tp', 'sf', 'cp', '10u', '10v', '10fg'))
+            return h, fetch(run, h, 'pl', lambda m: (m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV] or m.get('param') in ('u', 'v') and m.get('levelist') == '700')), fetch(run, h, 'sfc', lambda m: m.get('param') in ('tcc', 'hcc', 'tp', 'sf', 'cp', '10u', '10v', '10fg', '2t', 'sp'))
         except Exception as e:   # the ECMWF bucket sometimes answers 503: skip the step, the page blends the hours around it
             print('step', h, 'not downloaded:', e, flush=True)
             return h, None, None
@@ -145,6 +146,8 @@ def main():
         Pp[n * GH:(n + 1) * GH] = precip.band(rate, zW, zR, zF, tmin, zD, gr, sfr, GW, GH)
         nz = np.zeros(GW * GH, np.float32)
         Wd[n * GH:(n + 1) * GH] = arome.wind_band(d.get(('u', 700), nz), d.get(('v', 700), nz), d.get(('10u', 0), nz), d.get(('10v', 0), nz), d.get(('10fg', 0), nz))
+        t2 = d.get(('2t', 0))
+        Tl[n * GH:(n + 1) * GH] = arome.temp_band(arome.temp_levels(T, Z, LEV, None if t2 is None else t2 - 273.15, d.get(('sp', 0))))
         if h in (24, 72):
             print('h', h, precip.summary(rate, zW, zR), flush=True)
         hours.append(h)
@@ -156,11 +159,12 @@ def main():
     A, Bm, Cl = A[:len(hours) * GH], Bm[:len(hours) * GH], Cl[:len(hours) * GH]
     Image.fromarray(Pp[:len(hours) * GH]).save(OUT + '/ecmwf/p.png', optimize=True)
     Image.fromarray(Wd[:len(hours) * GH]).save(OUT + '/ecmwf/w.png', optimize=True)
+    Image.fromarray(Tl[:len(hours) * GH]).save(OUT + '/ecmwf/t.png', optimize=True)
     Image.fromarray(Cl).save(OUT + '/ecmwf/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/ecmwf/a.png', optimize=True)
     Image.fromarray(Bm).save(OUT + '/ecmwf/b.png', optimize=True)
     meta = {'run': rs, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': arome.X0, 'y0': arome.Y0, 'res': arome.RES,
-            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'alt': arome.ALT, 'p': 1, 'w': 1, 'src': 'ECMWF IFS 0.1 open data, CC BY 4.0'}
+            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'alt': arome.ALT, 'p': 1, 'w': 1, 't': arome.TALT, 'src': 'ECMWF IFS 0.1 open data, CC BY 4.0'}
     json.dump(meta, open(OUT + '/ecmwf/meta.json', 'w'))
     print('ok', len(hours), 'steps', os.path.getsize(OUT + '/ecmwf/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/ecmwf/b.png') // 1000, 'kB')
     return 0

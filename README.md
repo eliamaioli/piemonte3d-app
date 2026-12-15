@@ -16,11 +16,10 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 |---|---|---|---|
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
-| Zero termico | `arome.py`, `ecmwf.py` | `arome/`, `ecmwf/`: `meta.json`, `a.png` | zero termico, aria fredda, 5 giorni |
 | Nuvole previste | `arome.py`, `ecmwf.py` | `b.png`, `c.png` | strati di nubi 3D, nebbia sul terreno |
 | Precipitazioni | `arome.py`, `ecmwf.py` + `precip.py` | `p.png` | quantità e tipo lungo il versante |
 | Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
-| Temperatura | `temp.py` (+ `controllo.py`) | `temp/meta.json`, `r.png` | temperatura adesso a ogni quota |
+| Temperatura | `temp.py` (+ `controllo.py`); previsione `arome.py`, `ecmwf.py` | `temp/meta.json`, `r.png`; `arome/`, `ecmwf/`: `t.png` | adesso a ogni quota; previsione a 12 quote corretta con le stazioni, linea 0 °C = zero termico |
 | Vento | `vento.py` | `vento/meta.json`, `v.png`, `q.png` | vento adesso (scie), anemometri al tocco |
 | Nuvole adesso | `nuvole.py` | `nuvole/meta.json`, `n.png` | Meteosat, quota della cima, radiometri al tocco |
 | Neve (riassunto) | `sci.py` | `neve/ns.json`, `ns.png` | tipo di neve in superficie |
@@ -93,7 +92,9 @@ non è usato per la neve ventata.
 Dal 14 dic 2026 l'archivio giornaliero delle stazioni (`storico/stazioni/AAAA-MM-GG.json.gz`) contiene anche `vr` (raffica, m/s) e `rad` (radiazione globale, W/m2), oltre a t, hs, vv, dv, ur, p.
 
 
-Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole, precipitazioni, vento previsto) e **Situazione attuale** (temperatura, vento, nuvole adesso); la neve è una sezione a parte.
+Nel pannello il meteo ha un tasto per variabile (temperatura, vento, nuvole, precipitazioni) e una sola barra del tempo: a sinistra **Adesso** (misurato), a destra le **previsioni** (a righe, AROME poi ECMWF). La neve è una sezione a parte.
+
+**Temperatura prevista** (`t.png` di `arome/` ed `ecmwf/`, `arome.temp_levels`): per ogni cella di 2,5 km la temperatura vicino al suolo a 12 quote (250…4.500 m, `meta.t`), aria libera dai livelli di pressione più lo scarto della temperatura a 2 m del modello alla sua quota del suolo (ricavata dalla pressione al suolo), che si attenua allontanandosi da quella quota (700 m). Codifica: 4 riquadri × RGB per passo, (T + 50) × 2,5. La pagina aggiunge la differenza misurato − modello all'ora dei termometri, che si spegne in 12 ore (e-folding): niente salto fra Adesso e le prime ore. Prova del 15 dic 2026 alle 22 (forte inversione): AROME errore medio 2,7 °C, ECMWF 3,4 °C sulle 268 stazioni, prima della correzione.
 
 `meteo-server/temp.py` (ogni ora) legge i termometri ARPA Piemonte dell'ultima ora completa:
 - **profilo con la quota**: due rette che si incontrano alla quota di rottura (200–2.900 m), così entra l'inversione termica;
