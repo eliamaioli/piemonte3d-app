@@ -60,9 +60,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #snowbar .sbp button i{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #0002}
 #snowbar .sbp button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#snowbar .sbp button[aria-selected=true] i{box-shadow:0 0 0 2px var(--bg)}
 #snowbar .sbp s{flex:none;width:1px;height:30px;background:var(--line);margin:0 2px}
-#snowbar .sbx{flex:none;align-self:flex-start;min-height:0;width:28px;height:28px;padding:0 0 2px;border:0;border-radius:50%;background:light-dark(#eef1f4,#2a343b);color:var(--ink);font-size:20px;line-height:1}
-#snowbar .sbl{display:flex;align-items:center;gap:8px;margin:5px 4px 0;font-size:11px;color:var(--mut);line-height:1.3}
-#snowbar .sbg{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none}#snowbar .sbg::-webkit-scrollbar{display:none}
+#snowbar .sbx{position:absolute;right:2px;top:-40px;min-height:0;width:32px;height:32px;border:2px solid #fff!important;padding:0 0 2px;border:0;border-radius:50%;background:#e03131;color:#fff;font-weight:600;box-shadow:0 1px 4px #e0313166;font-size:20px;line-height:1}
+#snowbar .sbl{display:flex;align-items:flex-start;gap:8px;margin:5px 4px 0;font-size:11px;color:var(--mut);line-height:1.3}
+#snowbar .sbg{flex:1;min-width:0;white-space:normal;line-height:1.55}#snowbar .sbg .it{white-space:nowrap;display:inline-block}#snowbar .sbg::-webkit-scrollbar{display:none}
 #snowbar .sbg i{display:inline-block;width:10px;height:8px!important;border-radius:2px;margin:0 2px 0 5px;vertical-align:0}#snowbar .sbg span[hidden]{display:none}
 #snowbar .sbg b{font-weight:500}#snowbar .sbg button{min-height:0;height:20px;padding:0 7px;margin-right:3px;border-radius:10px;font-size:11px}#snowbar .sbg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #snowbar #sbT{flex:none;font-weight:500;color:var(--ink)}
@@ -1967,7 +1967,7 @@ const NEVE = {nsOn:[NS, nsApply], snOn:[SN, snApply], hfOn:[HF, hfApply], tvOn:[
 const NSJ = [null, ['snOn', 'Copertura nevosa'], ['rgOn', 'Rigelo e croste'], ['rgOn', 'Rigelo e croste'], ['tvOn', 'Neve ventata'], ['hfOn', 'Neve fresca'], ['tvOn', 'Neve ventata'],
   ['rgOn', 'Rigelo e croste'], ['rgOn', 'Rigelo e croste'], ['sdOn', 'Strati deboli'], ['sdOn', 'Strati deboli'], ['snOn', 'Copertura nevosa']];
 // the five detail layers show up below "Neve" while any snow layer is on; "Neve" keeps a frame while one of them is shown
-function nevDet(){ const o = Object.values(NEVE).some(v => v[0].on); $('ndet').hidden = !o; $('nsOn').classList.toggle('grp', o && !NS.on); if (window.sbShow) sbShow(); }
+function nevDet(){ const o = Object.values(NEVE).some(v => v[0].on); $('ndet').hidden = true; $('nsOn').classList.toggle('grp', o && !NS.on); if (window.sbShow) sbShow(); }
 for (const [id, [L]] of Object.entries(NEVE)) { const f = $(id).onclick;
   $(id).onclick = () => { if (!L.on) for (const [j, [M, ap]] of Object.entries(NEVE)) if (j !== id && M.on) { M.on = false; ap(); }
     f(); nevDet(); setTimeout(nevDet, 0); }; }
@@ -1979,7 +1979,7 @@ function sbShow(){
   sb.querySelectorAll('.sbp button').forEach(b => b.setAttribute('aria-selected', b.dataset.j === on));
   const L = NEVE[on][0], lg = $(SBL[on]);
   $('sbLeg').innerHTML = (on === 'hfOn' ? [...document.querySelectorAll('#hfw button')].map(b => `<button data-hw2="${b.dataset.hw}" aria-pressed="${b.getAttribute('aria-pressed')}">${b.textContent.replace(' ore', ' h')}</button>`).join('') : '')
-    + (L.tex && lg ? lg.innerHTML : L.load ? 'scarico i dati…' : '');
+    + (L.tex && lg ? lg.innerHTML.replace(/(<i [^>]*><\/i>[^<]*)/g, '<span class="it">$1</span>') : L.load ? 'scarico i dati…' : '');
   $('sbT').textContent = L.meta && L.meta.t ? oraDati(L.meta.t) : '';
 }
 async function nevGo(id){ const L = NEVE[id][0], at = window.lastTap, tipOn = $('tip').style.display === 'block'; if (!L.on) $(id).click();
