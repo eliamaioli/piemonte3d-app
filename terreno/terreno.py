@@ -71,9 +71,18 @@ DARK = 45                       # luminosita' media sotto cui la foto non e' leg
 TREES = 20                      # % di chiome: alberi radi fuori dalla carta
 
 
-def load_cat(g):
+def raw_cat(g):
+    """categoria della carta forestale + layer Copertura10 (boschi < 20% per la Regione, aggiunto il 15 dic 2026)"""
     f = os.path.join(BOSCO, 'cat', g + '.png')
-    return LUT[np.asarray(Image.open(f))].astype(np.float32) if os.path.exists(f) else None
+    if not os.path.exists(f):
+        return None
+    k = np.asarray(Image.open(f)); f10 = os.path.join(BOSCO, 'cat10', g + '.png')
+    return np.where(k > 0, k, np.asarray(Image.open(f10))) if os.path.exists(f10) else k
+
+
+def load_cat(g):
+    k = raw_cat(g)
+    return LUT[k].astype(np.float32) if k is not None else None
 
 
 def load_dens(g):
@@ -91,9 +100,9 @@ def load_dens(g):
         d = np.maximum(oo, c)
         readable = (o != 255) & (lu >= DARK) & (lu != 255)
         d = np.where(readable & (oo < RADO_FOTO) & (c > oo), np.minimum(d, DENSE - 1), d)
-        fc = os.path.join(BOSCO, 'cat', g + '.png')          # l'altezza vale solo nel bosco della carta forestale
-        if os.path.exists(fc):
-            k = np.asarray(Image.open(fc))[:2000, :2000] > 0
+        k = raw_cat(g)                                       # l'altezza vale solo nel bosco della carta forestale
+        if k is not None:
+            k = k[:2000, :2000] > 0
             inc = k.reshape(400, 5, 400, 5).mean(axis=(1, 3)) >= 0.5
             d = np.where(inc, d, np.where(o == 255, -1, o))
     else:
