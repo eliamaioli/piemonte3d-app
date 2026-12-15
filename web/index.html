@@ -153,7 +153,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <p class="hint" id="ztInfo" style="margin-top:4px"></p>
   <span class="lab">Meteo · Situazione attuale</span>
   <div class="mtype" role="group" aria-label="Situazione attuale"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="ncOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole adesso</button></div>
-  <div class="tleg" id="taleg" hidden>°C <i style="background:#5a2a9e;height:8px"></i>-15 <i style="background:#2f62d8;height:8px"></i>-10 <i style="background:#4fb2f0;height:8px"></i>-5 <i style="background:#c9f0f5;height:8px"></i>0 <i style="background:#e9f0a0;height:8px"></i>+5 <i style="background:#ffc93a;height:8px"></i>+10 <i style="background:#ff7a1f;height:8px"></i>+15 <i style="background:#d6262a;height:8px"></i>+20 <i style="background:#0d1a59;height:3px"></i>linea 0 °C</div><p class="hint" id="taInfo" hidden></p><div class="tleg" id="wileg" hidden>km/h <i style="background:#d9f2d9;height:8px"></i>calmo &lt;10 <i style="background:#8cd973;height:8px"></i>debole &lt;18 <i style="background:#ffd933;height:8px"></i>moderato 18-36 <i style="background:#ff801a;height:8px"></i>forte 36-54 <i style="background:#d91a1a;height:8px"></i>molto forte 54-92 <i style="background:#8c1a99;height:8px"></i>oltre 92 · frecce: dove va il vento</div><p class="hint" id="wiInfo" hidden></p><div class="tleg" id="ncleg" hidden>cima delle nubi <i style="background:#f2f2f2;height:8px;border:1px solid #bbb"></i>basse &lt;2.500 m <i style="background:#a9bccf;height:8px"></i>medie 2.500-6.000 <i style="background:repeating-linear-gradient(45deg,#c9b8e8 0 3px,transparent 3px 6px);height:8px;width:18px"></i>alte, cirri &gt;6.000 · sopra la cima: sole</div><p class="hint" id="ncInfo" hidden></p>
+  <div class="tleg" id="taleg" hidden>°C <i style="background:#5a2a9e;height:8px"></i>-15 <i style="background:#2f62d8;height:8px"></i>-10 <i style="background:#4fb2f0;height:8px"></i>-5 <i style="background:#c9f0f5;height:8px"></i>0 <i style="background:#e9f0a0;height:8px"></i>+5 <i style="background:#ffc93a;height:8px"></i>+10 <i style="background:#ff7a1f;height:8px"></i>+15 <i style="background:#d6262a;height:8px"></i>+20 <i style="background:#0d1a59;height:3px"></i>linea 0 °C</div><p class="hint" id="taInfo" hidden></p><div class="tleg" id="wileg" hidden>km/h <i style="background:#d9f2d9;height:8px"></i>calmo &lt;10 <i style="background:#8cd973;height:8px"></i>debole &lt;18 <i style="background:#ffd933;height:8px"></i>moderato 18-36 <i style="background:#ff801a;height:8px"></i>forte 36-54 <i style="background:#d91a1a;height:8px"></i>molto forte 54-92 <i style="background:#8c1a99;height:8px"></i>oltre 92 · scie: dove va il vento</div><p class="hint" id="wiInfo" hidden></p><div class="tleg" id="ncleg" hidden>cima delle nubi <i style="background:#f2f2f2;height:8px;border:1px solid #bbb"></i>basse &lt;2.500 m <i style="background:#a9bccf;height:8px"></i>medie 2.500-6.000 <i style="background:repeating-linear-gradient(45deg,#c9b8e8 0 3px,transparent 3px 6px);height:8px;width:18px"></i>alte, cirri &gt;6.000 · sopra la cima: sole</div><p class="hint" id="ncInfo" hidden></p>
   <span class="lab">Neve</span>
   <div class="mtype" role="group" aria-label="Neve"><button id="nsOn" aria-pressed="false"><i class="ic mns"></i>Neve</button></div><div id="ndet" hidden><span class="lab" style="margin-top:6px">Neve in dettaglio</span><div class="mtype" role="group" aria-label="Neve in dettaglio"><button id="snOn" aria-pressed="false"><i class="ic msn"></i>Copertura nevosa</button><button id="hfOn" aria-pressed="false"><i class="ic mhf"></i>Neve fresca</button><button id="tvOn" aria-pressed="false"><i class="ic mtv"></i>Neve ventata</button><button id="rgOn" aria-pressed="false"><i class="ic mrg"></i>Rigelo e croste</button><button id="sdOn" aria-pressed="false"><i class="ic msd"></i>Strati deboli</button></div></div>
   <div class="row" id="hfw" hidden><button data-hw="0" aria-pressed="true">24 ore</button><button data-hw="1" aria-pressed="false">48 ore</button><button data-hw="2" aria-pressed="false">72 ore</button></div>
@@ -205,7 +205,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uPr:{value:0}, uPT:{value:null}, uPT2:{value:null}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWFar:{value:0}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}};
+const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uPr:{value:0}, uPT:{value:null}, uPT2:{value:null}, uCT:{value:null}, uZT:{value:null}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWFar:{value:0}, uWSc:{value:4}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -230,7 +230,7 @@ const HEAD = `uniform sampler2D uFD;uniform float uFog;
 float fgh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fgv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fgh(i),fgh(i+vec2(1,0)),f.x),mix(fgh(i+vec2(0,1)),fgh(i+vec2(1,1)),f.x),f.y);}
 float fgb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*fgv(p);p*=2.03;a*=.5;}return v;}
-uniform sampler2D uBO,uBN;uniform float uBos,uBn;uniform vec4 uBG,uBNG;uniform sampler2D uNS;uniform float uNs;uniform vec2 uNSs;uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uWFar;uniform float uWet,uTmp,uWind,uWC,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
+uniform sampler2D uBO,uBN;uniform float uBos,uBn;uniform vec4 uBG,uBNG;uniform sampler2D uNS;uniform float uNs;uniform vec2 uNSs;uniform sampler2D uZT,uCT,uSN,uSF,uWS,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uWFar,uWSc;uniform float uWet,uTmp,uWind,uWC,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
 float bit(float v,float k){return mod(floor(v/k),2.);}
 vec4 sdc(vec2 q){float f=floor(texture2D(uSD,q).b*255.+.5);vec3 k=bit(f,2.)>.5?vec3(.84,.15,.24):bit(f,8.)>.5?vec3(.48,.17,.75):bit(f,16.)>.5?vec3(.55,.35,.17):bit(f,1.)>.5?vec3(.3,.76,.91):bit(f,4.)>.5?vec3(.95,.76,.31):vec3(0.);float a=bit(f,2.)+bit(f,8.)+bit(f,16.)>.5?.62:bit(f,1.)+bit(f,4.)>.5?.45:0.;return vec4(k*a,a);}uniform vec2 uRGs;
 vec4 nsc(vec2 q){float k=floor(texture2D(uNS,q).r*255.+.5);if(k<.5)return vec4(0.);vec3 c=k<1.5?vec3(0.604,0.604,0.604):k<2.5?vec3(0.059,0.612,0.549):k<3.5?vec3(0.435,0.827,0.627):k<4.5?vec3(0.816,0.333,0.561):k<5.5?vec3(0.184,0.490,0.965):k<6.5?vec3(0.227,0.290,0.612):k<7.5?vec3(0.722,0.392,0.102):k<8.5?vec3(0.914,0.706,0.416):k<9.5?vec3(0.561,0.890,0.961):k<10.5?vec3(0.949,0.816,0.306):vec3(0.788,0.827,0.871);return vec4(c*.62,.62);}
@@ -267,8 +267,8 @@ if(uNc>.5){vec4 nv=texture2D(uNT,vec2((vW.x-uNG.x)/uNG.z,(vW.y-uNG.y)/uNG.w));  
 if(nv.r>.05){float tp=nv.g/max(nv.r,.01)*12750.;float above=tp>1.?smoothstep(tp-60.,tp+60.,vH):0.;   // slopes above the cloud top stay in the sun
 vec3 c=tp<1.?vec3(.82,.84,.88):tp<2500.?vec3(.95):tp<6000.?vec3(.66,.74,.81):vec3(.79,.72,.91);float a=tp>6000.?.35+.3*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/9.)):.62;
 cc=mix(cc,c,a*nv.r*(1.-above));}}
-if(uWind>.5){vec4 wv=texture2D(uWV,vec2((vW.x-uWG.x)/uWG.z,(vW.y-uWG.y)/uWG.w));float s=length((wv.rg*255.-128.)/4.)*3.6;   // wind now: see meteo-server/vento.py
-cc=mix(cc,wcol(s),.3+.3*smoothstep(5.,30.,s)+.25*uWFar);
+if(uWind>.5){vec4 wv=texture2D(uWV,vec2((vW.x-uWG.x)/uWG.z,(vW.y-uWG.y)/uWG.w));float s=length((wv.rg*255.-128.)/uWSc)*3.6;   // wind now: see meteo-server/vento.py
+cc=mix(cc,wcol(s),.3+.3*smoothstep(5.,30.,s));
 }
 if(uHf>.5){float h=dot(texture2D(uHN,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).rgb,uHW)*255.;   // fresh snow (cm): see meteo-server/nevefresca.py
 if(h>=1.)cc=mix(cc,hcol(h),.45+.3*smoothstep(1.,30.,h));}
@@ -1676,7 +1676,16 @@ async function wiLoad(){
   if (WI.tex) WI.tex.dispose();
   WI.tex = new THREE.DataTexture(d, bm.width, bm.height); WI.tex.magFilter = WI.tex.minFilter = THREE.LinearFilter; WI.tex.needsUpdate = true;
   const g = m.grid; U.uWG.value.set((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, g.w * g.res / 1000, g.h * g.res / 1000);
-  WI.meta = m; WI.d = d;
+  WI.meta = m; WI.d = d; WI.dq = null;
+  if (m.q) try {                                   // wind aloft (700 hPa) for the view from far away
+    const bq = await fetch(MET + 'vento/q.png?' + m.made).then(r => { if (!r.ok) throw 0; return r.blob(); });
+    const bm2 = await createImageBitmap(bq, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c2 = document.createElement('canvas'); c2.width = bm2.width; c2.height = bm2.height;
+    const x2 = c2.getContext('2d', {willReadFrequently:true}); x2.drawImage(bm2, 0, 0); const p2 = x2.getImageData(0, 0, bm2.width, bm2.height).data, dq = new Uint8Array(p2.length);
+    for (let i = 0; i < p2.length; i += 4) { dq[i] = p2[i]; dq[i + 1] = p2[i + 1]; dq[i + 2] = p2[i + 2]; dq[i + 3] = 255; }
+    if (WI.texq) WI.texq.dispose();
+    WI.texq = new THREE.DataTexture(dq, bm2.width, bm2.height); WI.texq.magFilter = WI.texq.minFilter = THREE.LinearFilter; WI.texq.needsUpdate = true; WI.dq = dq;
+  } catch (e) {}
+  WP.reset();
 }
 function wiAt(X, Y){
   const m = WI.meta; if (!m) return null; const g = m.grid, c = Math.floor((X - g.x0) / g.res), r = Math.floor((g.y0 - Y) / g.res);
@@ -1685,9 +1694,15 @@ function wiAt(X, Y){
 }
 function wiTxt(){
   const m = WI.meta; if (!m) return;
-  const t = new Date(m.t + 'Z'), r = new Date(m.run + 'Z'), h2 = d => String(d.getHours()).padStart(2, '0') + ':00';
-  $('wiInfo').innerHTML = `Vento ${dayKey(t) === dayKey(new Date()) ? 'di oggi' : 'del ' + t.getDate() + ' ' + MON[t.getMonth()]} alle <b>${h2(t)}</b>: modello AROME HD 1,3 km (corsa delle ${h2(r)}) corretto con il rilievo a 100 m, più forte su creste e versanti esposti, più debole sottovento. `
-    + `Le scie scorrono col vento, colorate come la legenda: più veloci e lunghe dove soffia forte. Da lontano le frecce danno il vento medio della zona. Errore tipico ±6 km/h. Tocca la mappa per il valore e per l'anemometro ARPA più vicino (${m.st.length} stazioni).`;
+  const t = new Date(m.t + 'Z'), h2 = d => String(d.getHours()).padStart(2, '0') + ':00', day = dayKey(t) === dayKey(new Date()) ? 'di oggi' : 'del ' + t.getDate() + ' ' + MON[t.getMonth()];
+  if (WP.aloft && m.q) { const r = new Date(m.q.run + 'Z');
+    $('wiInfo').innerHTML = `<b>Vento in quota</b> ${day} alle <b>${h2(t)}</b>, a 700 hPa (circa ${m.q.z.toLocaleString('it-IT')} m, altezza delle creste): modello AROME 2,5 km (corsa delle ${h2(r)}). `
+      + `Da lontano mostra il flusso generale; avvicinati finché vedi le valli per il vento vicino al suolo. Le scie scorrono col vento, più veloci dove soffia forte; niente scie sotto 3 km/h.`;
+    return; }
+  const r = new Date(m.run + 'Z');
+  $('wiInfo').innerHTML = `<b>Vento vicino al suolo</b> ${day} alle <b>${h2(t)}</b>: modello AROME HD 1,3 km (corsa delle ${h2(r)}) corretto con il rilievo a 100 m, più forte su creste e versanti esposti, più debole sottovento. `
+    + `Le scie scorrono col vento, più veloci dove soffia forte; niente scie sotto 3 km/h. Errore tipico ±6 km/h. Tocca la mappa per il valore e per l'anemometro ARPA più vicino (${m.st.length} stazioni).`
+    + (m.q ? ' Da lontano la mappa passa al vento in quota.' : '');
 }
 
 // wind particles: trails that move with the wind on the terrain, around the part of the map in view, drawn as ribbons
@@ -1719,8 +1734,7 @@ vC=rgb;vA=position.x<.5?al.x:al.y;vS=position.y;
 uniform float uO;varying vec3 vC;varying float vA,vS;
 void main(){
 #include <logdepthbuf_fragment>
-float e=abs(vS),core=smoothstep(.6,.42,e),edge=smoothstep(1.,.75,e);
-gl_FragColor=vec4(mix(vec3(.05,.07,.1),vC,core),vA*uO*max(core,edge*.6));}`});
+gl_FragColor=vec4(vC,vA*uO*smoothstep(1.,.3,abs(vS)));}`});
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
   function set(i, x0, y0, z0, x1, y1, z1, r, gg, bb, a0, a1){
     let o = i * 3; A[o] = x0; A[o + 1] = y0; A[o + 2] = z0; B[o] = x1; B[o + 1] = y1; B[o + 2] = z1;
@@ -1730,54 +1744,35 @@ gl_FragColor=vec4(mix(vec3(.05,.07,.1),vC,core),vA*uO*max(core,edge*.6));}`});
     const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); mat.uniforms.uRes.value.copy(sz); mat.uniforms.uW.value = halfPx * renderer.getPixelRatio(); }
   return {mesh, set, done};
 }
-// legend colours (same as wcol in the terrain shader), speed in km/h -> [r, g, b]
-function wcolJs(k){
-  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, mx = (c, d, t) => c.map((v, i) => v + (d[i] - v) * t);
-  let c = mx([.85, .95, .85], [.55, .85, .45], sm(8, 12, k)); c = mx(c, [1, .85, .2], sm(16, 20, k)); c = mx(c, [1, .5, .1], sm(33, 39, k));
-  c = mx(c, [.85, .1, .1], sm(50, 58, k)); return mx(c, [.55, .1, .6], sm(85, 99, k));
-}
+// wind particles, Windy-like: thin white lines that fade, faster where the wind is stronger, none under 3 km/h.
+// From far away (whole region) the wind aloft at 700 hPa (~3000 m, AROME 2,5 km), less bound to every valley; as soon
+// as the valleys show, the wind near the ground (AROME HD + terrain, 200 m). The terrain colour follows the same wind.
 const WP = (() => {
-  const N = matchMedia('(pointer:coarse)').matches ? 1800 : 3000, T = 12;            // particles, points of each trail
+  const N = matchMedia('(pointer:coarse)').matches ? 1500 : 2500, T = 10;            // particles, points of each trail
   const px = new Float32Array(N * T), pz = new Float32Array(N * T), py = new Float32Array(N * T), age = new Float32Array(N), life = new Float32Array(N), spd = new Float32Array(N);
-  const RB = ribbons(N * (T - 1), 2); RB.mesh.renderOrder = 4;
-  const NA = 900, AR = ribbons(NA * 3, 2.2); AR.mesh.renderOrder = 3;           // arrows: shaft + 2 head strokes
-  let last = 0, R = 2, cxv = 0, czv = 0, hist = 0, nArr = 0, arrA = 0;
-  const wind = (x, z) => { const m = WI.meta; if (!m) return null; const gr = m.grid, X = x * 1000 + cx, Y = cy - z * 1000, c = Math.floor((X - gr.x0) / gr.res), r = Math.floor((gr.y0 - Y) / gr.res);
-    if (c < 0 || r < 0 || c >= gr.w || r >= gr.h) return null; const o = (r * gr.w + c) * 4; return [(WI.d[o] - 128) / 4, (WI.d[o + 1] - 128) / 4]; };
+  const RB = ribbons(N * (T - 1), .8); RB.mesh.renderOrder = 4;
+  let last = 0, R = 2, cxv = 0, czv = 0, hist = 0, aloft = false, texKey = null;
+  const grid4 = g => new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, g.w * g.res / 1000, g.h * g.res / 1000);
+  const wind = (x, z) => { const m = WI.meta; if (!m) return null; const q = aloft && WI.dq, gr = q ? m.q.grid : m.grid, d = q ? WI.dq : WI.d, sc = q ? m.q.sc : 4;
+    const X = x * 1000 + cx, Y = cy - z * 1000, c = Math.floor((X - gr.x0) / gr.res), r = Math.floor((gr.y0 - Y) / gr.res);
+    if (c < 0 || r < 0 || c >= gr.w || r >= gr.h) return null; const o = (r * gr.w + c) * 4; if (q && !d[o + 2]) return null;
+    return [(d[o] - 128) / sc, (d[o + 1] - 128) / sc]; };
   function spawn(i){
     let x, z, h = null;
-    for (let k = 0; k < 6 && !h; k++) { x = cxv + (Math.random() * 2 - 1) * R; z = czv + (Math.random() * 2 - 1) * R; h = wind(x, z) ? hFinest(x, z) : null; }   // only where there is wind data
+    for (let k = 0; k < 6 && !h; k++) { x = cxv + (Math.random() * 2 - 1) * R; z = czv + (Math.random() * 2 - 1) * R; h = wind(x, z) ? hFinest(x, z) : null; }   // only over the map, where there is wind data
     for (let k = 0; k < T; k++) { px[i * T + k] = x; pz[i * T + k] = z; py[i * T + k] = h ? h[0] : -1e4; }
     age[i] = -Math.random() * 1.5; life[i] = 1.8 + Math.random() * 2.2; spd[i] = 0;
   }
-  function arrows(){                    // fixed grid, ~9 arrows across the view, mean wind of each cell
-    const sp = R / 9, up = Math.max(8, cam.position.distanceTo(ctl.target) * 6); nArr = 0;
-    const i0 = Math.floor((cxv - R) / sp), i1 = Math.ceil((cxv + R) / sp), j0 = Math.floor((czv - R) / sp), j1 = Math.ceil((czv + R) / sp);
-    for (let j = j0; j <= j1 && nArr < NA; j++) for (let i = i0; i <= i1 && nArr < NA; i++) {
-      const x = (i + .5) * sp, z = (j + .5) * sp; let u = 0, v = 0, n = 0;
-      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const w = wind(x + a * sp / 5, z + b * sp / 5); if (w) { u += w[0]; v += w[1]; n++; } }
-      if (n < 9 || !hFinest(x, z)) continue; u /= n; v /= n; const s = Math.hypot(u, v); if (s < .3) continue;
-      const L = sp * (.5 + .4 * Math.min(1, s / 12)), dx = u / s, dz = -v / s, c = wcolJs(s * 3.6);
-      const xa = x - dx * L / 2, za = z - dz * L / 2, xb = x + dx * L / 2, zb = z + dz * L / 2, hd = Math.min(L * .4, sp * .22);
-      const H = (xx, zz) => { const h = hFinest(xx, zz); return ((h ? h[0] : 0) + up) / 1000 * st.ex; };
-      const ya = H(xa, za), yb = H(xb, zb), k = nArr * 3;
-      for (const [q, sx] of [[1, 1], [2, -1]]) {
-        const hx = xb - dx * hd + dz * hd * .6 * sx, hz = zb - dz * hd + -dx * hd * .6 * sx;
-        AR.set(k + q, hx, yb, hz, xb, yb, zb, c[0], c[1], c[2], 1, 1);
-      }
-      AR.set(k, xa, ya, za, xb, yb, zb, c[0], c[1], c[2], .55, 1); nArr++;
-    }
-    AR.done(nArr * 3);
-  }
   function tick(now){
     const on = !!(WI.on && WI.d); RB.mesh.visible = on;
-    if (!on) { AR.mesh.visible = false; U.uWFar.value = 0; last = 0; return false; }
+    if (!on) { last = 0; return false; }
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
     const D = cam.position.distanceTo(ctl.target), nR = Math.max(.8, Math.min(150, D * .75)), t = ctl.target;
-    const far = Math.max(0, Math.min(1, (D - 40) / 40)); U.uWFar.value = far;
-    if (Math.abs(nR - R) > R * .25 || Math.hypot(t.x - cxv, t.z - czv) > R * .5 || (far > 0 && !nArr)) { R = nR; cxv = t.x; czv = t.z; for (let i = 0; i < N; i++) spawn(i); if (far > 0) arrows(); else nArr = 0; }
-    if (far > 0 && Math.abs(st.ex - arrA) > 1e-6) { arrA = st.ex; arrows(); }
-    AR.mesh.visible = far > 0 && nArr > 0; if (AR.mesh.visible) AR.mesh.material.uniforms.uO.value = far * .9;
+    const al = !!WI.dq && (aloft ? D > 80 : D > 100);                       // far: wind aloft; the valleys show below ~80-100 km
+    if (al !== aloft) { aloft = al; R = 0; wiTxt(); }
+    const key = aloft ? 'q' + WI.meta.made : 's' + WI.meta.made;
+    if (key !== texKey) { texKey = key; const q = aloft; U.uWV.value = q ? WI.texq : WI.tex; U.uWG.value.copy(grid4(q ? WI.meta.q.grid : WI.meta.grid)); U.uWSc.value = q ? WI.meta.q.sc : 4; }
+    if (Math.abs(nR - R) > R * .25 || Math.hypot(t.x - cxv, t.z - czv) > R * .5) { R = nR; cxv = t.x; czv = t.z; for (let i = 0; i < N; i++) spawn(i); }
     const k = R * .04;                                                      // km of screen travel per (m/s x s) at 10 m/s
     hist += dt; const shift = hist >= .1;  if (shift) hist = 0;              // trail points every 0,1 s:  trail length grows with the wind
     for (let i = 0; i < N; i++) {
@@ -1787,7 +1782,7 @@ const WP = (() => {
       if (!w || py[o] < -1e3) { spawn(i); continue; }
       const sp = Math.hypot(w[0], w[1]); spd[i] = sp;
       if (shift) for (let j = T - 1; j > 0; j--) { px[o + j] = px[o + j - 1]; pz[o + j] = pz[o + j - 1]; py[o + j] = py[o + j - 1]; }
-      const f = Math.max(.14 * 10 / Math.max(sp, .3), Math.pow(sp / 10, .6));   // contrast: screen speed ~ wind^1.6 (20 m/s = 20 x 3 m/s), below ~3 m/s a minimum speed
+      const f = Math.pow(sp / 10, .6) * (aloft ? .6 : 1);                    // screen speed ~ wind^1.6; aloft winds are stronger, a bit slower
       px[o] += w[0] * k * f * dt; pz[o] -= w[1] * k * f * dt;
       const h = hFinest(px[o], pz[o]); if (!h) { spawn(i); continue; } py[o] = h[0];
       if (Math.abs(px[o] - cxv) > R || Math.abs(pz[o] - czv) > R) spawn(i);
@@ -1795,22 +1790,21 @@ const WP = (() => {
     const ex = st.ex, up = Math.max(8, D * 6);                               // metres above the ground, more from far away
     let q = 0;
     for (let i = 0; i < N; i++) {
-      const o = i * T, a0 = age[i] < 0 || spd[i] < .3 ? 0 : Math.min(1, age[i] * 2, (life[i] - age[i]) * 2) * (1 - .3 * far);
+      const o = i * T, a0 = age[i] < 0 || spd[i] < 3 / 3.6 ? 0 : Math.min(1, age[i] * 2, (life[i] - age[i]) * 2) * Math.min(.6, .35 + spd[i] / 30);   // none under 3 km/h
       if (a0 <= 0) continue;
-      const c = wcolJs(spd[i] * 3.6), cr = .55 + .45 * c[0], cg = .55 + .45 * c[1], cb = .55 + .45 * c[2];   // pale core of the legend colour
       for (let j = 0; j < T - 1; j++) {
         if (px[o + j] === px[o + j + 1] && pz[o + j] === pz[o + j + 1]) continue;
-        RB.set(q++, px[o + j], (py[o + j] + up) / 1000 * ex, pz[o + j], px[o + j + 1], (py[o + j + 1] + up) / 1000 * ex, pz[o + j + 1], cr, cg, cb, a0 * (1 - j / (T - 1)), a0 * (1 - (j + 1) / (T - 1)));
+        RB.set(q++, px[o + j], (py[o + j] + up) / 1000 * ex, pz[o + j], px[o + j + 1], (py[o + j + 1] + up) / 1000 * ex, pz[o + j + 1], 1, 1, 1, a0 * (1 - j / (T - 1)), a0 * (1 - (j + 1) / (T - 1)));
       }
     }
     RB.done(q);
     return true;
   }
-  return {tick};
+  return {tick, reset(){ texKey = null; R = 0; }, get aloft(){ return aloft; }};
 })();
 function wiApply(){
   $('wiOn').setAttribute('aria-pressed', WI.on);
-  U.uWind.value = WI.on && WI.tex ? 1 : 0; if (WI.tex) U.uWV.value = WI.tex;
+  U.uWind.value = WI.on && WI.tex ? 1 : 0; if (WI.tex) U.uWV.value = WI.tex; WP.reset();
   $('wileg').hidden = !(WI.on && WI.tex); $('wiInfo').hidden = !WI.on; if (WI.on) wiTxt();
   dirty = 3;
 }
