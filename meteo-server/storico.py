@@ -50,6 +50,8 @@ def main():
     if os.path.exists(os.path.join(src, 'hn.json')) and os.path.exists(os.path.join(src, 'hn.png')):   # fresh snow (nevefresca.py)
         m['hn_png'] = keep(os.path.join(src, 'hn.png'), 'hn', dn)
         m['hn'] = json.load(open(os.path.join(src, 'hn.json')))
+    if os.path.exists(os.path.join(src, 'tn.png')):                  # type of the fallen snow (nevefresca.py, 15 Dec 2026)
+        m['tn_png'] = keep(os.path.join(src, 'tn.png'), 'tn', dn)
     if os.path.exists(os.path.join(src, 'tv.json')) and os.path.exists(os.path.join(src, 'tv.png')):   # wind-blown snow (trasporto.py)
         m['tv_png'] = keep(os.path.join(src, 'tv.png'), 'tv', dn)
         m['tv'] = json.load(open(os.path.join(src, 'tv.json')))
