@@ -11,6 +11,9 @@ slope. Over the stations above 1500 m it lowers the error (2,97 -> 2,92 m/s, cor
 Not included: thermal valley/slope winds below what AROME HD resolves.
 
 vento/meta.json + vento/v.png (200 m grid: R = u*4+128, G = v*4+128 in m/s toward east/north, B = gust*2).
+Wind aloft for the map seen from far away (Eli 15 dic: the 10 m wind is a mosaic of valley breezes there): AROME 2,5 km at
+700 hPa (~3000 m, crest level) of the same hour -> vento/q.png (1 km UTM grid of meta.q: R = u*2+128, G = v*2+128, B = 0
+outside the model), meta.q.z = mean height of the 700 hPa surface over the grid.
 exit 0 = new, 1 = nothing new."""
 import os, sys, json, datetime, urllib.request, time
 import numpy as np
@@ -75,6 +78,44 @@ def run_file(now):
         except Exception:
             continue
     return None, None
+
+
+Q = 'meteofrance_arome_france0025'
+QX0, QY0, QRES, QW, QH = 313250, 5146100, 1000, 204, 267      # same 1 km grid as the forecast layers (arome.py)
+
+
+def quota(now, D):
+    """wind at 700 hPa of this hour from the newest AROME 2,5 km run -> vento/q.png; returns the meta entry or None"""
+    import omfiles
+    for back in range(0, 25, 3):
+        r = now - datetime.timedelta(hours=back + now.hour % 3)
+        u = f'{S3}data_spatial/{Q}/{r:%Y/%m/%d/%H}00Z/{now:%Y-%m-%dT%H}00.om'
+        try:
+            b = get(u, tries=1)
+            break
+        except Exception:
+            continue
+    else:
+        print('  vento in quota: nessuna corsa AROME 2,5 km per', now); return None
+    os.makedirs(CACHE, exist_ok=True)
+    fn = os.path.join(CACHE, 'q.om'); open(fn, 'wb').write(b); del b
+    rr = omfiles.OmFileReader(fn)
+    rd = lambda n: np.asarray(rr.get_child_by_name(n)[:], np.float32)
+    U, V, Zg = rd('wind_u_component_700hPa'), rd('wind_v_component_700hPa'), rd('geopotential_height_700hPa')
+    os.remove(fn)
+    from pyproj import Transformer
+    tr = Transformer.from_crs(32632, 4326, always_xy=True)
+    jj, ii = np.meshgrid(np.arange(QW), np.arange(QH))
+    lon, lat = tr.transform(QX0 + QRES * (jj + .5), QY0 - QRES * (ii + .5))
+    fi, fj = (lat - 37.5) / .025, (lon + 12) / .025
+    u, v, z = (map_coordinates(np.nan_to_num(F, nan=0), [fi, fj], order=1) for F in (U, V, Zg))
+    ok = map_coordinates(np.isfinite(U).astype(np.float32), [fi, fj], order=1) > .99
+    im = np.dstack([np.clip(np.round(u * 2 + 128), 0, 255), np.clip(np.round(v * 2 + 128), 0, 255), ok * 255]).astype(np.uint8)
+    Image.fromarray(im, 'RGB').save(os.path.join(D, 'q.png'), optimize=True)
+    s = np.hypot(u, v)[ok]
+    print(f'  vento in quota 700 hPa (AROME 2,5 km corsa {r:%d %H}Z): medio {s.mean() * 3.6:.0f} km/h, max {s.max() * 3.6:.0f} km/h, quota ~{np.nanmean(z[ok]):.0f} m')
+    return {'run': f'{r:%Y-%m-%dT%H:00}', 'lev': 700, 'z': int(round(float(np.nanmean(z[ok])), -1)), 'sc': 2,
+            'grid': {'x0': QX0, 'y0': QY0, 'res': QRES, 'w': QW, 'h': QH}}
 
 
 def stations(h):
@@ -151,6 +192,12 @@ def main():
     st = stations(tag)
     m = {'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 't': tag, 'run': f'{run:%Y-%m-%dT%H:00}',
          'grid': {'x0': X0, 'y0': Y0, 'res': RES * K, 'w': W // K, 'h': H // K}, 'st': st}
+    try:
+        q = quota(now, D)
+        if q:
+            m['q'] = q
+    except Exception as e:
+        print('  vento in quota non calcolato:', e)
     json.dump(m, open(os.path.join(D, 'meta.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     s = np.hypot(u2, v2)[~sea]
     print(f'  vento {tag} (AROME HD corsa {run:%d %H}Z): medio {s.mean() * 3.6:.0f} km/h, 95% {np.percentile(s, 95) * 3.6:.0f} km/h, '
