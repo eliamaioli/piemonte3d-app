@@ -10,6 +10,8 @@ Uscita:
                 Piemonte); 255 = non calcolato. Si scaricano solo i riquadri di 1 km con alberi per ESA WorldCover.
   luce/<g>.png  400x400: luminosita' media della foto nella cella (sotto 45 = foto troppo scura); 255 = non scaricata.
   alt/<g>.png   400x400: % della cella con alberi alti almeno 5 m secondo la carta delle altezze Meta/WRI.
+  cat10/<g>.png come cat ma dal layer Copertura10 della carta (boschi con copertura < 20% secondo la Regione), da usare
+                dove cat = 0; prima del 15 dic 2026 non era scaricato. C10=1 nell'ambiente scarica solo questo.
 Metodo delle chiome: vedi crown_mask (versione 2, controllata da Eli su ritagli a piena risoluzione).
 Il tipo di albero dal colore Sentinel-2 non era affidabile: per il tipo si usa solo la carta forestale.
 """
@@ -41,11 +43,14 @@ def get(u, magic, timeout=120):
     return None
 
 
-def carta(x0, y1):
+GREY = (126, 118, 132)      # righe grigie del layer Copertura10 (boschi con copertura < 20% secondo la Regione)
+
+
+def carta(x0, y1, layer='CartaFor'):
     # il server a volte risponde con un'immagine tutta bianca anche dove c'e' bosco (14 dic: 5 blocchi su 129):
     # si riprova; un blocco bianco anche dopo i tentativi e' fuori dalla carta (Francia, Svizzera, Valle d'Aosta)
     for k in range(4):
-        b = get(f'{CF}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=CartaFor&STYLES=&SRS=EPSG:32632'
+        b = get(f'{CF}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS={layer}&STYLES=&SRS=EPSG:32632'
                 f'&BBOX={x0},{y1 - 10005},{x0 + 10005},{y1}&WIDTH=2001&HEIGHT=2001&FORMAT=image/png', b'\x89PNG')
         if b is None:
             return None
@@ -54,9 +59,14 @@ def carta(x0, y1):
             break
         time.sleep(5)
     k = np.zeros(a.shape[:2], np.uint8); dm = np.full(a.shape[:2], 1e9, np.float32)
-    for i, p in enumerate(PAL):
+    pal = PAL if layer == 'CartaFor' else np.vstack([PAL, [GREY]])
+    for i, p in enumerate(pal):
         d = ((a - p) ** 2).sum(-1); m = d < dm; k[m] = i; dm[m] = d[m]
     bad = dm > 300                                     # linee nere di bordo, antialias
+    if layer != 'CartaFor':                            # Copertura10: le righe grigie prendono la categoria del colore vicino
+        bad |= k == len(PAL)
+        if (k == 0).all() or bad.all():
+            return np.zeros_like(k)
     if bad.any():
         iy, ix = ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True)
         k = k[iy, ix]
@@ -186,6 +196,13 @@ if __name__ == '__main__':
     for g in sys.argv[3:] or sorted(groups):
         x0, y1 = groups[g]['x0'] - 2.5, groups[g]['y0'] + 2.5      # bordi dei pixel
         fc, fd = os.path.join(out, 'cat', g + '.png'), os.path.join(out, 'dens' + sf, g + '.png')
+        if os.environ.get('C10'):                           # 15 dic 2026: layer Copertura10 della carta, prima mancava
+            f10 = os.path.join(out, 'cat10', g + '.png'); os.makedirs(os.path.dirname(f10), exist_ok=True)
+            if not os.path.exists(f10):
+                k = carta(x0, y1, 'Copertura10')
+                if k is not None:
+                    Image.fromarray(k).save(f10, optimize=True)
+            print(g, flush=True); continue
         if not os.path.exists(fc):
             k = carta(x0, y1)
             if k is not None:
