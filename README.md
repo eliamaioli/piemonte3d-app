@@ -166,3 +166,7 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 
 - `sci.py` (dopo `trasporto.py`): scheda **Neve** = che neve trovi in superficie, messa insieme dalle altre schede della stessa ora (copertura nevosa, neve fresca, rigelo e croste, neve ventata, brina), così non si contraddicono. 11 classi: poca neve, bagnata pesante, trasformata molle, accumulo da vento, polvere, dura erosa, crosta portante (≥ 3 cicli o ≥ 4 mm rigelati), crosta che si rompe, brina, vecchia farinosa (sfaccettata), vecchia compatta. `neve/ns.png`: R classe, G spessore cm, B neve fresca 72 h cm; `neve/ns.json` con l'ora. Il vecchio tasto "Neve al suolo" si chiama ora "Copertura nevosa".
 - Vento: al posto delle frecce, scie bianche che scorrono sul terreno col vento di `vento.py`, più veloci e lunghe dove è forte, con velocità sullo schermo che cresce come vento^1,6 per far vedere la differenza (solo attorno alla zona inquadrata; 1.800 scie sul telefono, 3.000 sul PC).
+
+## Nebbia e nubi basse sul terreno (14 dic 2026, pagina 79)
+- "Nuvole previste": sotto 1.250 m non ci sono più fogli piatti a quota fissa (a 250-1000 m tagliavano la pianura: riquadri a gradini, bordi, righe). La copertura AROME/ECMWF a 500 e 1000 m è disegnata direttamente sul terreno (uFog/uFD nello shader del terreno), con bordi irregolari e sfumata in salita (500 m fino a 650-900 m, 1000 m fino a 1100-1300 m); più grigia se sopra ci sono altre nubi.
+- Gli strati 3D da 1.250 a 7.000 m restano come prima. Patch: patch_nebbia2.py.
