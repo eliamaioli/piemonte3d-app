@@ -4,7 +4,7 @@ Le nuvole per livello non sono nei dati aperti: si ricavano dall'umidita' relati
 import concurrent.futures, datetime, json, os, sys, time
 import numpy as np, eccodes
 from PIL import Image
-import arome
+import arome, precip
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'
 # ECMWF publishes the same files on Google Cloud and on Amazon: Google first (Amazon often answers 503)
@@ -91,10 +91,12 @@ def main():
     A = np.zeros((HMAX // 3 + 1) * GH * GW * 3, np.uint8).reshape(-1, GW, 3)
     Bm = np.zeros_like(A)
     Cl = np.zeros((A.shape[0], 4 * GW, 3), np.uint8)
+    Pp = np.zeros((A.shape[0], 3 * GW, 3), np.uint8)
+    last = None   # (hour, tp, sf, cp) of the previous decoded step: accumulations since the start of the run, in metres
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
     def dl(h):   # download in parallel (network bound), decode one at a time below
         try:
-            return h, fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]), fetch(run, h, 'sfc', lambda m: m.get('param') in ('tcc', 'hcc'))
+            return h, fetch(run, h, 'pl', lambda m: m.get('param') in ('t', 'gh', 'r') and m.get('levelist') in [str(l) for l in LEV]), fetch(run, h, 'sfc', lambda m: m.get('param') in ('tcc', 'hcc', 'tp', 'sf', 'cp'))
         except Exception as e:   # the ECMWF bucket sometimes answers 503: skip the step, the page blends the hours around it
             print('step', h, 'not downloaded:', e, flush=True)
             return h, None, None
@@ -124,6 +126,24 @@ def main():
         hc = np.clip(hc * 100 if np.nanmax(hc) <= 1.01 else hc, 0, 100)
         Bm[n * GH:(n + 1) * GH] = np.dstack([q(cb), q(ct), np.round(hc).astype(np.uint8).reshape(GH, GW)])   # B = high clouds %
         Cl[n * GH:(n + 1) * GH] = arome.cloud_band(arome.cloud_levels(Z, C))
+        tp, sf, cp = d.get(('tp', 0)), d.get(('sf', 0)), d.get(('cp', 0))
+        rate = np.zeros(GW * GH, np.float32)
+        sfr = np.zeros(GW * GH, np.float32)
+        gr = np.zeros(GW * GH, np.float32)
+        if tp is not None and h > 0:
+            h0, tp0, sf0, cp0 = last if last else (0, 0, 0, 0)
+            tot = np.maximum(tp - tp0, 0).reshape(-1) * 1000
+            rate = tot / max(1, h - h0)
+            if sf is not None:
+                sfr = np.where(tot > .01, np.clip(np.maximum(sf - sf0, 0).reshape(-1) * 1000 / np.maximum(tot, 1e-3), 0, 1) * 100, 0)
+            if cp is not None:   # no graupel in the open data: convective share (showers) stands in for it
+                gr = np.where(tot > .05, np.clip(np.maximum(cp - cp0, 0).reshape(-1) * 1000 / np.maximum(tot, 1e-3), 0, 1) * 100, 0)
+        if tp is not None:
+            last = (h, tp, sf if sf is not None else 0, cp if cp is not None else 0)
+        zW, zR, zF, tmin, zD = precip.layers(Z, T, R, LEV)
+        Pp[n * GH:(n + 1) * GH] = precip.band(rate, zW, zR, zF, tmin, zD, gr, sfr, GW, GH)
+        if h in (24, 72):
+            print('h', h, precip.summary(rate, zW, zR), flush=True)
         hours.append(h)
         if h in (0, 72):
             print('h', h, 'zero termico mediano %.0f m, copertura media %.0f%%, strati %.0f%%' % (np.median(zt), tc.mean(), (ct > cb + 1).mean() * 100))
@@ -131,11 +151,12 @@ def main():
         print('too few ECMWF steps', len(hours))
         return 1
     A, Bm, Cl = A[:len(hours) * GH], Bm[:len(hours) * GH], Cl[:len(hours) * GH]
+    Image.fromarray(Pp[:len(hours) * GH]).save(OUT + '/ecmwf/p.png', optimize=True)
     Image.fromarray(Cl).save(OUT + '/ecmwf/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/ecmwf/a.png', optimize=True)
     Image.fromarray(Bm).save(OUT + '/ecmwf/b.png', optimize=True)
     meta = {'run': rs, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': arome.X0, 'y0': arome.Y0, 'res': arome.RES,
-            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'alt': arome.ALT, 'src': 'ECMWF IFS 0.1 open data, CC BY 4.0'}
+            'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'alt': arome.ALT, 'p': 1, 'src': 'ECMWF IFS 0.1 open data, CC BY 4.0'}
     json.dump(meta, open(OUT + '/ecmwf/meta.json', 'w'))
     print('ok', len(hours), 'steps', os.path.getsize(OUT + '/ecmwf/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/ecmwf/b.png') // 1000, 'kB')
     return 0

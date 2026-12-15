@@ -1,9 +1,10 @@
 """AROME 0,025 gradi (Meteo-France, Licence Ouverte 2.0) -> zero termico, inversione e nuvole sul Piemonte montano, ora per ora.
 Scrive out/arome/: meta.json, a.png (zero termico/20, cima dell'aria fredda/20, copertura totale %) e b.png (base/20, cima/20, nubi alte %)
-su griglia UTM 32N a 2,5 km; c.png = copertura % a 500..6000 m ogni 500 m su griglia 1,25 km, con le nubi basse corrette da AROME HD 0,01.
+su griglia UTM 32N a 2,5 km; p.png = precipitazione oraria e quote neve/mista/pioggia (vedi precip.py); c.png = copertura % a 500..6000 m ogni 500 m su griglia 1,25 km, con le nubi basse corrette da AROME HD 0,01.
 Ogni ora e' una fascia di righe delle immagini."""
 import json, os, sys, time, urllib.request, datetime
 import numpy as np, eccodes
+import precip
 from pyproj import Transformer
 from PIL import Image
 
@@ -47,7 +48,7 @@ def latest():
         if not exists(BASE.format(run=run, p='IP1', b='31H36H')):
             continue
         F = {}
-        for p in ('IP1', 'IP2', 'SP2'):
+        for p in ('IP1', 'IP2', 'SP1', 'SP2'):
             F[p] = [(int(b[:2]), BASE.format(run=run, p=p, b=b)) for b in BLOCKS if exists(BASE.format(run=run, p=p, b=b))]
         n = min(len(v) for v in F.values())
         print('run', run, 'blocks', {p: len(v) for p, v in F.items()})
@@ -234,6 +235,27 @@ def up2(a):
     return sum(p[j:j + GH2, i:i + GW2] for j in range(3) for i in range(3)).reshape(-1) / 9
 
 
+def archive(run, arch):
+    """branch storico, first 6 hours of every run (a newer run overwrites them): the closest thing to an analysis.
+    graupel/AAAA-MM-GG/HH.png = AROME graupel of the hour, 0,1 mm (L, 2,5 km UTM grid, rows from the north);
+    precip_tipo/AAAA-MM-GG/HH.png = the 3-tile band of precip.py (rate, zW, zR | zF, Tw min, zD | graupel %, snow %)"""
+    ST = os.environ.get('STORICO')
+    if not ST:
+        return
+    r0 = datetime.datetime.strptime(run, '%Y-%m-%dT%H:%M:%SZ')
+    grid = {'x0': X0, 'y0': Y0, 'res': RES, 'w': GW, 'h': GH, 'rows_from': 'north', 'crs': 'EPSG:32632'}
+    for h, (g, band) in sorted(arch.items()):
+        t = r0 + datetime.timedelta(hours=h)
+        for sub, im, extra in (('graupel', np.clip(np.round(g * 10), 0, 255).astype(np.uint8).reshape(GH, GW), {'unit': '0,1 mm/h'}),
+                               ('precip_tipo', band, {'format': 'meteo-server/precip.py'})):
+            d = os.path.join(ST, sub, f'{t:%Y-%m-%d}')
+            os.makedirs(d, exist_ok=True)
+            Image.fromarray(im).save(os.path.join(d, f'{t:%H}.png'), optimize=True)
+            json.dump(dict({'t': f'{t:%Y-%m-%dT%H:00}', 'run': run, 'lead_h': h, 'grid': grid, 'src': 'AROME 0.025'}, **extra),
+                      open(os.path.join(d, f'{t:%H}.json'), 'w'), separators=(',', ':'))
+    print('archivio graupel/precip_tipo: ore', sorted(arch), flush=True)
+
+
 def main():
     run, F = latest()
     os.makedirs(OUT + '/arome', exist_ok=True)
@@ -244,14 +266,16 @@ def main():
     if old.get('run') == run and '--force' not in sys.argv:
         print('run', run, 'already published')
         return 1
-    need = ['IP1', 'IP2', 'SP2']
+    need = ['IP1', 'IP2', 'SP1', 'SP2']
     print('run', run, flush=True)
     data = {}
     for p in need:
         if p == 'IP1':
-            w = lambda s, tl, l: (s, l) if s in ('t', 'z') and tl == 'isobaricInhPa' and l in LEV else None
+            w = lambda s, tl, l: (s, l) if s in ('t', 'z', 'r') and tl == 'isobaricInhPa' and l in LEV else None
         elif p == 'IP2':
             w = lambda s, tl, l: (s, l) if s == 'cc' and tl == 'isobaricInhPa' and l in LEV else None
+        elif p == 'SP1':   # accumulated since the start of the run (kg/m2 = mm)
+            w = lambda s, tl, l: (s, 0) if s in ('tp', 'tsnowp', 'tgrp') and tl == 'surface' else None
         else:
             w = lambda s, tl, l: (s, 0) if s in ('lcc', 'mcc', 'hcc') else None
         for h0, u in sorted(F[p]):
@@ -268,6 +292,9 @@ def main():
     A = np.zeros((len(steps) * GH, GW, 3), np.uint8)
     B = np.zeros_like(A)
     Cl = np.zeros((len(steps) * GH2, 4 * GW2, 3), np.uint8)
+    Pp = np.zeros((len(steps) * GH, 3 * GW, 3), np.uint8)
+    acc = lambda k, s: data.get(((k, 0), s), None)
+    arch = {}   # hour -> (graupel mm, precipitation band) for the archive
     HDL = hd_low(run, steps)
     hours = []
     q = lambda z: np.clip(np.round(z / 20), 0, 255).astype(np.uint8).reshape(GH, GW)
@@ -296,18 +323,42 @@ def main():
             for a in LOW:
                 cl[a] = np.clip(cl[a] * r, 0, 100)
         Cl[n * GH2:(n + 1) * GH2] = cloud_band(cl, GW2, GH2)
+        # precipitation of the hour ending at s (mm/h) and the 3D type layers
+        prev = max([x for x in steps if x < s and acc('tp', x) is not None], default=0)
+        tp1, tp0 = acc('tp', s), (acc('tp', prev) if prev else None)
+        rate = np.zeros(GW * GH, np.float32)
+        sfr = np.zeros(GW * GH, np.float32)
+        gr = np.zeros(GW * GH, np.float32)
+        if tp1 is not None:
+            d = lambda k: (acc(k, s) if acc(k, s) is not None else 0) - ((acc(k, prev) if acc(k, prev) is not None else 0) if prev else 0)
+            tot = np.maximum(d('tp'), 0).reshape(-1)
+            rate = tot / max(1, s - prev)
+            sfr = np.where(tot > .01, np.clip((np.maximum(d('tsnowp'), 0) + np.maximum(d('tgrp'), 0)).reshape(-1) / np.maximum(tot, 1e-3), 0, 1) * 100, 0)
+            gr = np.where(tot > .01, np.clip(np.maximum(d('tgrp'), 0).reshape(-1) / np.maximum(tot, 1e-3), 0, 1) * 100, 0)
+            grmm = np.maximum(d('tgrp'), 0).reshape(-1) / max(1, s - prev)
+        else:
+            grmm = np.zeros(GW * GH, np.float32)
+        Rh = np.stack([data.get((('r', l), s), np.full(GW * GH, 90, np.float32)) for l in LEV]).reshape(len(LEV), -1)
+        zW, zR, zF, tmin, zD = precip.layers(Z, T, Rh, LEV)
+        Pp[n * GH:(n + 1) * GH] = precip.band(rate, zW, zR, zF, tmin, zD, gr, sfr, GW, GH)
+        if s <= 6:
+            arch[s] = (grmm, Pp[n * GH:(n + 1) * GH])
+        if s in (6, 24):
+            print('h', s, precip.summary(rate, zW, zR), flush=True)
         hours.append(s)
         if s in (3, 24):
             print('h', s, 'zero termico mediano %.0f m (%.0f-%.0f), copertura media %.0f%%, strati %.0f%%, inversione %.0f%%' % (
                 np.median(zt), np.percentile(zt, 5), np.percentile(zt, 95), tc.mean(), (ct > cb + 1).mean() * 100, (iv > 0).mean() * 100))
     A, B, Cl = A[:len(hours) * GH], B[:len(hours) * GH], Cl[:len(hours) * GH2]
+    Image.fromarray(Pp[:len(hours) * GH]).save(OUT + '/arome/p.png', optimize=True)
     Image.fromarray(Cl).save(OUT + '/arome/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/arome/a.png', optimize=True)
     Image.fromarray(B).save(OUT + '/arome/b.png', optimize=True)
     meta = {'run': run, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': X0, 'y0': Y0, 'res': RES,
             'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
-            'alt': ALT, 'cgw': GW2, 'cgh': GH2, 'cres': RES2, 'hd': len(HDL), 'src': 'Meteo-France AROME 0.025 + AROME HD 0.01, Licence Ouverte 2.0'}
+            'alt': ALT, 'cgw': GW2, 'cgh': GH2, 'cres': RES2, 'hd': len(HDL), 'p': 1, 'src': 'Meteo-France AROME 0.025 + AROME HD 0.01, Licence Ouverte 2.0'}
     json.dump(meta, open(OUT + '/arome/meta.json', 'w'))
+    archive(run, arch)
     print('ok', len(hours), 'hours', os.path.getsize(OUT + '/arome/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/arome/b.png') // 1000, 'kB')
     return 0
 

@@ -19,6 +19,13 @@ le cartelle `arome/` ed `ecmwf/`:
 - `a.png`: zero termico/20 m, cima dell'aria sotto 0 °C/20 m, copertura totale %;
 - `b.png`: base/20 m, cima/20 m dello strato nuvoloso, nubi alte %;
 - `c.png`: copertura % a 12 quote (500-6.000 m), per le nuvole 3D (AROME su griglia 1,25 km).
+- `p.png`: precipitazione e tipo ricostruito in 3D (`meteo-server/precip.py`). Dal profilo di temperatura e umidità dei
+  livelli di pressione si calcola la temperatura di bulbo umido e, scendendo dall'alto, l'energia di fusione dei fiocchi:
+  neve asciutta sopra la quota dove il bulbo umido supera -3 °C, neve umida, mista (fiocchi che fondono), pioggia sotto la quota
+  di fusione completa; se al suolo c'è uno strato sotto 0 °C sotto uno strato caldo, pioggia che gela o granuli di ghiaccio.
+  Graupel: AROME ha il campo graupel, ECMWF no (si usa la parte convettiva, rovesci). La pagina confronta queste quote con la
+  quota vera del terreno, quindi il tipo cambia lungo il versante, e fa cadere fiocchi e gocce che cambiano tipo in aria.
+  AROME archivia anche, ogni ora (prime 6 ore di ogni corsa), `storico/graupel/` e `storico/precip_tipo/` nel ramo `storico`.
 
 Ogni ora della previsione è una fascia di righe delle immagini. Si pubblica solo quando c'è una corsa nuova.
 Per rifare il calcolo subito: Actions → meteo → Run workflow.
@@ -177,8 +184,9 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 - Toccando la mappa con "Neve" accesa compare "perché? apri <scheda>": passa alla scheda che spiega quel tipo di neve (bagnata/trasformata/croste → Rigelo e croste, accumulo/dura erosa → Neve ventata, polvere → Neve fresca, brina/vecchia farinosa → Strati deboli, poca neve/vecchia compatta → Copertura nevosa) e mostra subito i dati dello stesso punto; "‹ tipo di neve" riporta indietro.
 - Il riquadro del tocco resta dentro lo schermo (le righe lunghe vanno a capo). Patch: patch_neve_sezione.py.
 - Barra neve sulla mappa: quando è accesa una scheda neve compare in basso (sopra la barra delle ore, se c'è) una fila Neve | Copertura · Fresca | Ventata · Rigelo · Strati con icone colorate; si cambia scheda senza aprire la tendina, il riquadro del tocco si aggiorna allo stesso punto, sotto c'è la legenda della scheda (con 24/48/72 h per la neve fresca) e l'ora dei dati; la × spegne tutte le schede neve. Patch: patch_barra_neve.py (dopo patch_neve_sezione.py).
+- Pagina 84 (richiesta Eli): le cinque schede di dettaglio non si aprono più nella tendina (solo nella barra in basso), × rossa fuori dal riquadro sopra l'angolo destro, legende della barra intere (vanno a capo). Patch: patch_barra_neve2.py.
 
-## Posti per la yurta (Mappe del territorio > Yurta, 15 dic 2026, pagina 83)
+## Posti per la yurta (Mappe del territorio > Yurta, 15 dic 2026, pagina 85)
 
 `territorio/yurta.py` calcola una volta sola `territorio/yurta.json` (la pagina lo legge da `main`, come la carta del bosco).
 Un posto va bene se: quota 1.850-2.200 m; pendenza fino a 3° (DTM 5 m) su almeno un quadrato di 10 x 10 m, dove sta la yurta
