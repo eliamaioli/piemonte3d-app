@@ -165,8 +165,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="tleg" id="sdleg" hidden>sepolti: <i style="background:#d7263d;height:8px"></i>brina <i style="background:#7b2cbf;height:8px"></i>cristalli sfaccettati <i style="background:#8c5a2b;height:8px"></i>crosta · in superficie: <i style="background:#4cc3e8;height:8px"></i>brina <i style="background:#f2c14e;height:8px"></i>sfaccettata</div><p class="hint" id="sdInfo" hidden></p>
   <div class="tleg" id="snleg" hidden>neve <i style="background:#e0f0ff;height:8px"></i>1-10 cm <i style="background:#a1ccff;height:8px"></i>10-25 <i style="background:#4f96f0;height:8px"></i>25-50 <i style="background:#294fc7;height:8px"></i>50-100 <i style="background:#6e33bf;height:8px"></i>1-2 m <i style="background:#c72996;height:8px"></i>oltre 2 m <span id="snwet" hidden><i style="background:repeating-linear-gradient(45deg,#008c80 0 3px,transparent 3px 6px);height:8px;width:18px"></i>bagnata</span></div><p class="hint" id="snInfo" hidden></p></div>
   <span class="lab">Sentieri</span>
-  <div class="mtype" role="group" aria-label="Sentieri"><button id="trl" aria-pressed="true"><i class="ic trl"></i>Sentieri</button></div>
-  <div class="tleg" id="trleg"><i style="background:#f0b02e"></i>T <i style="background:#e0302a"></i>E <i style="background:#9a1a14"></i>EE <i style="background:#1e1e1e"></i>EEA <i style="background:#c08a5a"></i>non classificato · tocca un sentiero per il profilo altimetrico
+  <div class="mtype" role="group" aria-label="Sentieri"><button id="trl" aria-pressed="false"><i class="ic trl"></i>Sentieri</button></div>
+  <div class="tleg" id="trleg" hidden><i style="background:#f0b02e"></i>T <i style="background:#e0302a"></i>E <i style="background:#9a1a14"></i>EE <i style="background:#1e1e1e"></i>EEA <i style="background:#c08a5a"></i>non classificato · tocca un sentiero per il profilo altimetrico
   </div>
   <span class="lab">Nomi (OpenStreetMap)</span>
   <div class="row">
@@ -208,7 +208,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
 const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uMet:{value:0}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uWS:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWFar:{value:0}, uWSc:{value:4}, uWC:{value:1}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}};
-const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:true};
+const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
 let cx = 0, cy = 0, ov = null, idx50 = [], idx5 = [];
