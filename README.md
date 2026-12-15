@@ -172,7 +172,7 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 - Gli strati 3D da 1.250 a 7.000 m restano come prima. Patch: patch_nebbia2.py.
 
 ## Sezione Neve riordinata (15 dic 2026, pagina 80)
-- "Neve" (tipo di neve per lo sci) resta in vista; Copertura nevosa, Neve fresca, Neve ventata, Rigelo e croste e Strati deboli stanno in "Dettagli del manto", che si apre col tasto accanto (e resta aperto se una di quelle schede è accesa).
+- Nella sezione Neve si vede solo la miniatura "Neve"; toccandola si aprono sotto ("Neve in dettaglio") Copertura nevosa, Neve fresca, Neve ventata, Rigelo e croste e Strati deboli, che restano aperte finché una scheda neve è accesa ("Neve" ha una cornice mentre è accesa una di dettaglio).
 - Una sola scheda neve accesa per volta: accendendone una si spegne l'altra (i colori si coprivano).
 - Toccando la mappa con "Neve" accesa compare "perché? apri <scheda>": passa alla scheda che spiega quel tipo di neve (bagnata/trasformata/croste → Rigelo e croste, accumulo/dura erosa → Neve ventata, polvere → Neve fresca, brina/vecchia farinosa → Strati deboli, poca neve/vecchia compatta → Copertura nevosa) e mostra subito i dati dello stesso punto; "‹ tipo di neve" riporta indietro.
 - Il riquadro del tocco resta dentro lo schermo (le righe lunghe vanno a capo). Patch: patch_neve_sezione.py.
