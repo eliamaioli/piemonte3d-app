@@ -51,6 +51,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #nsOn.grp{outline:2px solid var(--ink);outline-offset:-2px}
 #ndet{border-left:3px solid var(--line);padding-left:6px;margin-top:4px}
 #tip a.tj{pointer-events:auto;display:inline-block;margin:4px 2px 1px;padding:3px 9px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:12px;cursor:pointer;text-decoration:none}
+#snowbar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #0003;padding:6px 6px 5px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:bottom .2s}
+#snowbar[hidden]{display:none!important}.mb #snowbar{bottom:calc(var(--mbh,120px) + 8px)}
+#snowbar .sbr{display:flex;align-items:center;gap:4px}
+#snowbar .sbp{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;}#snowbar .sbp::-webkit-scrollbar{display:none}
+#snowbar .sbp button{flex:1 0 auto;min-width:50px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;height:auto;padding:5px 4px 4px;border-radius:12px;border:0;background:transparent;color:var(--ink);font-size:11.5px;font-weight:500;line-height:1.1;transition:background .15s,color .15s}
+#snowbar .sbp button i{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #0002}
+#snowbar .sbp button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#snowbar .sbp button[aria-selected=true] i{box-shadow:0 0 0 2px var(--bg)}
+#snowbar .sbp s{flex:none;width:1px;height:30px;background:var(--line);margin:0 2px}
+#snowbar .sbx{flex:none;align-self:flex-start;min-height:0;width:28px;height:28px;padding:0 0 2px;border:0;border-radius:50%;background:light-dark(#eef1f4,#2a343b);color:var(--ink);font-size:20px;line-height:1}
+#snowbar .sbl{display:flex;align-items:center;gap:8px;margin:5px 4px 0;font-size:11px;color:var(--mut);line-height:1.3}
+#snowbar .sbg{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:none}#snowbar .sbg::-webkit-scrollbar{display:none}
+#snowbar .sbg i{display:inline-block;width:10px;height:8px!important;border-radius:2px;margin:0 2px 0 5px;vertical-align:0}#snowbar .sbg span[hidden]{display:none}
+#snowbar .sbg b{font-weight:500}#snowbar .sbg button{min-height:0;height:20px;padding:0 7px;margin-right:3px;border-radius:10px;font-size:11px}#snowbar .sbg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#snowbar #sbT{flex:none;font-weight:500;color:var(--ink)}
 #tip{position:fixed;pointer-events:none;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap;display:none;z-index:4}
 #tip b{font:700 17px "Barlow Condensed",sans-serif}
 .nm{position:fixed;left:0;top:0;will-change:transform;pointer-events:none;font:500 12px "Barlow Condensed",sans-serif;color:#1b2024;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;z-index:2;display:none}
@@ -168,6 +182,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <button id="gps" aria-pressed="false" aria-label="La mia posizione"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="15" cy="15" r="8.5"/><path d="M15 2.5v4M15 23.5v4M2.5 15h4M23.5 15h4"/></svg></button>
 <div id="me"></div>
 <div id="upd" hidden>Nuova versione della mappa scaricata <button id="updGo">Ricarica</button></div>
+<div id="snowbar" hidden><div class="sbr"><div class="sbp" role="tablist" aria-label="Schede neve"><button data-j="nsOn"><i style="background:conic-gradient(#2f7df6 0 25%,#0f9c8c 0 45%,#b8641a 0 62%,#d0558f 0 80%,#c9d3de 0)"></i>Neve</button><s></s><button data-j="snOn"><i style="background:linear-gradient(135deg,#e0f0ff,#4f96f0 55%,#6e33bf)"></i>Copertura</button><button data-j="hfOn"><i style="background:linear-gradient(135deg,#fff2a8,#ff9a2e 55%,#c21f5a)"></i>Fresca</button><s></s><button data-j="tvOn"><i style="background:linear-gradient(135deg,#f4a6c4,#b0175e 60%,#3a7bd5 60%)"></i>Ventata</button><button data-j="rgOn"><i style="background:linear-gradient(135deg,#a9c9ec 0 33%,#e9b46a 0 66%,#0f9c8c 0)"></i>Rigelo</button><button data-j="sdOn"><i style="background:repeating-linear-gradient(0deg,#d7263d 0 3px,#f6f6f6 3px 6px,#7b2cbf 6px 9px,#f6f6f6 9px 12px)"></i>Strati</button></div><button class="sbx" aria-label="Spegni la neve">×</button></div><div class="sbl"><div class="sbg" id="sbLeg"></div><span id="sbT"></span></div></div>
 <div id="metbar" hidden><button id="ztPrev" aria-label="Ora precedente">‹</button><div class="mid"><b id="ztHv">–</b><div id="metDays"></div><div id="tlw"><div id="tl" aria-label="Ora della previsione: scorri"><div id="tlIn"><div id="tlR"></div></div></div></div></div><button id="ztNext" aria-label="Ora successiva">›</button></div>
 <div id="gpsinfo"></div>
 <div id="prof"><button class="x" id="pfx" aria-label="Chiudi">×</button><div class="rd" id="pfrd"></div><h3 id="pft"></h3><div class="st" id="pfs"></div><canvas id="pfc"></canvas></div>
@@ -1786,18 +1801,36 @@ const NEVE = {nsOn:[NS, nsApply], snOn:[SN, snApply], hfOn:[HF, hfApply], tvOn:[
 const NSJ = [null, ['snOn', 'Copertura nevosa'], ['rgOn', 'Rigelo e croste'], ['rgOn', 'Rigelo e croste'], ['tvOn', 'Neve ventata'], ['hfOn', 'Neve fresca'], ['tvOn', 'Neve ventata'],
   ['rgOn', 'Rigelo e croste'], ['rgOn', 'Rigelo e croste'], ['sdOn', 'Strati deboli'], ['sdOn', 'Strati deboli'], ['snOn', 'Copertura nevosa']];
 // the five detail layers show up below "Neve" while any snow layer is on; "Neve" keeps a frame while one of them is shown
-function nevDet(){ const o = Object.values(NEVE).some(v => v[0].on); $('ndet').hidden = !o; $('nsOn').classList.toggle('grp', o && !NS.on); }
+function nevDet(){ const o = Object.values(NEVE).some(v => v[0].on); $('ndet').hidden = !o; $('nsOn').classList.toggle('grp', o && !NS.on); if (window.sbShow) sbShow(); }
 for (const [id, [L]] of Object.entries(NEVE)) { const f = $(id).onclick;
   $(id).onclick = () => { if (!L.on) for (const [j, [M, ap]] of Object.entries(NEVE)) if (j !== id && M.on) { M.on = false; ap(); }
-    f(); nevDet(); }; }
+    f(); nevDet(); setTimeout(nevDet, 0); }; }
+window.sbShow = () => sbShow();
+// bar on the map: the snow layers side by side, switch without opening the side panel
+const SBL = {nsOn:'nsleg', snOn:'snleg', hfOn:'hfleg', tvOn:'tvleg', rgOn:'rgleg', sdOn:'sdleg'};
+function sbShow(){
+  const on = Object.keys(NEVE).find(id => NEVE[id][0].on), sb = $('snowbar'); sb.hidden = !on; if (!on) return;
+  sb.querySelectorAll('.sbp button').forEach(b => b.setAttribute('aria-selected', b.dataset.j === on));
+  const L = NEVE[on][0], lg = $(SBL[on]);
+  $('sbLeg').innerHTML = (on === 'hfOn' ? [...document.querySelectorAll('#hfw button')].map(b => `<button data-hw2="${b.dataset.hw}" aria-pressed="${b.getAttribute('aria-pressed')}">${b.textContent.replace(' ore', ' h')}</button>`).join('') : '')
+    + (L.tex && lg ? lg.innerHTML : L.load ? 'scarico i dati…' : '');
+  $('sbT').textContent = L.meta && L.meta.t ? oraDati(L.meta.t) : '';
+}
+async function nevGo(id){ const L = NEVE[id][0], at = window.lastTap, tipOn = $('tip').style.display === 'block'; if (!L.on) $(id).click();
+  for (let i = 0; i < 100 && (L.load || !L.meta); i++) await new Promise(r => setTimeout(r, 100));   // wait for its data (10 s at most)
+  sbShow(); if (tipOn && at && window.reTap) reTap(at.x, at.y); }
+$('snowbar').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.j) { nevGo(b.dataset.j); b.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); }
+  else if (b.classList.contains('sbx')) { for (const [M, ap] of Object.values(NEVE)) if (M.on) { M.on = false; ap(); } nevDet(); $('tip').style.display = 'none'; }
+  else if (b.dataset.hw2) { const t = document.querySelector(`#hfw button[data-hw="${b.dataset.hw2}"]`); if (t) t.click(); setTimeout(() => { sbShow(); const at = window.lastTap; if ($('tip').style.display === 'block' && at) reTap(at.x, at.y); }, 50); } });
+new ResizeObserver(() => document.documentElement.style.setProperty('--mbh', $('metbar').offsetHeight + 'px')).observe($('metbar'));
+setInterval(() => { if (!$('snowbar').hidden) sbShow(); }, 2000);   // legend and hour once the data has arrived / been refreshed
 window.nevJump = snx => {
   if (NS.on && NS.k && NSJ[NS.k]) return snx + `<br><a class="tj" data-j="${NSJ[NS.k][0]}">perché? apri ${NSJ[NS.k][1]} ›</a>`;
   if (!NS.on && ['snOn', 'hfOn', 'tvOn', 'rgOn', 'sdOn'].some(id => NEVE[id][0].on)) return snx + '<br><a class="tj" data-j="nsOn">‹ tipo di neve</a>';
   return snx; };
 $('tip').addEventListener('click', async ev => { const a = ev.target.closest('a.tj'); if (!a) return; ev.preventDefault(); ev.stopPropagation();
-  const id = a.dataset.j, L = NEVE[id][0], at = window.lastTap; if (!L.on) $(id).click();
-  for (let i = 0; i < 100 && (L.load || !L.meta); i++) await new Promise(r => setTimeout(r, 100));   // wait for its data (10 s at most)
-  if (at && window.reTap) reTap(at.x, at.y); });
+  nevGo(a.dataset.j); });
 
 window.appUpd = v => { $('upd').hidden = false; };
 $('updGo').onclick = () => { if (window.App && App.ricarica) App.ricarica(); else location.reload(); };
