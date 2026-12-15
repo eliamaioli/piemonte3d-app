@@ -122,6 +122,14 @@ def read(fn, want):
     return out
 
 
+def wind_band(u7, v7, u10, v10, g10, gw=GW, gh=GH):
+    """one step of w.png: [700 hPa | 10 m] side by side (see ecmwf.py too)"""
+    c = lambda a, k: np.clip(np.round(np.nan_to_num(a, nan=0) * k + 128), 0, 255).astype(np.uint8).reshape(gh, gw)
+    L = np.dstack([c(u7, 2), c(v7, 2), np.full((gh, gw), 255, np.uint8)])
+    R = np.dstack([c(u10, 4), c(v10, 4), np.clip(np.round(np.nan_to_num(g10, nan=0) * 2), 0, 255).astype(np.uint8).reshape(gh, gw)])
+    return np.concatenate([L, R], axis=1)
+
+
 def columns(T, Z, C):
     """T (C), Z (m), C (%) shaped (nlev, n), lowest level first -> zero termico, top of the cold pool, cloud base/top"""
     n, N = T.shape
@@ -271,11 +279,11 @@ def main():
     data = {}
     for p in need:
         if p == 'IP1':
-            w = lambda s, tl, l: (s, l) if s in ('t', 'z', 'r') and tl == 'isobaricInhPa' and l in LEV else None
+            w = lambda s, tl, l: (s, l) if (s in ('t', 'z', 'r') and l in LEV or s in ('u', 'v') and l == 700) and tl == 'isobaricInhPa' else None
         elif p == 'IP2':
             w = lambda s, tl, l: (s, l) if s == 'cc' and tl == 'isobaricInhPa' and l in LEV else None
         elif p == 'SP1':   # accumulated since the start of the run (kg/m2 = mm)
-            w = lambda s, tl, l: (s, 0) if s in ('tp', 'tsnowp', 'tgrp') and tl == 'surface' else None
+            w = lambda s, tl, l: (s, 0) if s in ('tp', 'tsnowp', 'tgrp') and tl == 'surface' or s in ('10u', '10v', 'max_i10fg') else None
         else:
             w = lambda s, tl, l: (s, 0) if s in ('lcc', 'mcc', 'hcc') else None
         for h0, u in sorted(F[p]):
@@ -293,6 +301,7 @@ def main():
     B = np.zeros_like(A)
     Cl = np.zeros((len(steps) * GH2, 4 * GW2, 3), np.uint8)
     Pp = np.zeros((len(steps) * GH, 3 * GW, 3), np.uint8)
+    Wd = np.zeros((len(steps) * GH, 2 * GW, 3), np.uint8)
     acc = lambda k, s: data.get(((k, 0), s), None)
     arch = {}   # hour -> (graupel mm, precipitation band) for the archive
     HDL = hd_low(run, steps)
@@ -341,6 +350,8 @@ def main():
         Rh = np.stack([data.get((('r', l), s), np.full(GW * GH, 90, np.float32)) for l in LEV]).reshape(len(LEV), -1)
         zW, zR, zF, tmin, zD = precip.layers(Z, T, Rh, LEV)
         Pp[n * GH:(n + 1) * GH] = precip.band(rate, zW, zR, zF, tmin, zD, gr, sfr, GW, GH)
+        nz = np.zeros(GW * GH, np.float32); g = lambda k, l=0: data.get(((k, l), s), nz)
+        Wd[n * GH:(n + 1) * GH] = wind_band(g('u', 700), g('v', 700), g('10u'), g('10v'), g('max_i10fg'))
         if s <= 6:
             arch[s] = (grmm, Pp[n * GH:(n + 1) * GH])
         if s in (6, 24):
@@ -351,12 +362,13 @@ def main():
                 np.median(zt), np.percentile(zt, 5), np.percentile(zt, 95), tc.mean(), (ct > cb + 1).mean() * 100, (iv > 0).mean() * 100))
     A, B, Cl = A[:len(hours) * GH], B[:len(hours) * GH], Cl[:len(hours) * GH2]
     Image.fromarray(Pp[:len(hours) * GH]).save(OUT + '/arome/p.png', optimize=True)
+    Image.fromarray(Wd[:len(hours) * GH]).save(OUT + '/arome/w.png', optimize=True)
     Image.fromarray(Cl).save(OUT + '/arome/c.png', optimize=True)
     Image.fromarray(A).save(OUT + '/arome/a.png', optimize=True)
     Image.fromarray(B).save(OUT + '/arome/b.png', optimize=True)
     meta = {'run': run, 'hours': hours, 'gw': GW, 'gh': GH, 'x0': X0, 'y0': Y0, 'res': RES,
             'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
-            'alt': ALT, 'cgw': GW2, 'cgh': GH2, 'cres': RES2, 'hd': len(HDL), 'p': 1, 'src': 'Meteo-France AROME 0.025 + AROME HD 0.01, Licence Ouverte 2.0'}
+            'alt': ALT, 'cgw': GW2, 'cgh': GH2, 'cres': RES2, 'hd': len(HDL), 'p': 1, 'w': 1, 'src': 'Meteo-France AROME 0.025 + AROME HD 0.01, Licence Ouverte 2.0'}
     json.dump(meta, open(OUT + '/arome/meta.json', 'w'))
     archive(run, arch)
     print('ok', len(hours), 'hours', os.path.getsize(OUT + '/arome/a.png') // 1000, 'kB +', os.path.getsize(OUT + '/arome/b.png') // 1000, 'kB')

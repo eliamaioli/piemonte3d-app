@@ -150,7 +150,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <p class="hint" id="yuInfo"></p>
   </div>
   <div id="ztbox"><span class="lab">Meteo · Previsioni</span>
-  <div class="mtype" role="group" aria-label="Previsioni"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole previste</button><button id="prOn" aria-pressed="false"><i class="ic mpr"></i>Precipitazioni</button></div><div class="tleg" id="prleg" hidden><i style="background:#f4f8ff;height:8px;outline:1px solid #9ab"></i>neve asciutta <i style="background:#5fd0ff;height:8px"></i>neve umida <i style="background:#d64fd6;height:8px"></i>mista <i style="background:#2563eb;height:8px"></i>pioggia <i style="background:#ff2a2a;height:8px"></i>pioggia che gela <i style="background:#ff9a1f;height:8px"></i>granuli di ghiaccio <i style="background:repeating-linear-gradient(90deg,#ffd21f 0 3px,transparent 3px 6px);width:18px;height:8px"></i>graupel · più intenso = più coperto; in aria fiocchi bianchi e gocce azzurre</div>
+  <div class="mtype" role="group" aria-label="Previsioni"><button id="ztOn" aria-pressed="false"><i class="ic mzt"></i>Zero termico</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole previste</button><button id="prOn" aria-pressed="false"><i class="ic mpr"></i>Precipitazioni</button><button id="wpOn" aria-pressed="false"><i class="ic mwi"></i>Vento previsto</button></div><div class="tleg" id="prleg" hidden><i style="background:#f4f8ff;height:8px;outline:1px solid #9ab"></i>neve asciutta <i style="background:#5fd0ff;height:8px"></i>neve umida <i style="background:#d64fd6;height:8px"></i>mista <i style="background:#2563eb;height:8px"></i>pioggia <i style="background:#ff2a2a;height:8px"></i>pioggia che gela <i style="background:#ff9a1f;height:8px"></i>granuli di ghiaccio <i style="background:repeating-linear-gradient(90deg,#ffd21f 0 3px,transparent 3px 6px);width:18px;height:8px"></i>graupel · più intenso = più coperto; in aria fiocchi bianchi e gocce azzurre</div>
   <p class="hint" id="ztInfo" style="margin-top:4px"></p>
   <span class="lab">Meteo · Situazione attuale</span>
   <div class="mtype" role="group" aria-label="Situazione attuale"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="ncOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole adesso</button></div>
@@ -809,7 +809,7 @@ const poke = () => { dirty = 3; dirtyNm = true; };
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
   ctl.update(); lod(now || 0); window.boNearOk && boNear();   // BO and BN are declared further down
-  if (U.uWind.value && WP.tick(now || 0)) dirty = Math.max(dirty, 1);
+  if (window.WPtick && WPtick(now || 0)) dirty = Math.max(dirty, 1);
   if (window.PPtick && PPtick(now || 0)) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
   if ((now || 0) - lastMove > 150) { pumpUploads(); if (ready.length) { ready.shift()(); poke(); } }
@@ -1089,6 +1089,7 @@ cvs.addEventListener('touchmove', e => {
         let best = null, bd = 5000; for (const q of TA.meta.st) { const dd = Math.hypot(q[1] - p.X, q[2] - p.Y); if (dd < bd) { bd = dd; best = q; } }
         if (best) snx = snx.replace(/(°C<\/b>)/, `$1<br><small>termometro ${best[0]} (${best[3]} m): ${fmtC(best[4], 1)} °C</small>`); }
       if (ZT.pr) snx = prTxt(p.X, p.Y, p.e) + snx;
+      if (ZT.wi) snx = wpTxt(p.X, p.Y) + snx;
       if (window.nevJump) snx = nevJump(snx);
       tip.innerHTML = `<b>${Math.round(p.e).toLocaleString('it-IT')} m</b> · pendenza ${Math.round(sl)}°${snx}<br>${la.toFixed(5)}, ${lo.toFixed(5)}`; tip.style.whiteSpace = 'nowrap'; tip.style.textAlign = 'center';
       tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.transform = 'translate(-50%,calc(-100% - 14px))'; tip.style.display = 'block'; tip.style.maxWidth = (innerWidth - 12) + 'px'; if (tip.scrollWidth > innerWidth - 14) tip.style.whiteSpace = 'normal'; { const w = tip.offsetWidth; tip.style.left = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, e.clientX)) + 'px'; } tapTip = cam.position.clone(); }
@@ -1156,7 +1157,7 @@ async function metModel(name){
   const img = async n => { const b = await fetch(MET + name + '/' + n + '?' + m.run).then(r => { if (!r.ok) throw new Error(name); return r.blob(); });
     const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
     const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height).data; };
-  const [A, B, Cl, Pp] = await Promise.all([img('a.png'), img('b.png'), m.alt ? img('c.png') : null, m.p ? img('p.png').catch(() => null) : null]), NL = m.alt ? m.alt.length : 0;
+  const [A, B, Cl, Pp, Wp] = await Promise.all([img('a.png'), img('b.png'), m.alt ? img('c.png') : null, m.p ? img('p.png').catch(() => null) : null, m.w ? img('w.png').catch(() => null) : null]), NL = m.alt ? m.alt.length : 0;
   if (!ZT.g) ZT.g = {gw:m.gw, gh:m.gh, x0:m.x0, y0:m.y0, res:m.res};
   const N = m.gw * m.gh, r0 = new Date(m.run);
   const steps = m.hours.map((h, n) => { const v = new Float32Array(N), iv = new Float32Array(N), b = new Float32Array(N), tp = new Float32Array(N), c = new Float32Array(N), hc = new Float32Array(N);
@@ -1169,6 +1170,10 @@ async function metModel(name){
     const P = {}; if (Pp) { const W3 = 3 * m.gw; for (const k of ['pr', 'zw', 'zr', 'zf', 'tm', 'zd', 'gr', 'sn']) P[k] = new Float32Array(N);
       for (let j = 0; j < m.gh; j++) for (let i = 0; i < m.gw; i++) { const k = j * m.gw + i, o = ((n * m.gh + j) * W3 + i) * 4, o1 = o + m.gw * 4, o2 = o + 2 * m.gw * 4;
         P.pr[k] = (Pp[o] / 40) ** 2; P.zw[k] = Pp[o + 1] * 20; P.zr[k] = Pp[o + 2] * 20; P.zf[k] = Pp[o1] * 20; P.tm[k] = Pp[o1 + 1] / 10; P.zd[k] = Pp[o1 + 2] * 20; P.gr[k] = Pp[o2]; P.sn[k] = Pp[o2 + 1]; } }
+    // wind (arome.wind_band): 700 hPa on the left (u*2+128), 10 m on the right (u*4+128, gust*2)
+    if (Wp) { const W2 = 2 * m.gw; for (const k of ['wu7', 'wv7', 'wu', 'wv', 'wg']) P[k] = new Float32Array(N);
+      for (let j = 0; j < m.gh; j++) for (let i = 0; i < m.gw; i++) { const k = j * m.gw + i, o = ((n * m.gh + j) * W2 + i) * 4, o1 = o + m.gw * 4;
+        P.wu7[k] = (Wp[o] - 128) / 2; P.wv7[k] = (Wp[o + 1] - 128) / 2; P.wu[k] = (Wp[o1] - 128) / 4; P.wv[k] = (Wp[o1 + 1] - 128) / 4; P.wg[k] = Wp[o1 + 2] / 2; } }
     return Object.assign({t:new Date(r0.getTime() + h * 36e5), src:name === 'arome' ? 'AROME' : 'ECMWF', v, iv, b, tp, c, cl, hc, cw, ch:ch_}, P); });
   return ZT.runs[name] = {run:m.run, made:m.made, steps};
 }
@@ -1191,7 +1196,8 @@ async function ztLoad(){
         const g = Math.round((q.t - p.t) / 36e5); if (g < 2 || g > 6) continue;
         for (let h = 1; h < g; h++) { const f = h / g, t = new Date(p.t.getTime() + h * 36e5);
           if (keep({t})) { const o = {t, src:p.src, v:lerp(p.v, q.v, f), iv:lerp(p.iv, q.iv, f), b:lerp(p.b, q.b, f), tp:lerp(p.tp, q.tp, f), c:lerp(p.c, q.c, f), cl:lerp(p.cl, q.cl, f), hc:lerp(p.hc, q.hc, f), cw:p.cw, ch:p.ch};
-            if (p.pr && q.pr) for (const k of ['pr', 'zw', 'zr', 'zf', 'tm', 'zd', 'gr', 'sn']) o[k] = lerp(p[k], q[k], f);   // ECMWF: rate = mean of the 3 hours, the same for each
+            if (p.pr && q.pr) for (const k of ['pr', 'zw', 'zr', 'zf', 'tm', 'zd', 'gr', 'sn']) o[k] = lerp(p[k], q[k], f);
+            if (p.wu && q.wu) for (const k of ['wu7', 'wv7', 'wu', 'wv', 'wg']) o[k] = lerp(p[k], q[k], f);   // ECMWF: rate = mean of the 3 hours, the same for each
             out.push(o); } }
       }
       steps = out; }
@@ -1310,8 +1316,8 @@ function ztDay(s){
 }
 function ztApply(fromRuler){
   $('ztOn').setAttribute('aria-pressed', ZT.on);
-  $('clOn').setAttribute('aria-pressed', ZT.cl); $('prOn').setAttribute('aria-pressed', ZT.pr);
-  const s = ZT.steps[ZT.i]; $('metbar').hidden = !(ZT.on || ZT.cl || ZT.pr) || !s; $('prleg').hidden = !(ZT.pr && s && s.pr);
+  $('clOn').setAttribute('aria-pressed', ZT.cl); $('prOn').setAttribute('aria-pressed', ZT.pr); $('wpOn').setAttribute('aria-pressed', !!ZT.wi);
+  const s = ZT.steps[ZT.i]; $('metbar').hidden = !(ZT.on || ZT.cl || ZT.pr || ZT.wi) || !s; $('prleg').hidden = !(ZT.pr && s && s.pr);
   U.uPr.value = ZT.pr && s && s.pr ? 1 : 0; PP.reset(); document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (!s || !ZT.cl) deckShow(null);
   U.uMet.value = ZT.on && s ? 1 : 0; U.uCl.value = ZT.cl && s ? 1 : 0;
   if (s) {
@@ -1325,7 +1331,9 @@ function ztUpdTxt(){
   if (!A && !E) { $('ztInfo').textContent = 'Previsioni non raggiungibili: serve internet.'; return; }
   const made = Math.max(A ? +new Date(A.made) : 0, E ? +new Date(E.made) : 0), tu = new Date(made);
   $('ztInfo').innerHTML = `Ultimo aggiornamento meteo: <b>${dayKey(tu) === dayKey(new Date()) ? 'oggi' : tu.getDate() + ' ' + MON[tu.getMonth()]} alle ${hm(tu)}</b>`
-    + `<br>${A ? 'AROME corsa delle ' + hm(new Date(A.run)) : 'AROME non disponibile'} · ${E ? 'ECMWF corsa delle ' + hm(new Date(E.run)) : 'ECMWF non disponibile'}`;
+    + `<br>${A ? 'AROME corsa delle ' + hm(new Date(A.run)) : 'AROME non disponibile'} · ${E ? 'ECMWF corsa delle ' + hm(new Date(E.run)) : 'ECMWF non disponibile'}`
+    + (ZT.wi ? (ZT.wiAloft ? '<br><b>Vento in quota</b> a 700 hPa (circa 3.000 m, altezza delle creste): da lontano mostra il flusso generale; avvicinati finché vedi le valli per il vento vicino al suolo.'
+      : '<br><b>Vento a 10 m dal suolo</b> del modello (AROME 2,5 km, ECMWF 9 km): non vede le valli piccole né le brezze. Tocca la mappa per velocità e raffiche.') + ' Niente scie sotto 3 km/h.' : '');
 }
 // new runs: the repository computes them about every hour; the page looks every 10 minutes and when it comes back on screen.
 // The forecast images (a few MB) are downloaded only once a weather map is switched on: at start only the small meta.json files.
@@ -1335,11 +1343,12 @@ function ztCheck(){
     if (ZT.steps.length && ((a && (!ZT.runs.arome || a.run !== ZT.runs.arome.run)) || (e && (!ZT.runs.ecmwf || e.run !== ZT.runs.ecmwf.run)))) ztLoad(); });
 }
 const ztToggle = k => { ZT[k] = !ZT[k];
-  if ((ZT.on || ZT.cl || ZT.pr) && !ZT.steps.length && !ZT.load) { $('ztInfo').textContent = 'Scarico le previsioni…'; ZT.load = ztLoad().finally(() => { ZT.load = null; }); }
+  if ((ZT.on || ZT.cl || ZT.pr || ZT.wi) && !ZT.steps.length && !ZT.load) { $('ztInfo').textContent = 'Scarico le previsioni…'; ZT.load = ztLoad().finally(() => { ZT.load = null; }); }
   ztApply(); };
 $('ztOn').onclick = () => ztToggle('on');
 $('clOn').onclick = () => ztToggle('cl');
 $('prOn').onclick = () => ztToggle('pr');
+$('wpOn').onclick = () => { if (!ZT.wi && WI.on) $('wiOn').click(); ztToggle('wi'); };
 // what falls at height z in grid cell k of step s: 1 dry snow, 2 wet snow, 3 mixed, 4 rain, 5 freezing rain, 6 ice pellets (+ graupel apart)
 function prType(s, k, z){
   if (s.zf[k] > 1 && z < s.zf[k]) return (s.zf[k] - z) * s.tm[k] * .5 > 1400 ? 6 : 5;
@@ -1348,6 +1357,19 @@ function prType(s, k, z){
 window.PPtick = now => PP.tick(now);
 const PRN = ['', 'neve asciutta', 'neve umida', 'mista (neve bagnata e pioggia)', 'pioggia', 'pioggia che gela (gelicidio)', 'granuli di ghiaccio'];
 const prCell = (X, Y) => { const g = ZT.g; if (!g) return -1; const c = Math.floor((X - g.x0) / g.res), r = Math.floor((g.y0 - Y) / g.res); return c < 0 || r < 0 || c >= g.gw || r >= g.gh ? -1 : r * g.gw + c; };
+function wpAt(s, k, X, Y){   // bilinear on the 2,5 km grid; k = 'wu' (10 m) or 'wu7' (700 hPa)
+  const g = ZT.g; if (!g || !s || !s.wu) return null; const fx = (X - g.x0) / g.res - .5, fy = (g.y0 - Y) / g.res - .5;
+  if (fx < 0 || fy < 0 || fx > g.gw - 1 || fy > g.gh - 1) return null;
+  const i = Math.min(g.gw - 2, Math.floor(fx)), j = Math.min(g.gh - 2, Math.floor(fy)), a = fx - i, b = fy - j, o = j * g.gw + i, U_ = s[k], V_ = s[k === 'wu' ? 'wv' : 'wv7'];
+  const f = A => A[o] * (1 - a) * (1 - b) + A[o + 1] * a * (1 - b) + A[o + g.gw] * (1 - a) * b + A[o + g.gw + 1] * a * b;
+  return [f(U_), f(V_), k === 'wu' ? f(s.wg) : 0];
+}
+function wpTxt(X, Y){
+  const s = ZT.steps[ZT.i], w = wpAt(s, 'wu', X, Y), q = wpAt(s, 'wu7', X, Y); if (!w) return '';
+  const kmh = v => Math.round(Math.hypot(v[0], v[1]) * 3.6), dir = v => dirTxt((Math.atan2(-v[0], -v[1]) * 180 / Math.PI + 360) % 360);
+  return (kmh(w) < 3 ? '<br>vento previsto <b>calmo</b>' : `<br>vento previsto <b>${kmh(w)} km/h da ${dir(w)}</b>, raffiche ${Math.round(w[2] * 3.6)}`)
+    + (q ? `<br><small>a 3.000 m: ${kmh(q)} km/h da ${dir(q)}</small>` : '');
+}
 function prTxt(X, Y, e){
   const s = ZT.steps[ZT.i], k = prCell(X, Y); if (!s || !s.pr || k < 0) return '';
   const r = s.pr[k], m = v => (Math.round(v / 50) * 50).toLocaleString('it-IT') + ' m', ora = String(s.t.getHours()).padStart(2, '0') + ':00';
@@ -1754,7 +1776,9 @@ const WP = (() => {
   const RB = ribbons(N * (T - 1), .8); RB.mesh.renderOrder = 4;
   let last = 0, R = 2, cxv = 0, czv = 0, hist = 0, aloft = false, texKey = null;
   const grid4 = g => new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, g.w * g.res / 1000, g.h * g.res / 1000);
-  const wind = (x, z) => { const m = WI.meta; if (!m) return null; const q = aloft && WI.dq, gr = q ? m.q.grid : m.grid, d = q ? WI.dq : WI.d, sc = q ? m.q.sc : 4;
+  const fst = () => { const s = ZT.wi ? ZT.steps[ZT.i] : null; return s && s.wu ? s : null; };
+  const wind = (x, z) => { const fs = fst(); if (fs) return wpAt(fs, aloft ? 'wu7' : 'wu', x * 1000 + cx, cy - z * 1000);
+    const m = WI.meta; if (!m) return null; const q = aloft && WI.dq, gr = q ? m.q.grid : m.grid, d = q ? WI.dq : WI.d, sc = q ? m.q.sc : 4;
     const X = x * 1000 + cx, Y = cy - z * 1000, c = Math.floor((X - gr.x0) / gr.res), r = Math.floor((gr.y0 - Y) / gr.res);
     if (c < 0 || r < 0 || c >= gr.w || r >= gr.h) return null; const o = (r * gr.w + c) * 4; if (q && !d[o + 2]) return null;
     return [(d[o] - 128) / sc, (d[o + 1] - 128) / sc]; };
@@ -1765,14 +1789,14 @@ const WP = (() => {
     age[i] = -Math.random() * 1.5; life[i] = 1.8 + Math.random() * 2.2; spd[i] = 0;
   }
   function tick(now){
-    const on = !!(WI.on && WI.d); RB.mesh.visible = on;
+    const fs = fst(), on = !!(fs || (WI.on && WI.d)); RB.mesh.visible = on;
     if (!on) { last = 0; return false; }
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
     const D = cam.position.distanceTo(ctl.target), nR = Math.max(.8, Math.min(150, D * .75)), t = ctl.target;
-    const al = !!WI.dq && (aloft ? D > 80 : D > 100);                       // far: wind aloft; the valleys show below ~80-100 km
-    if (al !== aloft) { aloft = al; R = 0; wiTxt(); }
-    const key = aloft ? 'q' + WI.meta.made : 's' + WI.meta.made;
-    if (key !== texKey) { texKey = key; const q = aloft; U.uWV.value = q ? WI.texq : WI.tex; U.uWG.value.copy(grid4(q ? WI.meta.q.grid : WI.meta.grid)); U.uWSc.value = q ? WI.meta.q.sc : 4; }
+    const al = !!(fs || WI.dq) && (aloft ? D > 80 : D > 100);                       // far: wind aloft; the valleys show below ~80-100 km
+    if (al !== aloft) { aloft = ZT.wiAloft = al; R = 0; if (fs) ztUpdTxt(); else wiTxt(); }
+    const key = fs ? null : aloft ? 'q' + WI.meta.made : 's' + WI.meta.made;
+    if (key && key !== texKey) { texKey = key; const q = aloft; U.uWV.value = q ? WI.texq : WI.tex; U.uWG.value.copy(grid4(q ? WI.meta.q.grid : WI.meta.grid)); U.uWSc.value = q ? WI.meta.q.sc : 4; }
     if (Math.abs(nR - R) > R * .25 || Math.hypot(t.x - cxv, t.z - czv) > R * .5) { R = nR; cxv = t.x; czv = t.z; for (let i = 0; i < N; i++) spawn(i); }
     const k = R * .04;                                                      // km of screen travel per (m/s x s) at 10 m/s
     hist += dt; const shift = hist >= .1;  if (shift) hist = 0;              // trail points every 0,1 s:  trail length grows with the wind
@@ -1803,13 +1827,14 @@ const WP = (() => {
   }
   return {tick, reset(){ texKey = null; R = 0; }, get aloft(){ return aloft; }};
 })();
+window.WPtick = WP.tick;
 function wiApply(){
   $('wiOn').setAttribute('aria-pressed', WI.on);
   U.uWind.value = WI.on && WI.tex ? 1 : 0; if (WI.tex) U.uWV.value = WI.tex; WP.reset();
   $('wileg').hidden = !(WI.on && WI.tex); $('wiInfo').hidden = !WI.on; if (WI.on) wiTxt();
   dirty = 3;
 }
-$('wiOn').onclick = () => { WI.on = !WI.on;
+$('wiOn').onclick = () => { if (!WI.on && ZT.wi) $('wpOn').click(); WI.on = !WI.on;
   if (WI.on && !WI.load) { if (!WI.tex) { $('wiInfo').hidden = false; $('wiInfo').textContent = 'Scarico il vento…'; }
     WI.load = wiLoad().then(wiApply).catch(err => { if (!WI.tex) $('wiInfo').textContent = 'Vento non disponibile: ' + (err.message || err) + '.'; }).finally(() => { WI.load = null; }); }
   wiApply(); };
