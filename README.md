@@ -185,3 +185,17 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 - Il riquadro del tocco resta dentro lo schermo (le righe lunghe vanno a capo). Patch: patch_neve_sezione.py.
 - Barra neve sulla mappa: quando è accesa una scheda neve compare in basso (sopra la barra delle ore, se c'è) una fila Neve | Copertura · Fresca | Ventata · Rigelo · Strati con icone colorate; si cambia scheda senza aprire la tendina, il riquadro del tocco si aggiorna allo stesso punto, sotto c'è la legenda della scheda (con 24/48/72 h per la neve fresca) e l'ora dei dati; la × spegne tutte le schede neve. Patch: patch_barra_neve.py (dopo patch_neve_sezione.py).
 - Pagina 84 (richiesta Eli): le cinque schede di dettaglio non si aprono più nella tendina (solo nella barra in basso), × rossa fuori dal riquadro sopra l'angolo destro, legende della barra intere (vanno a capo). Patch: patch_barra_neve2.py.
+
+## Posti per la yurta (Mappe del territorio > Yurta, 15 dic 2026, pagina 85)
+
+`territorio/yurta.py` calcola una volta sola `territorio/yurta.json` (la pagina lo legge da `main`, come la carta del bosco).
+Un posto va bene se: quota 1.850-2.200 m; pendenza fino a 3° (DTM 5 m) su almeno un quadrato di 10 x 10 m, dove sta la yurta
+di raggio 4 m (50 m²); non nel bosco fitto (chiome >= 55% o sconosciute: sotto le chiome fitte il LiDAR può sbagliare la quota),
+il bosco rado va bene; alberi (arbusteti esclusi) entro 150 m; sentiero o pista OSM (non EEA) entro 100 m, raggiungibile
+senza passare su pendenze oltre 25°; fuori da acqua, costruito e ghiaccio (ESA WorldCover 2021) e dalle traiettorie delle valanghe
+(`terreno/terreno.py`). I laghi "spianati" nel DTM (quota identica al millimetro su >= 20 celle, letta dal WCS della Regione)
+sono tolti anche quando WorldCover non li vede (bacini, laghetti).
+Punteggio 0-100: 30% quanto è piano, 25% superficie, 20% vicinanza al bosco, 25% vicinanza al sentiero.
+Risultato del 15 dic 2026 (carta del bosco con Copertura10): 1.212 posti, 68 ha piani. Nella pagina: pallini colorati per punteggio, da vicino (sotto 6 km) le celle
+piane da 5 m, cursori per pendenza media, distanza dal bosco e dal sentiero e superficie minima; tocca un posto per i dettagli.
+Rifare il calcolo: `python3 territorio/yurta.py <g5> <uscita di terreno.py con t5/ e bosco/> <cartella con trails/ e t50/index.json> territorio/yurta.json`.
