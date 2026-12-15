@@ -24,7 +24,8 @@ neve/tn.png (100 m, RGBA), type of the snow fallen in the last 72 h, for the ava
   A = bits: 1 heavy on light (>= 10 cm fallen at >= -3 degC on top of >= 5 cm fallen at < -3 degC in the same 72 h:
   the temperature rose during the snowfall, slab on a weak base, Tremper "upside-down" snow); 2 rain on snow
   (>= 2 mm of rain, air > -0,5 degC share, where there was already snow); 4 >= 20 cm cold and light; 8 >= 30 cm warm
-  and heavy; 16 reserved for buried graupel (needs the model field, not yet archived). Thresholds from Cresta /
+  and heavy; 16 buried graupel (>= 1 mm of graupel, AROME field tgrp archived by arome.py in storico/graupel/, then
+  >= 20 cm of snow on top: a layer of pellets that rolls like ball bearings for 2-3 days). Thresholds from Cresta /
   Tremper, not yet checked on a real snowfall.
 exit 0 = new, 1 = nothing new."""
 import os, sys, json, gzip, datetime, io, urllib.request, time
@@ -143,6 +144,8 @@ def main():
     acc = np.zeros((3, H, W), np.float32); used = 0; Pst = {}
     ty = np.zeros((3, H, W), np.float32)                          # cm cold / normal / warm in 72 h
     light = np.zeros((H, W), np.float32); hol = np.zeros((H, W), np.float32); ros = np.zeros((H, W), np.float32)
+    gr = np.zeros((H, W), np.float32); onGr = np.zeros((H, W), np.float32)     # graupel mm, snow cm fallen after it
+    gci, gcj = (ii + .5) * RES / GR - .5, (jj + .5) * RES / GR - .5
     import comune
     old_snow = comune.neve_al_suolo(Zf, np.zeros_like(Zf), np.zeros_like(Zf)) >= 5     # flat-slope estimate
     niv = arpa('nivo')
@@ -167,6 +170,13 @@ def main():
         hol += np.where(warm & (light >= 5), hn, 0); light += np.where(Tz < -3, hn, 0)
         rain = map_coordinates(P, [fi, fj], order=1) * NV.factor(t) * np.clip((Tz + .5) / 2, 0, 1)
         ros += np.where(old_snow | (light + ty[2] >= 2), rain, 0)
+        onGr += np.where(gr >= 1, hn, 0)
+        fg = os.path.join(ST, 'graupel', f'{t:%Y-%m-%d}', f'{t:%H}.png')
+        if os.path.exists(fg):
+            G = np.asarray(Image.open(fg)).astype(np.float32) / 10
+            if G.max() > 0:
+                g = map_coordinates(G, [gci, gcj], order=1, mode='nearest')
+                onGr = np.where(g >= .2, 0, onGr); gr += g
         age = len(hours) - 2 - k                                  # hours before now
         for w, lim in enumerate((24, 48, 72)):
             if age < lim:
@@ -198,13 +208,13 @@ def main():
     im = np.clip(np.round(acc), 0, 255).astype(np.uint8).transpose(1, 2, 0)
     im[~np.isfinite(Z)] = 0
     Image.fromarray(im, 'RGB').save(os.path.join(D, 'hn.png'), optimize=True)
-    bits = ((hol >= 10) * 1 | (ros >= 2) * 2 | (ty[0] >= 20) * 4 | (ty[2] >= 30) * 8).astype(np.uint8)
+    bits = ((hol >= 10) * 1 | (ros >= 2) * 2 | (ty[0] >= 20) * 4 | (ty[2] >= 30) * 8 | ((gr >= 1) & (onGr >= 20)) * 16).astype(np.uint8)
     tn = np.dstack([np.clip(np.round(ty), 0, 255).astype(np.uint8).transpose(1, 2, 0), bits])
     tn[~np.isfinite(Z)] = 0
     Image.fromarray(tn, 'RGBA').save(os.path.join(D, 'tn.png'), optimize=True)
     m = {'made': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 't': f'{now:%Y-%m-%dT%H:00}',
          'ore_modello': used, 'ore_precip': len(Pst), 'grid': {'x0': X0, 'y0': Y0, 'res': RES, 'w': W, 'h': H},
-         'st': st, 'tipo': {k: int(((bits & b) > 0).sum()) for k, b in (('pesante_su_leggera', 1), ('pioggia_su_neve', 2), ('leggera20', 4), ('pesante30', 8))}}   # st: name, x, y, z, fresh 24 h, 48 h, 72 h, naive increase 24 h (without the precipitation check)
+         'st': st, 'tipo': {k: int(((bits & b) > 0).sum()) for k, b in (('pesante_su_leggera', 1), ('pioggia_su_neve', 2), ('leggera20', 4), ('pesante30', 8), ('graupel_sepolto', 16))}}   # st: name, x, y, z, fresh 24 h, 48 h, 72 h, naive increase 24 h (without the precipitation check)
     json.dump(m, open(os.path.join(D, 'hn.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     a = np.array([s[4] for s in st]); b = np.array([s[7] for s in st])
     print(f'  neve fresca: {len(Pst)} ore di precipitazione AROME ({used} con precipitazione), mappa 24 h max {acc[0].max():.0f} cm; '
