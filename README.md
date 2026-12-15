@@ -170,3 +170,10 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 ## Nebbia e nubi basse sul terreno (14 dic 2026, pagina 79)
 - "Nuvole previste": sotto 1.250 m non ci sono più fogli piatti a quota fissa (a 250-1000 m tagliavano la pianura: riquadri a gradini, bordi, righe). La copertura AROME/ECMWF a 500 e 1000 m è disegnata direttamente sul terreno (uFog/uFD nello shader del terreno), con bordi irregolari e sfumata in salita (500 m fino a 650-900 m, 1000 m fino a 1100-1300 m); più grigia se sopra ci sono altre nubi.
 - Gli strati 3D da 1.250 a 7.000 m restano come prima. Patch: patch_nebbia2.py.
+
+## Sezione Neve riordinata (15 dic 2026, pagina 80)
+- Nella sezione Neve si vede solo la miniatura "Neve"; toccandola si aprono sotto ("Neve in dettaglio") Copertura nevosa, Neve fresca, Neve ventata, Rigelo e croste e Strati deboli, che restano aperte finché una scheda neve è accesa ("Neve" ha una cornice mentre è accesa una di dettaglio).
+- Una sola scheda neve accesa per volta: accendendone una si spegne l'altra (i colori si coprivano).
+- Toccando la mappa con "Neve" accesa compare "perché? apri <scheda>": passa alla scheda che spiega quel tipo di neve (bagnata/trasformata/croste → Rigelo e croste, accumulo/dura erosa → Neve ventata, polvere → Neve fresca, brina/vecchia farinosa → Strati deboli, poca neve/vecchia compatta → Copertura nevosa) e mostra subito i dati dello stesso punto; "‹ tipo di neve" riporta indietro.
+- Il riquadro del tocco resta dentro lo schermo (le righe lunghe vanno a capo). Patch: patch_neve_sezione.py.
+- Barra neve sulla mappa: quando è accesa una scheda neve compare in basso (sopra la barra delle ore, se c'è) una fila Neve | Copertura · Fresca | Ventata · Rigelo · Strati con icone colorate; si cambia scheda senza aprire la tendina, il riquadro del tocco si aggiorna allo stesso punto, sotto c'è la legenda della scheda (con 24/48/72 h per la neve fresca) e l'ora dei dati; la × spegne tutte le schede neve. Patch: patch_barra_neve.py (dopo patch_neve_sezione.py).
