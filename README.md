@@ -178,7 +178,7 @@ Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a in
 - Il riquadro del tocco resta dentro lo schermo (le righe lunghe vanno a capo). Patch: patch_neve_sezione.py.
 - Barra neve sulla mappa: quando è accesa una scheda neve compare in basso (sopra la barra delle ore, se c'è) una fila Neve | Copertura · Fresca | Ventata · Rigelo · Strati con icone colorate; si cambia scheda senza aprire la tendina, il riquadro del tocco si aggiorna allo stesso punto, sotto c'è la legenda della scheda (con 24/48/72 h per la neve fresca) e l'ora dei dati; la × spegne tutte le schede neve. Patch: patch_barra_neve.py (dopo patch_neve_sezione.py).
 
-## Posti per la yurta (Mappe del territorio > Yurta, 15 dic 2026, pagina 81)
+## Posti per la yurta (Mappe del territorio > Yurta, 15 dic 2026, pagina 83)
 
 `territorio/yurta.py` calcola una volta sola `territorio/yurta.json` (la pagina lo legge da `main`, come la carta del bosco).
 Un posto va bene se: quota 1.850-2.200 m; pendenza fino a 3° (DTM 5 m) su almeno un quadrato di 10 x 10 m, dove sta la yurta
