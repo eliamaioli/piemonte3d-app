@@ -19,14 +19,14 @@ La pagina fa i punti 1, 2 e 4 per ogni pixel del terreno (quota, pendenza ed esp
 
 s.png (griglia UTM 32N 100 m, stessa estensione del DTM): grigio = copertura neve satellite 0..200, 255 = non visto.
 """
-import concurrent.futures, datetime, io, json, os, sys, time, urllib.request
+import concurrent.futures, datetime, json, os, sys
+import scarica
 import numpy as np
 from PIL import Image
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'
 FORCE = '--force' in sys.argv
 D = os.path.join(OUT, 'neve')
-UA = {'User-Agent': 'piemonte3d-app neve (github actions)'}
 ARPA = 'https://www.arpa.piemonte.it/rischi_naturali/data/tr/nivo/'
 S2 = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
 TILES = ['32TLP', '32TLQ', '32TLR', '32TLS', '32TMP', '32TMQ', '32TMR', '32TMS']
@@ -39,14 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def get(u, tries=4, timeout=120):
-    for a in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=timeout) as r:
-                return r.read()
-        except Exception:
-            if a == tries - 1:
-                raise
-            time.sleep(5 * (a + 1))
+    return scarica.get(u, tries, timeout)
 
 
 def utm32(lon, lat):

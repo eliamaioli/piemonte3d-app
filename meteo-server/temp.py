@@ -14,7 +14,8 @@ storico/stazioni/AAAA-MM-GG.json.gz: hourly values of every ARPA station for one
   keeps the whole season (history of the snowpack for the avalanche work).
   storico/stazioni.json: name, x, y, height of the stations.
 exit 0 = something new, 1 = nothing new."""
-import os, sys, json, gzip, datetime, concurrent.futures, urllib.request, time
+import os, sys, json, gzip, datetime, concurrent.futures
+import scarica
 import numpy as np
 from PIL import Image
 
@@ -25,15 +26,8 @@ A = 'https://www.arpa.piemonte.it/rischi_naturali/data/tr/'
 PAR = {'terma': 't', 'nivo': 'hs', 'velv': 'vv', 'dirv': 'dv', 'igro': 'ur', 'pluv': 'p', 'velr': 'vr', 'radd': 'rad'}   # vr = gust m/s, rad = global radiation W/m2 (from 14 Dec 2026)
 
 
-def get(u, tries=4):
-    for k in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'piemonte3d-meteo'}), timeout=60) as r:
-                return r.read()
-        except Exception:
-            if k == tries - 1:
-                raise
-            time.sleep(3 * (k + 1))
+def get(u, tries=4, timeout=60):
+    return scarica.get(u, tries, timeout)
 
 
 def stations():

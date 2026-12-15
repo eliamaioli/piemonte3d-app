@@ -28,7 +28,8 @@ neve/tn.png (100 m, RGBA), type of the snow fallen in the last 72 h, for the ava
   >= 20 cm of snow on top: a layer of pellets that rolls like ball bearings for 2-3 days). Thresholds from Cresta /
   Tremper, not yet checked on a real snowfall.
 exit 0 = new, 1 = nothing new."""
-import os, sys, json, gzip, datetime, io, urllib.request, time
+import os, sys, json, datetime
+import scarica
 import numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates, median_filter
@@ -42,18 +43,10 @@ X0, Y0, RES, W, H = 313250, 5146100, 100, 2038, 2670
 GX0, GY0, GR, GW, GH = 313250, 5146100, 2500, 84, 108
 S3 = 'https://openmeteo.s3.amazonaws.com/data_spatial/meteofrance_arome_france_hd/'
 I0, I1, J0, J1 = int((43.7 - 37.5) / .01), int((46.6 - 37.5) / .01), int((6.4 + 12) / .01), int((9.4 + 12) / .01)
-UA = {'User-Agent': 'piemonte3d-meteo'}
 
 
-def get(u, tries=3):
-    for k in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=120) as r:
-                return r.read()
-        except Exception:
-            if k == tries - 1:
-                raise
-            time.sleep(4 * (k + 1))
+def get(u, tries=3, timeout=120):
+    return scarica.get(u, tries, timeout)
 
 
 def precip(t):

@@ -6,6 +6,38 @@ Qui non ci sono dati della mappa né foto: solo il codice della pagina.
 
 Per pubblicare una modifica: aggiornare `web/index.html` e aumentare di 1 il numero in `web/webver.txt`.
 
+## Le schede in breve: calcolo → file → pagina
+
+I file del ramo `meteo` sono rifatti ogni ora da `.github/workflows/meteo.yml` (script in `meteo-server/`); quelli di
+`territorio/` si calcolano una volta sola e la pagina li legge da `main`. Altimetrica, Pendenze, Esposizione, Aerea,
+Sentieri e Nomi usano solo i dati della mappa già nel telefono.
+
+| Scheda | Calcolo | File letti dalla pagina | Cosa mostra |
+|---|---|---|---|
+| Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
+| Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
+| Zero termico | `arome.py`, `ecmwf.py` | `arome/`, `ecmwf/`: `meta.json`, `a.png` | zero termico, aria fredda, 5 giorni |
+| Nuvole previste | `arome.py`, `ecmwf.py` | `b.png`, `c.png` | strati di nubi 3D, nebbia sul terreno |
+| Precipitazioni | `arome.py`, `ecmwf.py` + `precip.py` | `p.png` | quantità e tipo lungo il versante |
+| Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
+| Temperatura | `temp.py` (+ `controllo.py`) | `temp/meta.json`, `r.png` | temperatura adesso a ogni quota |
+| Vento | `vento.py` | `vento/meta.json`, `v.png`, `q.png` | vento adesso (scie), anemometri al tocco |
+| Nuvole adesso | `nuvole.py` | `nuvole/meta.json`, `n.png` | Meteosat, quota della cima, radiometri al tocco |
+| Neve (riassunto) | `sci.py` | `neve/ns.json`, `ns.png` | tipo di neve in superficie |
+| Copertura nevosa | `neve.py` | `neve/meta.json`, `s.png` (+ `rg.png` per la neve bagnata) | cm di neve |
+| Neve fresca | `nevefresca.py` (+ `comune.py`) | `neve/hn.json`, `hn.png` | 24/48/72 h |
+| Neve ventata | `trasporto.py` | `neve/tv.json`, `tv.png` | accumulo/erosione 72 h |
+| Rigelo e croste | `rigelo.py`; `radar.py` solo controllo | `neve/rg.json`, `rg.png`; `radar.json`, `w.png` | asciutta, crosta, bagnata |
+| Strati deboli | `rigelo.py` | `neve/sd.json`, `sd.png` | brina, sfaccettati, croste sepolte |
+
+Prodotti ma non mostrati dalla pagina: `neve/tn.png` (tipo della neve caduta in 72 h, per il rischio valanghe) e, in `p.png`,
+la quota di neve del modello (terzo riquadro, G). `storico.py` e gli script stessi riempiono l'archivio nel ramo `storico`.
+`scarica.py` è lo scaricamento con tentativi usato da tutti gli script (tranne `arome.py`, che scrive i file a pezzi).
+
+Nella pagina le schede meteo e neve usano lo stesso blocco (`layer()`: tasto, primo scaricamento, aggiornamento ogni 10 minuti,
+5 per le nuvole) e le stesse funzioni per scaricare e decodificare i PNG (`getJSON`, `getPx`, `dataTex`). Le cinque schede di
+dettaglio della neve si accendono solo dalla barra sulla mappa. Lo shader del terreno usa 15 sampler: i telefoni ne accettano 16.
+
 ## Meteo (ramo `meteo`)
 
 Il lavoro automatico `.github/workflows/meteo.yml` parte ogni ora (GitHub a volte lo ritarda di 1-2 ore) ed esegue:
@@ -30,7 +62,7 @@ le cartelle `arome/` ed `ecmwf/`:
 Ogni ora della previsione è una fascia di righe delle immagini. Si pubblica solo quando c'è una corsa nuova.
 Per rifare il calcolo subito: Actions → meteo → Run workflow.
 
-## Neve al suolo (ramo `meteo`, cartella `neve/`)
+## Copertura nevosa, prima "Neve al suolo" (ramo `meteo`, cartella `neve/`)
 
 `meteo-server/neve.py` parte con lo stesso lavoro orario e stima i cm di neve al suolo per quota, esposizione e luogo:
 - misure: nivometri automatici ARPA Piemonte (altezza neve ogni 30 minuti);
@@ -61,7 +93,7 @@ non è usato per la neve ventata.
 Dal 14 dic 2026 l'archivio giornaliero delle stazioni (`storico/stazioni/AAAA-MM-GG.json.gz`) contiene anche `vr` (raffica, m/s) e `rad` (radiazione globale, W/m2), oltre a t, hs, vv, dv, ur, p.
 
 
-Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole) e **Situazione attuale** (temperatura, neve al suolo, neve bagnata).
+Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole, precipitazioni, vento previsto) e **Situazione attuale** (temperatura, vento, nuvole adesso); la neve è una sezione a parte.
 
 `meteo-server/temp.py` (ogni ora) legge i termometri ARPA Piemonte dell'ultima ora completa:
 - **profilo con la quota**: due rette che si incontrano alla quota di rottura (200–2.900 m), così entra l'inversione termica;
@@ -81,7 +113,7 @@ Nel pannello il meteo è diviso in **Previsioni** (zero termico, nuvole) e **Sit
 - meno vento sottovento e negli avvallamenti;
 - direzione deviata lungo il pendio.
 
-Il risultato è in `vento/v.png`, su una griglia di 200 m: R = u·4+128, G = v·4+128 (m/s verso est e verso nord), B = raffica·2. In `vento/meta.json` ci sono le ore e gli anemometri ARPA. La pagina colora per intensità, con le classi del bollettino in km/h, e disegna le frecce.
+Il risultato è in `vento/v.png`, su una griglia di 200 m: R = u·4+128, G = v·4+128 (m/s verso est e verso nord), B = raffica·2. In `vento/meta.json` ci sono le ore e gli anemometri ARPA. La pagina colora per intensità, con le classi del bollettino in km/h, e disegna scie che scorrono col vento.
 
 **Verifica** fatta su 5 ore ventose del 10-11 dic 2026 e su circa 75 anemometri:
 
@@ -131,9 +163,7 @@ Poi la mappa viene corretta con le stazioni, usando il rapporto misurato/calcola
 
 **Archivio.** Le precipitazioni orarie di AROME HD sono nel ramo `storico`, in `precip/AAAA-MM-GG/HH.png` (0,1 mm). Le ore che mancano vengono scaricate dalla copia Open-Meteo su AWS.
 
-Nel pannello la neve è ora una sezione a parte, **Neve**, con due tasti:
-- **Neve al suolo**, con la neve bagnata del radar;
-- **Neve fresca**, con le finestre 24, 48 e 72 ore.
+Nella pagina è la scheda **Neve fresca** della sezione Neve, con le finestre 24, 48 e 72 ore.
 
 ## Neve ventata 72 h (sezione Neve, `neve/tv.png` + `neve/tv.json`)
 `meteo-server/trasporto.py` gira ogni ora e rifà il bilancio delle ultime 72 ore a passi di 3 ore, sul DTM a 100 m, come SnowTran-3D in piccolo.
@@ -198,4 +228,13 @@ sono tolti anche quando WorldCover non li vede (bacini, laghetti).
 Punteggio 0-100: 30% quanto è piano, 25% superficie, 20% vicinanza al bosco, 25% vicinanza al sentiero.
 Risultato del 15 dic 2026 (carta del bosco con Copertura10): 1.212 posti, 68 ha piani. Nella pagina: pallini colorati per punteggio, da vicino (sotto 6 km) le celle
 piane da 5 m, cursori per pendenza media, distanza dal bosco e dal sentiero e superficie minima; tocca un posto per i dettagli.
-Rifare il calcolo: `python3 territorio/yurta.py <g5> <uscita di terreno.py con t5/ e bosco/> <cartella con trails/ e t50/index.json> territorio/yurta.json`.
+Rifare il calcolo: `python3 territorio/yurta.py <g5> <uscita di terreno.py con t5/ e bosco/> <cartella con trails/> territorio/yurta.json`.
+
+## Pulizia delle schede (15 dic 2026)
+- Pagina: un solo blocco per scaricare, decodificare, accendere e aggiornare le schede meteo e neve (prima 9 copie quasi uguali);
+  una sola ricerca della stazione più vicina per il tocco; tolti i 5 tasti nascosti "Neve in dettaglio", 3 uniform dello shader
+  non più letti, la decodifica della "neve del modello" mai mostrata, due funzioni dei sentieri mai chiamate. Rigelo e croste
+  scrive l'ora come le altre schede (ora del telefono, prima "+1" fisso). Legende di Altimetrica e Pendenze accanto alle altre
+  di "Mappe del territorio". Controllata nel browser headless: tutte le schede danno le stesse immagini e gli stessi valori al tocco.
+- Calcolo orario: `scarica.py` al posto di 6 copie della funzione di scaricamento; tolto il trasloco dell'archivio dal ramo
+  `meteo` (servito una volta, 14 dic) da `storico.py`; import e variabili inutilizzati.

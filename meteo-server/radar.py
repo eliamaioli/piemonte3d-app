@@ -16,7 +16,8 @@ La neve asciutta e' quasi trasparente per il radar: si vede solo quella bagnata 
 Scrive out/neve/w.png (griglia UTM 100 m come s.png): 0 = non visto, 1 = visto senza neve bagnata, 2 = neve bagnata
 (per ogni cella vale il passaggio piu' recente degli ultimi 4 giorni) e out/neve/radar.json (passaggi usati).
 Cache (riferimenti d'autunno e DEM) in meteo-server/cache/, conservata fra le corse da actions/cache."""
-import concurrent.futures, datetime, json, os, re, sys, time, urllib.request, xml.etree.ElementTree as ET
+import concurrent.futures, datetime, json, os, re, sys, xml.etree.ElementTree as ET
+import scarica
 import numpy as np
 from PIL import Image
 
@@ -37,15 +38,8 @@ A_WGS, F_WGS = 6378137.0, 1 / 298.257223563
 E2 = F_WGS * (2 - F_WGS)
 
 
-def get(u, tries=4):
-    for a in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'piemonte3d-meteo'}), timeout=60) as r:   # ARPA stalls requests without a User-Agent
-                return r.read()
-        except Exception:
-            if a == tries - 1:
-                raise
-            time.sleep(4 * (a + 1))
+def get(u, tries=4, timeout=60):
+    return scarica.get(u, tries, timeout)
 
 
 def t2s(s):
@@ -348,7 +342,7 @@ def main():
     except Exception as e:
         print('  bosco non disponibile', e); forest = np.zeros((H, W), bool)
     from scipy.ndimage import median_filter
-    state = np.zeros((H, W), np.uint8); when = {}
+    state = np.zeros((H, W), np.uint8)
     used = []
     for st, tr in keys:
         d, pr = passes[(st, tr)]

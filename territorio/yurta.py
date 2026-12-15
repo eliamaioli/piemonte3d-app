@@ -1,6 +1,6 @@
 """Posti per la yurta (scheda "Yurta" tra le mappe del territorio), richiesta Eli 15 dic 2026.
 
-Uso:  python3 yurta.py <cartella g5> <cartella terreno (t5/, bosco/)> <cartella sentieri (trails/, t50/index.json)> <uscita yurta.json>
+Uso:  python3 yurta.py <cartella g5> <cartella terreno (t5/, bosco/)> <cartella sentieri (trails/)> <uscita yurta.json>
 
 Un posto e' buono se:
   - quota fra 1.850 e 2.200 m (DTM 5 m Regione Piemonte ICE 2009-2011, g5/);
@@ -71,7 +71,6 @@ def mosaic(name, gx, gy, fill):
 
 
 # ---- sentieri: tutti i riquadri, punti ricampionati ogni 2,5 m
-T50 = json.load(open(os.path.join(TRL, 't50', 'index.json')))
 trl = []
 for f in json.load(open(os.path.join(TRL, 'trails', 'index.json'))):
     d = json.load(open(os.path.join(TRL, 'trails', f + '.json')))
@@ -125,7 +124,7 @@ WCS = 'https://geomap.reteunitaria.piemonte.it/ws/taims/rp-01/taimsdtmwcs/wcs_ic
 def lake(X0, Y1, sl, m=4):
     """DTM originale (float) sul riquadro del posto + m celle: celle in una zona di >= 20 celle con quota identica
     (superficie d'acqua spianata), allargate di 2 celle (10 m). None se niente acqua."""
-    import urllib.request, io, rasterio, time
+    import urllib.request, rasterio, time
     r0, r1, c0, c1 = sl[0].start - m, sl[0].stop + m, sl[1].start - m, sl[1].stop + m
     bb = (X0 + c0 * RES - RES / 2, Y1 - r1 * RES + RES / 2, X0 + c1 * RES - RES / 2, Y1 - r0 * RES + RES / 2)
     u = (f'{WCS}?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&COVERAGE=DTM&CRS=EPSG:32632&BBOX={bb[0]},{bb[1]},{bb[2]},{bb[3]}'

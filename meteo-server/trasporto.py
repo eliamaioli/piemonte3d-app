@@ -258,7 +258,7 @@ def main():
     names = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
     esp = {names[k]: round(float(((dep >= 5) & sel & (asp == k)).sum() / max((sel & (asp == k)).sum(), 1) * 100), 1) for k in range(8)}
     # stations: snow sensors in windy dry hours, anemometer hours above 5 m/s
-    hsr, pr = ser.get('hs', {}), ser.get('p', {})
+    hsr = ser.get('hs', {})
     keys = [f'{last - datetime.timedelta(hours=k):%Y-%m-%dT%H:00}' for k in range(72, -1, -1)]
     st = []
     for sid, s in info.items():

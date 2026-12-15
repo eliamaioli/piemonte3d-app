@@ -10,7 +10,8 @@ really gets through (0 = covered, 1 = full sun), shown on tap.
 
 nuvole/meta.json + nuvole/n.png (51 x 67, 4 km): R = 255 cloud / 1 clear / 0 no data, G = top height / 50 m (0 = unknown).
 exit 0 = new, 1 = nothing new."""
-import os, sys, json, datetime, urllib.request, time, io, math
+import os, sys, json, datetime, io, math
+import scarica
 import numpy as np
 from PIL import Image
 
@@ -20,18 +21,10 @@ X0, Y0, GW, GH, GR = 313250, 5146100, 51, 67, 4000          # ~ the Meteosat pix
 WMS = ('https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request=GetMap&styles=&crs=EPSG:32632'
        f'&bbox={X0},{Y0 - GH * GR},{X0 + GW * GR},{Y0}&width={GW}&height={GH}&format=image/png')
 LEG = 'https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetLegendGraphic&format=image/png&width=640&height=80&layer=msg_fes:cth'
-UA = {'User-Agent': 'piemonte3d-meteo'}
 
 
-def get(u, tries=3):
-    for k in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60) as r:
-                return r.read()
-        except Exception:
-            if k == tries - 1:
-                raise
-            time.sleep(5 * (k + 1))
+def get(u, tries=3, timeout=60):
+    return scarica.get(u, tries, timeout)
 
 
 def png(layer, t):
