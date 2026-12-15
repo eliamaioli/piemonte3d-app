@@ -19,8 +19,8 @@ def get(u, tries=6):
     for a in range(tries):
         try:
             return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=600)
-        except Exception:
-            if a == tries - 1:
+        except Exception as e:
+            if a == tries - 1 or getattr(e, 'code', None) == 404:   # a missing file stays missing: no 5 minutes of retries
                 raise
             time.sleep(20 * (a + 1))
 

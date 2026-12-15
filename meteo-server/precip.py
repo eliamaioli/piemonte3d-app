@@ -41,14 +41,14 @@ def wetbulb(T, RH, P):
 def fine(Z, V, lapse=-.0065):
     """values V at model heights Z (nlev, n), lowest first -> at HS (nh, n), linear, extrapolated with a lapse rate outside"""
     nl, n = Z.shape
-    out = np.empty((len(HS), n), np.float32)
-    for a, h in enumerate(HS):
-        v = np.where(h <= Z[0], V[0] + lapse * (h - Z[0]), np.nan)
-        for k in range(nl - 1):
-            m = np.isnan(v) & (Z[k] <= h) & (h < Z[k + 1])
-            v = np.where(m, V[k] + (V[k + 1] - V[k]) * (h - Z[k]) / np.maximum(1, Z[k + 1] - Z[k]), v)
-        out[a] = np.where(np.isnan(v), V[-1] + lapse * (h - Z[-1]), v)
-    return out
+    H = HS[:, None]
+    k = np.clip((Z[None, :, :] <= H[:, None, :]).sum(1) - 1, 0, nl - 2)   # lower level of each height (nh, n)
+    c = np.arange(n)[None, :]
+    z0, z1, v0, v1 = Z[k, c], Z[k + 1, c], V[k, c], V[k + 1, c]
+    out = v0 + (v1 - v0) * (H - z0) / np.maximum(1, z1 - z0)
+    out = np.where(H < Z[0], V[0] + lapse * (H - Z[0]), out)
+    out = np.where(H >= Z[-1], V[-1] + lapse * (H - Z[-1]), out)
+    return out.astype(np.float32)
 
 
 def layers(Z, T, R, P):
