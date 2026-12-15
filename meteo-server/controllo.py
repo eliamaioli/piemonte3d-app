@@ -12,14 +12,14 @@ Run by temp.py, that downloads all the stations every hour (7 days of hourly val
 A temperature that stays far from its neighbours day and night is only reported ('note'), not removed: in the valleys
 and on the hills of Piemonte real cold pools and inversions give 5-9 degC (checked 8-14 Dec 2026 against the profile).
 Output: storico/controllo/scarti.json = {key: {sensor: [hours]}}, note = {key: {sensor: reason}}; daily copy."""
-import os, json, math
+import os, json
 import numpy as np
 
 RANGE = {'t': (-45, 40), 'hs': (-10, 800), 'p': (0, 50), 'vv': (0, 60), 'vr': (0, 90), 'rad': (-15, 1400), 'ur': (1, 100.5),
          'dv': (0, 360)}
 
 
-def _runs(x, cond_eq=True):
+def _runs(x):
     """start, length of runs of identical (non-NaN) values"""
     out, s = [], 0
     for i in range(1, len(x) + 1):

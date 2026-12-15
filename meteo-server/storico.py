@@ -4,7 +4,6 @@ storico/neve/AAAA-MM-GG/meta.json   snow formula of the day (b, z0, A, S, local 
   with the radar passes ("radar", as neve/radar.json); rewritten at most every 6 hours
 storico/neve/s-<date>.png, w-<date>.png  satellite cover and radar wet snow, stored only when they change: the day's
   meta.json says which file it uses ("s_png", "w_png"). The last run of the day wins.
-Also moves the archive that was kept in the "meteo" branch (first version, 14 dic 2026) into the archive branch.
 usage: storico.py OUT ARCH"""
 import os, sys, json, shutil, hashlib, datetime
 
@@ -26,17 +25,6 @@ def keep(src, kind, dn):
 
 
 def main():
-    old = os.path.join(OUT, 'storico')
-    if os.path.isdir(old):
-        for root, _, files in os.walk(old):
-            for f in files:
-                rel = os.path.relpath(os.path.join(root, f), old)
-                if f.endswith('.json.gz') and os.sep not in rel:
-                    rel = os.path.join('stazioni', rel)
-                dst = os.path.join(ARCH, rel)
-                if not os.path.exists(dst):
-                    os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.move(os.path.join(root, f), dst)
-        shutil.rmtree(old)
     src = os.path.join(OUT, 'neve')
     if not os.path.exists(os.path.join(src, 'meta.json')):
         return

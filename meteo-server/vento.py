@@ -15,7 +15,8 @@ Wind aloft for the map seen from far away (Eli 15 dic: the 10 m wind is a mosaic
 700 hPa (~3000 m, crest level) of the same hour -> vento/q.png (1 km UTM grid of meta.q: R = u*2+128, G = v*2+128, B = 0
 outside the model), meta.q.z = mean height of the 700 hPa surface over the grid.
 exit 0 = new, 1 = nothing new."""
-import os, sys, json, datetime, urllib.request, time
+import os, sys, json, datetime, urllib.request
+import scarica
 import numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates
@@ -31,15 +32,8 @@ M = 'meteofrance_arome_france_hd'
 ETA, GS, GC = 300, .6, .6                 # curvature length (m), slope and curvature weights
 
 
-def get(u, tries=4):
-    for k in range(tries):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'piemonte3d-meteo'}), timeout=120) as r:
-                return r.read()
-        except Exception:
-            if k == tries - 1:
-                raise
-            time.sleep(5 * (k + 1))
+def get(u, tries=4, timeout=120):
+    return scarica.get(u, tries, timeout)
 
 
 def dem():

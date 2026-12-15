@@ -334,7 +334,7 @@ def main():
         Cl[n * GH2:(n + 1) * GH2] = cloud_band(cl, GW2, GH2)
         # precipitation of the hour ending at s (mm/h) and the 3D type layers
         prev = max([x for x in steps if x < s and acc('tp', x) is not None], default=0)
-        tp1, tp0 = acc('tp', s), (acc('tp', prev) if prev else None)
+        tp1 = acc('tp', s)
         rate = np.zeros(GW * GH, np.float32)
         sfr = np.zeros(GW * GH, np.float32)
         gr = np.zeros(GW * GH, np.float32)
