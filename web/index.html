@@ -132,10 +132,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #upd{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:7;background:#1b2024;color:#fff;border-radius:22px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;font:500 14px Barlow,sans-serif;box-shadow:0 3px 12px #0005}#upd[hidden]{display:none!important}#upd button{background:#fff;color:#1b2024;border:0;min-height:34px;border-radius:17px}
 #gpsinfo{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;display:none}
 [hidden]{display:none!important}
+#flbox{position:fixed;left:12px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #0003;padding:5px;max-width:calc(100vw - 100px)}
+.mb #flbox{bottom:calc(var(--mbh,120px) + 40px)}
+#flbox #flat{display:flex;align-items:center;gap:7px;min-height:40px;border:0;border-radius:10px;padding:0 12px 0 9px;font-weight:600}
+#flbox #flat i{width:16px;height:16px;border-radius:4px;background:#0d6bff;box-shadow:inset 0 0 0 1px #0003}
+#flbox #flat[aria-pressed=false]{background:transparent;color:var(--ink)}#flbox #flat[aria-pressed=false] i{background:#0d6bff55}
+#flr{padding:4px 8px 2px;width:210px;max-width:100%}#flr label{display:flex;justify-content:space-between;font-size:13px}#flr input{width:100%;margin:2px 0}#flr small{display:block;font-size:11px;color:var(--mut)}
 </style>
 </head>
 <body>
 <div id="stage"></div>
+<div id="flbox" hidden><button id="flat" aria-pressed="false"><i></i>Zone piane</button><div id="flr" hidden><label for="ft">Pendenza fino a <b id="ftv">2°</b></label><input id="ft" type="range" min="0.5" max="5" step="0.5" value="2"></div></div>
 <div id="load">Caricamento del modello del terreno…</div>
 <div class="panel">
   <h1>Piemonte montano in 3D</h1>
@@ -152,7 +159,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) <i style="background:#8c9e99"></i>alberi fuori carta, tipo non indicato · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
-  <div class="tleg" id="sleg" hidden><i style="background:#0d6bff"></i>piano <i style="background:#a8d96b"></i>10-20° <i style="background:#409e40"></i>20-27° <i style="background:#ffeb00"></i>27-30° <i style="background:#ff8c00"></i>30-35° <i style="background:#e6140d"></i>35-40° <i style="background:#9926b3"></i>40-45° <i style="background:#40404d"></i>oltre 45°</div>
+  <div class="tleg" id="sleg" hidden><span id="slegP" hidden><i style="background:#0d6bff"></i>piano </span><i style="background:#a8d96b"></i>10-20° <i style="background:#409e40"></i>20-27° <i style="background:#ffeb00"></i>27-30° <i style="background:#ff8c00"></i>30-35° <i style="background:#e6140d"></i>35-40° <i style="background:#9926b3"></i>40-45° <i style="background:#40404d"></i>oltre 45°</div>
   <div class="tleg" id="xleg" hidden><i style="background:#2b6bff"></i>N <i style="background:#38bfff"></i>NE <i style="background:#3dc23d"></i>E <i style="background:#c7e33a"></i>SE <i style="background:#ff3b2e"></i>S <i style="background:#ff8a1f"></i>SO <i style="background:#ffd11f"></i>O <i style="background:#9c59ff"></i>NO</div>
   <div id="yubox" hidden>
   <div class="tleg"><i style="background:#1a9850;height:8px"></i>ottimo <i style="background:#66bd63;height:8px"></i>buono <i style="background:#d9ef8b;height:8px"></i>discreto <i style="background:#fdd835;height:8px"></i>accettabile · da vicino le celle piane (5 m)</div>
@@ -188,10 +195,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <div id="hdbox" hidden><span class="lab">Foto ad alta definizione</span>
   <div class="row"><button id="hdbtn">Aggiungi foto HD (hi5.zip)</button></div><div id="hdmsg" style="font-size:13px;color:var(--mut)"></div></div>
-  <span class="lab">Zone pianeggianti (dettaglio 5 m, sopra i 1500 m)</span>
-  <div class="row"><button id="flat" aria-pressed="true">Zone piane in blu: sì</button></div>
-  <label for="ft">Pendenza massima <b id="ftv">2°</b></label>
-  <input id="ft" type="range" min="0.5" max="5" step="0.5" value="2">
   <label for="tilt">Angolo sull'orizzonte <b id="tiltv">45°</b></label>
   <input id="tilt" type="range" min="4" max="90" step="1" value="45">
   <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
@@ -216,7 +219,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:1}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}};
+const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -842,12 +845,18 @@ function legend(){
   const t = [thr, Math.round((thr + ZMAX) / 2 / 100) * 100, 4600];
   $('ticks').innerHTML = t.map(v => `<span>${v.toLocaleString('it-IT')} m</span>`).join('');
 }
-$('flat').onclick = () => { U.uFlat.value = U.uFlat.value ? 0 : 1; $('flat').setAttribute('aria-pressed', !!U.uFlat.value); $('flat').textContent = 'Zone piane in blu: ' + (U.uFlat.value ? 'sì' : 'no'); $('ft').disabled = !U.uFlat.value; };
+// flat zones: on-screen button only with Pendenze; the slope cut shows only while they are on (off with Yurta: the blue would hide the places)
+const FL = {on:false, slope:false, yu:false};
+function flApply(){
+  const on = FL.on && FL.slope && !FL.yu; U.uFlat.value = on ? 1 : 0;
+  $('flbox').hidden = !FL.slope; $('flat').setAttribute('aria-pressed', FL.on); $('flr').hidden = !FL.on; $('slegP').hidden = !on; dirty = 3;
+}
+$('flat').onclick = () => { FL.on = !FL.on; flApply(); };
 function setMode(m){
   U.uMix.value = m === 'alt' ? 1 : 0; U.uSlope.value = m === 'slope' ? 1 : 0; U.uAsp.value = m === 'asp' ? 1 : 0; $('xleg').hidden = m !== 'asp';
   BO.on = m === 'bos'; boApply();
   document.querySelectorAll('.mtype button[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
-  $('sleg').hidden = m !== 'slope'; $('aleg').hidden = m !== 'alt'; dirty = 3;
+  $('sleg').hidden = m !== 'slope'; $('aleg').hidden = m !== 'alt'; FL.slope = m === 'slope'; flApply();
 }
 // a second tap on the map that is on switches it off: back to the aerial photo (the base map)
 document.querySelectorAll('.mtype button[data-m]').forEach(b => b.onclick = () => setMode(b.getAttribute('aria-pressed') === 'true' && b.dataset.m !== 'photo' ? 'photo' : b.dataset.m));
@@ -1682,7 +1691,7 @@ function yuText(){
 }
 function yuApply(){
   $('yuOn').setAttribute('aria-pressed', YU.on); $('yubox').hidden = !YU.on;
-  if (YU.on && U.uFlat.value) { YU.flat = true; $('flat').click(); } else if (!YU.on && YU.flat) { YU.flat = false; if (!U.uFlat.value) $('flat').click(); }   // the blue flat zones would hide the places
+  FL.yu = YU.on; flApply();   // the blue flat zones would hide the places
   if (YU.on && !YU.d && !YU.load) { $('yuInfo').textContent = 'Scarico i posti per la yurta…';
     YU.load = fetch(BOS + 'yurta.json?' + Math.floor(Date.now() / 36e5)).then(r => { if (!r.ok) throw new Error('dati non raggiungibili'); return r.json(); })
       .then(d => { YU.d = d; if (YU.on) yuBuild(); }).catch(err => { $('yuInfo').textContent = 'Posti per la yurta non disponibili: ' + (err.message || err) + '.'; }).finally(() => { YU.load = null; }); }
