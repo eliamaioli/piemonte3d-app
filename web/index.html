@@ -1370,7 +1370,7 @@ function ztDay(s){
 function ztApply(fromRuler){
   const s = ZT.steps[ZT.i], now = !s || !!s.now, any = MV.t || MV.w || MV.c || MV.p;
   if (now !== ZT.wasNow) { const cross = ZT.wasNow !== undefined && fromRuler; ZT.wasNow = now; mvFlags();
-    if (cross) { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} const mb = $('metbar'); mb.classList.remove('pulse'); void mb.offsetWidth; mb.classList.add('pulse'); } }
+    if (cross) { const mb = $('metbar'); mb.classList.remove('pulse'); void mb.offsetWidth; mb.classList.add('pulse'); } }
   $('metbar').hidden = $('mtag').hidden = !any || !s; $('metbar').className = now ? 'now' : 'fc'; $('prleg').hidden = !(ZT.pr && s && s.pr);
   U.uPr.value = ZT.pr && s && s.pr ? 1 : 0; PP.reset(); document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (now || !ZT.cl) deckShow(null);
   U.uCl.value = ZT.cl && !now ? 1 : 0;
@@ -1388,7 +1388,7 @@ function ztUpdTxt(){
   $('ztInfo').innerHTML = `Ultimo aggiornamento meteo: <b>${dayKey(tu) === dayKey(new Date()) ? 'oggi' : tu.getDate() + ' ' + MON[tu.getMonth()]} alle ${hm(tu)}</b>`
     + `<br>${A ? 'AROME corsa delle ' + hm(new Date(A.run)) : 'AROME non disponibile'} · ${E ? 'ECMWF corsa delle ' + hm(new Date(E.run)) : 'ECMWF non disponibile'}`
     + (ZT.wi ? (ZT.wiAloft ? '<br><b>Vento in quota</b> a 700 hPa (circa 3.000 m, altezza delle creste): da lontano mostra il flusso generale; avvicinati finché vedi le valli per il vento vicino al suolo.'
-      : '<br><b>Vento a 10 m dal suolo</b> del modello (AROME 2,5 km, ECMWF 9 km): non vede le valli piccole né le brezze. Tocca la mappa per velocità e raffiche.') + ' Niente scie sotto 3 km/h.' : '');
+      : '<br><b>Vento a 10 m dal suolo</b> del modello (AROME 2,5 km, ECMWF 9 km) corretto con il rilievo come quello di adesso: più forte su creste e versanti esposti, più debole sottovento. Non vede le brezze di valle. Tocca la mappa per velocità e raffiche.') + ' Niente scie sotto 3 km/h.' : '');
 }
 // new runs: the repository computes them about every hour; the page looks every 10 minutes and when it comes back on screen.
 // The forecast images (a few MB) are downloaded only once a weather map is switched on: at start only the small meta.json files.
@@ -1413,8 +1413,48 @@ function wpAt(s, k, X, Y){   // bilinear on the 2,5 km grid; k = 'wu' (10 m) or 
   const f = A => A[o] * (1 - a) * (1 - b) + A[o + 1] * a * (1 - b) + A[o + g.gw] * (1 - a) * b + A[o + g.gw + 1] * a * b;
   return [f(U_), f(V_), k === 'wu' ? f(s.wg) : 0];
 }
+// MicroMet (Liston & Elder 2006) in the page for the forecast wind near the ground: the same terrain correction as the
+// measured wind (meteo-server/vento.py: slope facing the wind and curvature over ~300 m, weights 0,6), on the 250 m overview DEM
+// already in the phone. Faster on the slopes facing the wind and on ridges, slower in the lee and in hollows, turned along the slope.
+const MM = {sl:null};
+function mmInit(){
+  if (MM.sl) return true; if (!ov || !ov.z) return false;
+  const w = ov.w, h = ov.h, Z = ov.z, r = ov.r * 1000, n = w * h, sl = new Float32Array(n), xi = new Float32Array(n), cu = new Float32Array(n);
+  const z = (j, k) => { j = Math.max(0, Math.min(h - 1, j)); k = Math.max(0, Math.min(w - 1, k)); const v = Z[j * w + k]; return v === v ? v : NaN; };
+  for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) { const i = j * w + k, c = Z[i]; if (!(c === c)) { sl[i] = NaN; continue; }
+    const f = (jj, kk) => { const v = z(jj, kk); return v === v ? v : c; };
+    const dx = (f(j, k + 1) - f(j, k - 1)) / (2 * r), dn = (f(j - 1, k) - f(j + 1, k)) / (2 * r);   // rows go south
+    sl[i] = Math.atan(Math.hypot(dx, dn)); xi[i] = Math.atan2(-dx, -dn);
+    cu[i] = ((c - (f(j - 1, k) + f(j + 1, k)) / 2) / (2 * r) + (c - (f(j, k - 1) + f(j, k + 1)) / 2) / (2 * r)
+      + (c - (f(j - 1, k - 1) + f(j + 1, k + 1)) / 2) / (2.83 * r) + (c - (f(j - 1, k + 1) + f(j + 1, k - 1)) / 2) / (2.83 * r)) / 4; }
+  const a = []; for (let i = 0; i < n; i += 37) if (sl[i] === sl[i]) a.push(Math.abs(cu[i])); a.sort((p, q) => p - q);
+  const q = 2 * (a[Math.floor(a.length * .995)] || 1); for (let i = 0; i < n; i++) cu[i] = Math.max(-.5, Math.min(.5, cu[i] / q));
+  Object.assign(MM, {sl, xi, cu, w, h, x0:cx + ov.ox * 1000, y0:cy - ov.oz * 1000, res:r}); return true;
+}
+function mmFix(u, v, i, out){   // corrected [u, v, factor] for cell i of the overview grid
+  const sl = MM.sl[i]; if (!(sl === sl)) { out[0] = u; out[1] = v; out[2] = 1; return out; }
+  const sp = Math.hypot(u, v), th = Math.atan2(-u, -v), xi = MM.xi[i], Os = Math.max(-.5, Math.min(.5, sl * Math.cos(th - xi) / (2 * Math.PI / 4)));
+  const Ww = 1 + .6 * Os + .6 * MM.cu[i], th2 = th - .5 * Os * Math.sin(2 * (xi - th)), s2 = sp * Ww;
+  out[0] = -s2 * Math.sin(th2); out[1] = -s2 * Math.cos(th2); out[2] = Ww; return out;
+}
+function wpMM(s, X, Y){   // forecast wind near the ground at a point, with the terrain correction
+  const w = wpAt(s, 'wu', X, Y); if (!w || !mmInit()) return w;
+  const c = Math.floor((X - MM.x0) / MM.res), r = Math.floor((MM.y0 - Y) / MM.res); if (c < 0 || r < 0 || c >= MM.w || r >= MM.h) return w;
+  const o = mmFix(w[0], w[1], r * MM.w + c, [0, 0, 0]); return [o[0], o[1], w[2] * o[2]];
+}
+// a window of the 250 m grid around the view (80 km), rebuilt when the hour changes or the view moves away
+function mmWindow(s, X, Y){
+  if (!mmInit()) return null; const N = 320, st = 40, c0 = Math.max(0, Math.min(MM.w - N, Math.round(((X - MM.x0) / MM.res - N / 2) / st) * st)), r0 = Math.max(0, Math.min(MM.h - N, Math.round(((MM.y0 - Y) / MM.res - N / 2) / st) * st));
+  const key = c0 + ',' + r0; if (MM.win && MM.win.s === s && MM.win.key === key) return MM.win;
+  const u = new Float32Array(N * N), v = new Float32Array(N * N), d = new Uint8Array(N * N * 4), o = [0, 0, 0];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const k = r * N + c, X_ = MM.x0 + (c0 + c + .5) * MM.res, Y_ = MM.y0 - (r0 + r + .5) * MM.res, w = wpAt(s, 'wu', X_, Y_);
+    if (!w) { d[k * 4] = d[k * 4 + 1] = 128; d[k * 4 + 3] = 255; continue; }
+    mmFix(w[0], w[1], (r0 + r) * MM.w + c0 + c, o); u[k] = o[0]; v[k] = o[1];
+    d[k * 4] = Math.max(0, Math.min(255, Math.round(o[0] * 4 + 128))); d[k * 4 + 1] = Math.max(0, Math.min(255, Math.round(o[1] * 4 + 128))); d[k * 4 + 2] = Math.min(255, Math.round(w[2] * o[2] * 2)); d[k * 4 + 3] = 255; }
+  return MM.win = {s, key, u, v, d, g:{x0:MM.x0 + c0 * MM.res, y0:MM.y0 - r0 * MM.res, res:MM.res, w:N, h:N}};
+}
 function wpTxt(X, Y){
-  const s = ZT.steps[ZT.i], w = wpAt(s, 'wu', X, Y), q = wpAt(s, 'wu7', X, Y); if (!w) return '';
+  const s = ZT.steps[ZT.i], w = wpMM(s, X, Y), q = wpAt(s, 'wu7', X, Y); if (!w) return '';
   const kmh = v => Math.round(Math.hypot(v[0], v[1]) * 3.6), dir = v => dirTxt((Math.atan2(-v[0], -v[1]) * 180 / Math.PI + 360) % 360);
   return (kmh(w) < 3 ? '<br>vento previsto <b>calmo</b>' : `<br>vento previsto <b>${kmh(w)} km/h da ${dir(w)}</b>, raffiche ${Math.round(w[2] * 3.6)}`)
     + (q ? `<br><small>a 3.000 m: ${kmh(q)} km/h da ${dir(q)}</small>` : '');
@@ -1836,7 +1876,9 @@ const WP = (() => {
   const RB = ribbons(N * (T - 1), .8); RB.mesh.renderOrder = 4;
   let last = 0, R = 2, cxv = 0, czv = 0, hist = 0, aloft = false, texKey = null;
   const fst = () => { const s = ZT.wi ? ZT.steps[ZT.i] : null; return s && s.wu ? s : null; };
-  const wind = (x, z) => { const fs = fst(); if (fs) return wpAt(fs, aloft ? 'wu7' : 'wu', x * 1000 + cx, cy - z * 1000);
+  const wind = (x, z) => { const fs = fst(); if (fs) { const X = x * 1000 + cx, Y = cy - z * 1000, W = !aloft && MM.win && MM.win.s === fs ? MM.win : null;
+      if (W) { const c = Math.floor((X - W.g.x0) / W.g.res), r = Math.floor((W.g.y0 - Y) / W.g.res); if (c >= 0 && r >= 0 && c < W.g.w && r < W.g.h) return [W.u[r * W.g.w + c], W.v[r * W.g.w + c]]; }
+      return aloft ? wpAt(fs, 'wu7', X, Y) : wpMM(fs, X, Y); }
     const m = WI.meta; if (!m) return null; const q = aloft && WI.dq, gr = q ? m.q.grid : m.grid, d = q ? WI.dq : WI.d, sc = q ? m.q.sc : 4;
     const X = x * 1000 + cx, Y = cy - z * 1000, c = Math.floor((X - gr.x0) / gr.res), r = Math.floor((gr.y0 - Y) / gr.res);
     if (c < 0 || r < 0 || c >= gr.w || r >= gr.h) return null; const o = (r * gr.w + c) * 4; if (q && !d[o + 2]) return null;
@@ -1854,8 +1896,10 @@ const WP = (() => {
     const D = cam.position.distanceTo(ctl.target), nR = Math.max(.8, Math.min(150, D * .75)), t = ctl.target;
     const al = !!(fs || WI.dq) && (aloft ? D > 80 : D > 100);                       // far: wind aloft; the valleys show below ~80-100 km
     if (al !== aloft) { aloft = ZT.wiAloft = al; R = 0; if (fs) ztUpdTxt(); else wiTxt(); }
-    const key = fs ? (aloft ? 'fq' : 'fs') + ZT.i + (ZT.runs.arome ? ZT.runs.arome.run : '') : aloft ? 'q' + WI.meta.made : 's' + WI.meta.made;
-    if (fs && key !== texKey) { texKey = key; const g = ZT.g, N = g.gw * g.gh, d = new Uint8Array(N * 4), u = aloft ? fs.wu7 : fs.wu, v = aloft ? fs.wv7 : fs.wv, sc = aloft ? 2 : 4;
+    const MW = fs && !aloft ? mmWindow(fs, t.x * 1000 + cx, cy - t.z * 1000) : null;   // near the ground: 250 m with the terrain correction
+    const key = fs ? (aloft ? 'fq' : MW ? 'fm' + MW.key : 'fs') + ZT.i + (ZT.runs.arome ? ZT.runs.arome.run : '') : aloft ? 'q' + WI.meta.made : 's' + WI.meta.made;
+    if (MW && key !== texKey) { texKey = key; WI.ftex = dataTex(WI.ftex, MW.d, MW.g.w, MW.g.h); U.uWV.value = WI.ftex; gridU(U.uWG.value, MW.g); U.uWSc.value = 4; }
+    else if (fs && key !== texKey) { texKey = key; const g = ZT.g, N = g.gw * g.gh, d = new Uint8Array(N * 4), u = aloft ? fs.wu7 : fs.wu, v = aloft ? fs.wv7 : fs.wv, sc = aloft ? 2 : 4;
       for (let k = 0; k < N; k++) { d[k * 4] = Math.max(0, Math.min(255, Math.round(u[k] * sc + 128))); d[k * 4 + 1] = Math.max(0, Math.min(255, Math.round(v[k] * sc + 128))); d[k * 4 + 2] = aloft ? 0 : Math.min(255, Math.round(fs.wg[k] * 2)); d[k * 4 + 3] = 255; }
       WI.ftex = dataTex(WI.ftex, d, g.gw, g.gh); U.uWV.value = WI.ftex; gridU(U.uWG.value, g); U.uWSc.value = sc; }
     else if (!fs && key !== texKey) { texKey = key; const q = aloft; U.uWV.value = q ? WI.texq : WI.tex; gridU(U.uWG.value, q ? WI.meta.q.grid : WI.meta.grid); U.uWSc.value = q ? WI.meta.q.sc : 4; }
