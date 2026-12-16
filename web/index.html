@@ -1185,7 +1185,7 @@ function layer(L, id, info, load, apply, wait, fail, every = 6e5, pre){
 }
 const metMeta = name => fetch(MET + name + '/meta.json?' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null);
 // images each variable needs: t.png temperature at 12 heights, a/b/c clouds, p precipitation (+ b for the cloud top), w wind
-const MVIMG = {t:['t.png'], c:['a.png', 'b.png', 'c.png'], p:['p.png', 'b.png'], w:['w.png']};
+const MVIMG = {t:['t.png'], c:['a.png', 'b.png', 'c.png'], p:['p.png', 'b.png', 't.png'], w:['w.png']};
 const mvNeed = () => [...new Set(Object.keys(MVIMG).filter(k => MV[k]).flatMap(k => MVIMG[k]))];
 async function metModel(name, need){
   const m = await metMeta(name); if (!m) throw new Error(name); ZT.meta[name] = m;
@@ -1280,8 +1280,9 @@ function metTexture(s){
   if (ZT.tex) ZT.tex.dispose();
   const g = ZT.g, n = g.gw * g.gh, d = new Uint8Array(n * 16), e = x => Math.max(0, Math.min(255, Math.round(Math.sqrt(x) * 40)));
   for (let i = 0; i < n; i++) {
-    let o = i * 4; if (!s.v) { d[o + 3] = 255; d[o + n * 4 + 3] = 255; continue; } const q = Math.max(0, Math.min(65535, Math.round(s.v[i] / 20 * 256))); d[o] = q >> 8; d[o + 1] = q & 255; d[o + 2] = q20(s.iv[i]); d[o + 3] = 255;
-    o += n * 4; d[o] = q20(s.b[i]); d[o + 1] = q20(s.tp[i]); d[o + 2] = Math.round(s.c[i] * 2.55); d[o + 3] = 255;
+    let o = i * 4;
+    if (s.v) { const q = Math.max(0, Math.min(65535, Math.round(s.v[i] / 20 * 256))); d[o] = q >> 8; d[o + 1] = q & 255; d[o + 2] = q20(s.iv[i]); } d[o + 3] = 255;
+    o += n * 4; if (s.c) { d[o] = q20(s.b[i]); d[o + 1] = q20(s.tp[i]); d[o + 2] = Math.round(s.c[i] * 2.55); } d[o + 3] = 255;
     if (s.pr) { o += n * 4; d[o] = e(s.pr[i]); d[o + 1] = q20(s.zw[i]); d[o + 2] = q20(s.zr[i]); d[o + 3] = q20(s.zd[i]);
       o += n * 4; d[o] = q20(s.zf[i]); d[o + 1] = Math.min(255, Math.round(s.tm[i] * 10)); d[o + 2] = Math.round(s.gr[i]); d[o + 3] = 255; }
   }
@@ -1371,11 +1372,14 @@ function ztApply(fromRuler){
   const s = ZT.steps[ZT.i], now = !s || !!s.now, any = MV.t || MV.w || MV.c || MV.p;
   if (now !== ZT.wasNow) { const cross = ZT.wasNow !== undefined && fromRuler; ZT.wasNow = now; mvFlags();
     if (cross) { const mb = $('metbar'); mb.classList.remove('pulse'); void mb.offsetWidth; mb.classList.add('pulse'); } }
-  $('metbar').hidden = $('mtag').hidden = !any || !s; $('metbar').className = now ? 'now' : 'fc'; $('prleg').hidden = !(ZT.pr && s && s.pr);
-  U.uPr.value = ZT.pr && s && s.pr ? 1 : 0; PP.reset(); document.documentElement.classList.toggle('mb', !$('metbar').hidden); const cs = !s ? null : now ? (ZT.cl ? ncStep() : null) : s; if (!ZT.cl || !cs) deckShow(null);   // clouds: Adesso too in 3D
-  U.uCl.value = ZT.cl && cs ? 1 : 0; U.uNc.value = NC.on && NC.tex && !cs ? 1 : 0; $('ncleg').hidden = !(NC.on && NC.tex && !cs); if (NC.on) ncTxt();
+  $('metbar').hidden = $('mtag').hidden = !any || !s; $('metbar').className = now ? 'now' : 'fc'; 
+  document.documentElement.classList.toggle('mb', !$('metbar').hidden); const cs = !s ? null : now ? (ZT.cl ? ncStep() : null) : s; if (!ZT.cl || !cs) deckShow(null);   // clouds: Adesso too in 3D
+  const ps = !s ? null : now ? (ZT.pr ? prNow() : null) : s.pr ? s : null; ZT.pnow = now ? ps : null;   // precipitation: Adesso = last hour measured
+  U.uPr.value = ZT.pr && ps ? 1 : 0; PP.reset();
+  U.uCl.value = ZT.cl && cs ? 1 : 0; $('prleg').hidden = !(ZT.pr && ps); U.uNc.value = NC.on && NC.tex && !cs ? 1 : 0; $('ncleg').hidden = !(NC.on && NC.tex && !cs); if (NC.on) ncTxt();
   U.uWind.value = (WI.on && WI.tex) || (ZT.wi && s && s.wu) ? 1 : 0; $('wileg').hidden = !MV.w;
-  ZT.inApply = true; if (s) { ztDay(s); if (cs) { U.uMT.value = metTexture(cs); deckShow(cs); } ztUpdTxt(); if (!fromRuler) tlSet(); }
+  ZT.inApply = true; if (s) { ztDay(s); const ts = now ? (cs || ps ? Object.assign({}, cs || {}, ps ? {pr:ps.pr, zw:ps.zw, zr:ps.zr, zd:ps.zd, zf:ps.zf, tm:ps.tm, gr:ps.gr} : {pr:null}) : null) : s;
+    if (ts) U.uMT.value = metTexture(ts); if (cs) deckShow(cs); ztUpdTxt(); if (!fromRuler) tlSet(); }
   if (MV.t) taApply();
   const at = window.lastTap; if (at && ZT.i !== ZT.tipI && $('tip').style.display === 'block' && window.reTap) reTap(at.x, at.y);   // the values of the new hour
   ZT.tipI = ZT.i; ZT.inApply = false; dirty = 3;
@@ -1397,6 +1401,37 @@ function ztCheck(){
     if (a) ZT.meta.arome = a; if (e) ZT.meta.ecmwf = e; ztUpdTxt();
     const old = ZT.steps.length > 1 && ZT.steps[1].t <= new Date();   // the first forecast hour has become the present
     if (ZT.steps.length && (old || (a && (!ZT.runs.arome || a.run !== ZT.runs.arome.run)) || (e && (!ZT.runs.ecmwf || e.run !== ZT.runs.ecmwf.run)))) ztGo(); });
+}
+// ---- precipitation now (Adesso): last complete hour, AROME HD x ARPA rain gauges (meteo-server/pioggia.py). The type: the 3D
+// layers of the model at that hour (precip.py), moved up or down by the measured - model temperature at the snow line
+const PN = {meta:null, R:null, load:null, d:null};
+function pnGo(){
+  if (PN.load || (PN.meta && Date.now() - PN.got < 6e5)) return;
+  PN.load = getJSON(MET + 'pioggia/meta.json').then(async m => { if (!PN.meta || PN.meta.made !== m.made) { const {w, h, px} = await getPx(MET + 'pioggia/r.png?' + m.made), R = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) R[i] = (px[i * 4] / 40) ** 2; PN.R = R; PN.meta = m; PN.d = null; } PN.got = Date.now(); })
+    .catch(() => {}).finally(() => { PN.load = null; if (MV.p) pnTxt(); if (mvNow() && MV.p) ztApply(true); });
+  if (!TA.meta && !TA.load && !TA.qload) TA.qload = taLoad().catch(() => {}).finally(() => { TA.qload = null; if (mvNow() && MV.p) { PN.d = null; ztApply(true); } });   // the measured temperature moves the snow line
+}
+function prNow(){
+  const m = PN.meta; if (!m || !PN.R || !ZT.g) return null; const t = new Date(m.t + 'Z');
+  let M = null;
+  for (const [n, lim] of [['arome', 2], ['ecmwf', 3]]) { const st = ZT.runs[n] && ZT.runs[n].steps; if (!st) continue;
+    let b = null; for (const x of st) if (x.pr && Math.abs(x.t - t) <= lim * 36e5 && (!b || Math.abs(x.t - t) < Math.abs(b.t - t))) b = x; if (b) { M = b; break; } }
+  if (!M) return null;
+  const key = m.made + '|' + M.src + +M.t + '|' + (TA.meta ? TA.meta.made : ''); if (PN.d && PN.d.key === key) return PN.d.s;
+  const N = ZT.g.gw * ZT.g.gh, o = {now:true, t, src:M.src, pr:PN.R, zw:new Float32Array(M.zw), zr:new Float32Array(M.zr), zd:new Float32Array(M.zd), zf:M.zf, tm:M.tm, gr:M.gr, tp:M.tp || new Float32Array(N)};
+  const T = TA.meta, H = TF_H; let sh = 0;
+  if (T && TA.R && M.tl) for (let k = 0; k < N; k++) { if (PN.R[k] < .1) continue; const z = Math.max(H[0], Math.min(H[11], M.zw[k]));
+    let l = 0; while (l < 10 && z > H[l + 1]) l++; const f = (z - H[l]) / (H[l + 1] - H[l]), tm = M.tl[l * N + k] + (M.tl[(l + 1) * N + k] - M.tl[l * N + k]) * f;
+    const to = T.c[0] + T.c[1] * Math.min(z, T.zb) + T.c[2] * Math.max(z - T.zb, 0) + TA.R[k], dz = Math.max(-600, Math.min(600, (to - tm) / .0065));
+    o.zw[k] += dz; o.zr[k] = Math.max(0, o.zr[k] + dz); o.zd[k] += dz; sh += dz; }
+  o.shift = sh; PN.d = {key, s:o}; return o;
+}
+const prStep = () => { const s = ZT.steps[ZT.i]; return s && s.now ? ZT.pnow : s; };
+function pnTxt(){
+  const m = PN.meta, t = m ? new Date(m.t + 'Z') : null, h2 = d => String(d.getHours()).padStart(2, '0') + ':00';
+  $('mvP').innerHTML = !m ? '<br>Scarico le precipitazioni dell\'ultima ora…' : `<br><b>Precipitazioni adesso</b>: l'ora fino alle ${h2(t)}, modello AROME HD 1,3 km corretto con ${m.st.length} pluviometri ARPA `
+    + `(${m.st.filter(x => x[4] >= .2).length} bagnati). Non c'è un radar pubblico: fra un pluviometro e l'altro la forma è quella del modello. Il tipo viene dagli strati del modello, spostati con la temperatura misurata.`;
 }
 // what falls at height z in grid cell k of step s: 1 dry snow, 2 wet snow, 3 mixed, 4 rain, 5 freezing rain, 6 ice pellets (+ graupel apart)
 function prType(s, k, z){
@@ -1460,13 +1495,14 @@ function wpTxt(X, Y){
     + (q ? `<br><small>a 3.000 m: ${kmh(q)} km/h da ${dir(q)}</small>` : '');
 }
 function prTxt(X, Y, e){
-  const s = ZT.steps[ZT.i], k = prCell(X, Y); if (!s || !s.pr || k < 0) return '';
+  const s = prStep(), k = prCell(X, Y); if (!s || !s.pr || k < 0) return '';
   const r = s.pr[k], m = v => (Math.round(v / 50) * 50).toLocaleString('it-IT') + ' m', ora = String(s.t.getHours()).padStart(2, '0') + ':00';
-  if (r < .1) return `<br>precipitazione alle ${ora}: <b>nessuna</b>`;
+  const pg = s.now && PN.meta ? nearest(PN.meta.st, X, Y, e, 2, 15000) : null, gtx = pg ? `<br><small>pluviometro ${pg[0]} (${pg[3]} m): ${pg[4].toLocaleString('it-IT')} mm nell'ora</small>` : '';
+  if (r < .1) return `<br>precipitazione ${s.now ? 'nell\'ultima ora (' + ora + ')' : 'alle ' + ora}: <b>nessuna</b>` + gtx;
   const ty = prType(s, k, e), gr = s.gr[k] >= 30 && e > s.zr[k];
-  let t = `<br>alle ${ora} qui: <b>${PRN[ty]}${gr ? ' con graupel' : ''}</b>, ${r < 1 ? r.toLocaleString('it-IT', {maximumFractionDigits:1}) : Math.round(r)} mm/h`;
+  let t = `<br>${s.now ? 'ultima ora (fino alle ' + ora + ')' : 'alle ' + ora} qui: <b>${PRN[ty]}${gr ? ' con graupel' : ''}</b>, ${r < 1 ? r.toLocaleString('it-IT', {maximumFractionDigits:1}) : Math.round(r)} mm/h`;
   t += `<br><small>neve sopra ${m(s.zw[k])}${s.zd[k] > s.zw[k] + 40 ? ' (asciutta sopra ' + m(s.zd[k]) + ')' : ''} · pioggia sotto ${m(s.zr[k])}${s.zf[k] > 1 ? ' · strato gelido al suolo fino a ' + m(s.zf[k]) : ''}</small>`;
-  return t;
+  return t + gtx;
 }
 // falling precipitation in 3D around the view: each particle falls from the cloud top to the ground and takes the type of the air it is in
 // (flakes above the snow line, flakes and drops in the mixed layer, drops below; red drops in a freezing layer near the ground)
@@ -1495,7 +1531,7 @@ const PP = (() => {
   }
   function reset(){ S = null; }
   function tick(now){
-    const s = ZT.steps[ZT.i], on = !!(U.uPr.value && s && s.pr);
+    const s = prStep(), on = !!(U.uPr.value && s && s.pr);
     pts.visible = lns.visible = on; if (!on) { last = 0; return false; }
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now;
     const D = cam.position.distanceTo(ctl.target), nR = Math.max(.8, Math.min(120, D * .6)), t = ctl.target;
@@ -1999,11 +2035,12 @@ const MV = {t:false, w:false, c:false, p:false};
 const mvNow = () => { const s = ZT.steps[ZT.i]; return !s || !!s.now; };
 function mvFlags(){   // which layers are on, for the variables switched on and the position on the bar
   const now = mvNow();
-  TA.on = MV.t; WI.on = MV.w && now; NC.on = MV.c && now; ZT.wi = MV.w && !now; ZT.cl = MV.c; ZT.pr = MV.p && !now;
+  TA.on = MV.t; WI.on = MV.w && now; NC.on = MV.c && now; ZT.wi = MV.w && !now; ZT.cl = MV.c; ZT.pr = MV.p;
+  if (MV.p) pnGo();
   for (const L of [TA, WI, NC]) if (L.on) L.start();
   if (MV.t && !TA.tex && !TA.load) TA.start();   // measured temperatures: also the start of the forecast correction
   taApply(); wiApply(); ncApply();
-  $('ztInfo').hidden = !(MV.t || MV.w || MV.c || MV.p) || now; $('mvHint').hidden = !(MV.t || MV.w || MV.c || MV.p); $('mvP').hidden = !(MV.p && now);
+  $('ztInfo').hidden = !(MV.t || MV.w || MV.c || MV.p) || now; $('mvHint').hidden = !(MV.t || MV.w || MV.c || MV.p); $('mvP').hidden = !(MV.p && now); if (MV.p && now) pnTxt();
   $('taOn').setAttribute('aria-pressed', MV.t); $('wiOn').setAttribute('aria-pressed', MV.w); $('clOn').setAttribute('aria-pressed', MV.c); $('prOn').setAttribute('aria-pressed', MV.p);
 }
 function ztGo(){ const run = () => ztLoad().catch(err => { if (ZT.steps.length < 2) $('ztInfo').textContent = 'Previsioni non disponibili: ' + (err.message || err) + '.'; });

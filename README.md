@@ -21,7 +21,8 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 | Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
 | Temperatura | `temp.py` (+ `controllo.py`); previsione `arome.py`, `ecmwf.py` | `temp/meta.json`, `r.png`; `arome/`, `ecmwf/`: `t.png` | adesso a ogni quota; previsione a 12 quote corretta con le stazioni, linea 0 °C = zero termico |
 | Vento | `vento.py` | `vento/meta.json`, `v.png`, `q.png` | vento adesso (scie), anemometri al tocco |
-| Nuvole adesso | `nuvole.py` | `nuvole/meta.json`, `n.png` | Meteosat, quota della cima, radiometri al tocco |
+| Nuvole adesso | `nuvole.py` (+ strati del modello nella pagina) | `nuvole/meta.json`, `n.png` | in 3D: strati AROME tagliati dove Meteosat vede nubi e alla cima misurata; radiometri al tocco |
+| Precipitazioni adesso | `pioggia.py` (+ `comune.py`) | `pioggia/meta.json`, `r.png` | AROME HD dell'ultima ora × fattore dei pluviometri ARPA; tipo dagli strati del modello spostati con la temperatura misurata |
 | Neve (riassunto) | `sci.py` | `neve/ns.json`, `ns.png` | tipo di neve in superficie |
 | Copertura nevosa | `neve.py` | `neve/meta.json`, `s.png` (+ `rg.png` per la neve bagnata) | cm di neve |
 | Neve fresca | `nevefresca.py` (+ `comune.py`) | `neve/hn.json`, `hn.png` | 24/48/72 h |
