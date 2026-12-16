@@ -1372,13 +1372,13 @@ function ztApply(fromRuler){
   if (now !== ZT.wasNow) { const cross = ZT.wasNow !== undefined && fromRuler; ZT.wasNow = now; mvFlags();
     if (cross) { const mb = $('metbar'); mb.classList.remove('pulse'); void mb.offsetWidth; mb.classList.add('pulse'); } }
   $('metbar').hidden = $('mtag').hidden = !any || !s; $('metbar').className = now ? 'now' : 'fc'; $('prleg').hidden = !(ZT.pr && s && s.pr);
-  U.uPr.value = ZT.pr && s && s.pr ? 1 : 0; PP.reset(); document.documentElement.classList.toggle('mb', !$('metbar').hidden); if (now || !ZT.cl) deckShow(null);
-  U.uCl.value = ZT.cl && !now ? 1 : 0;
+  U.uPr.value = ZT.pr && s && s.pr ? 1 : 0; PP.reset(); document.documentElement.classList.toggle('mb', !$('metbar').hidden); const cs = !s ? null : now ? (ZT.cl ? ncStep() : null) : s; if (!ZT.cl || !cs) deckShow(null);   // clouds: Adesso too in 3D
+  U.uCl.value = ZT.cl && cs ? 1 : 0; U.uNc.value = NC.on && NC.tex && !cs ? 1 : 0; $('ncleg').hidden = !(NC.on && NC.tex && !cs); if (NC.on) ncTxt();
   U.uWind.value = (WI.on && WI.tex) || (ZT.wi && s && s.wu) ? 1 : 0; $('wileg').hidden = !MV.w;
-  if (s) { ztDay(s); if (!now) { U.uMT.value = metTexture(s); deckShow(s); } ztUpdTxt(); if (!fromRuler) tlSet(); }
+  ZT.inApply = true; if (s) { ztDay(s); if (cs) { U.uMT.value = metTexture(cs); deckShow(cs); } ztUpdTxt(); if (!fromRuler) tlSet(); }
   if (MV.t) taApply();
   const at = window.lastTap; if (at && ZT.i !== ZT.tipI && $('tip').style.display === 'block' && window.reTap) reTap(at.x, at.y);   // the values of the new hour
-  ZT.tipI = ZT.i; dirty = 3;
+  ZT.tipI = ZT.i; ZT.inApply = false; dirty = 3;
 }
 function ztUpdTxt(){
   const A = ZT.meta.arome, E = ZT.meta.ecmwf, hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -1955,13 +1955,41 @@ function ncTxt(){
   const m = NC.meta; if (!m) return;
   const t = new Date(m.t + 'Z'), hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
   $('ncInfo').innerHTML = `Nuvole viste dal satellite <b>Meteosat</b> ${dayKey(t) === dayKey(new Date()) ? 'oggi' : t.getDate() + ' ' + MON[t.getMonth()]} alle <b>${hm}</b> (immagine ogni 15 minuti, pixel di ~4 km). `
-    + `Il colore dice la quota della cima: i versanti più alti della cima restano al sole (mare di nubi). I cirri sottili contano come nuvola anche se lasciano passare il sole. `
+    + (NC.d3 && NC.d3.s && NC.d3.key.startsWith(m.made) ? `<b>In 3D</b> come le previste: gli strati del modello ${NC.d3.s.src} di quell'ora, tenuti solo dove il satellite vede nubi e tagliati alla cima misurata; dove il modello non le ha, uno strato di 1.000 m sotto la cima. I versanti sopra la cima restano al sole (mare di nubi). `
+      : `Il colore dice la quota della cima: i versanti più alti della cima restano al sole (mare di nubi). `) + `I cirri sottili contano come nuvola anche se lasciano passare il sole. `
     + `Tocca la mappa: c'è anche il sole misurato dai ${m.rad.length} radiometri ARPA.`;
 }
 function ncApply(){
-  U.uNc.value = NC.on && NC.tex ? 1 : 0; if (NC.tex) U.uNT.value = NC.tex;
-  $('ncleg').hidden = !(NC.on && NC.tex); $('ncInfo').hidden = !NC.on; if (NC.on) ncTxt();
+  const cs = NC.on ? ncStep() : null;
+  U.uNc.value = NC.on && NC.tex && !cs ? 1 : 0; if (NC.tex) U.uNT.value = NC.tex;   // flat colours only when the 3D clouds can't be built
+  $('ncleg').hidden = !(NC.on && NC.tex && !cs); $('ncInfo').hidden = !NC.on; if (NC.on) ncTxt();
+  if (cs && !ZT.inApply && ZT.steps.length) ztApply(true);
   dirty = 3;
+}
+// clouds now in 3D: the layers of the model at the hour of the satellite image (AROME, else ECMWF), kept only where
+// Meteosat sees clouds and cut at the top it measures; where Meteosat sees a cloud the model misses, a layer 1.000 m thick under that top
+function ncStep(){
+  const m = NC.meta; if (!m || !NC.px || !ZT.g) return null; const t = new Date(m.t + 'Z');
+  let M = null;
+  for (const [n, lim] of [['arome', 2], ['ecmwf', 3]]) { const st = ZT.runs[n] && ZT.runs[n].steps; if (!st || !st.length || !st[0].cl) continue;
+    let b = null; for (const x of st) if (x.cl && Math.abs(x.t - t) <= lim * 36e5 && (!b || Math.abs(x.t - t) < Math.abs(b.t - t))) b = x; if (b) { M = b; break; } }
+  if (!M) return null;
+  const key = m.made + '|' + M.src + +M.t; if (NC.d3 && NC.d3.key === key) return NC.d3.s;
+  const g = ZT.g, G = m.grid, sat = (X, Y) => { const c = Math.floor((X - G.x0) / G.res), r = Math.floor((G.y0 - Y) / G.res);
+    if (c < 0 || r < 0 || c >= G.w || r >= G.h) return [0, 0]; const k = r * G.w + c; return [NC.px[k * 2], NC.px[k * 2 + 1] * 50]; };
+  const N = g.gw * g.gh, W = M.cw, H = M.ch, NCc = W * H, NL = M.cl.length / NCc, rs = g.gw * g.res / W, alt = a => 500 + a * 500;
+  const o = {now:true, t, src:M.src, cw:W, ch:H, cl:new Float32Array(M.cl), v:M.v, iv:M.iv, b:new Float32Array(M.b), tp:new Float32Array(M.tp), c:new Float32Array(M.c), hc:new Float32Array(M.hc)};
+  for (let k = 0; k < NCc; k++) { const X = g.x0 + (k % W + .5) * rs, Y = g.y0 - (Math.floor(k / W) + .5) * rs, [f, T] = sat(X, Y);
+    if (f === 1) { for (let a = 0; a < NL; a++) o.cl[a * NCc + k] = 0; continue; }
+    if (f !== 255 || !T) continue;
+    let mx = 0; for (let a = 0; a < NL; a++) { if (alt(a) > T + 250) o.cl[a * NCc + k] = 0; else mx = Math.max(mx, o.cl[a * NCc + k]); }
+    if (mx < 50) for (let a = 0; a < NL; a++) if (alt(a) <= T + 250 && alt(a) >= T - 1000) o.cl[a * NCc + k] = Math.max(o.cl[a * NCc + k], 80); }
+  for (let k = 0; k < N; k++) { const X = g.x0 + (k % g.gw + .5) * g.res, Y = g.y0 - (Math.floor(k / g.gw) + .5) * g.res, [f, T] = sat(X, Y);
+    if (f === 1) { o.c[k] = 0; o.hc[k] = 0; o.b[k] = 0; o.tp[k] = 0; continue; }
+    if (f !== 255) continue;
+    o.c[k] = Math.max(o.c[k], 70); if (!T) continue;
+    o.hc[k] = T > 6000 ? Math.max(o.hc[k], 70) : 0; o.tp[k] = T; if (!(o.b[k] > 0 && o.b[k] < T - 100)) o.b[k] = Math.max(0, T - 1000); }
+  NC.d3 = {key, s:o}; return o;
 }
 layer(NC, 'ncOn', 'ncInfo', ncLoad, ncApply, 'Scarico le nuvole…', 'Nuvole non disponibili', 3e5);
 
@@ -1971,7 +1999,7 @@ const MV = {t:false, w:false, c:false, p:false};
 const mvNow = () => { const s = ZT.steps[ZT.i]; return !s || !!s.now; };
 function mvFlags(){   // which layers are on, for the variables switched on and the position on the bar
   const now = mvNow();
-  TA.on = MV.t; WI.on = MV.w && now; NC.on = MV.c && now; ZT.wi = MV.w && !now; ZT.cl = MV.c && !now; ZT.pr = MV.p && !now;
+  TA.on = MV.t; WI.on = MV.w && now; NC.on = MV.c && now; ZT.wi = MV.w && !now; ZT.cl = MV.c; ZT.pr = MV.p && !now;
   for (const L of [TA, WI, NC]) if (L.on) L.start();
   if (MV.t && !TA.tex && !TA.load) TA.start();   // measured temperatures: also the start of the forecast correction
   taApply(); wiApply(); ncApply();
