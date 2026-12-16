@@ -134,6 +134,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 [hidden]{display:none!important}
 #flbox{position:fixed;left:12px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #0003;padding:5px;max-width:calc(100vw - 100px)}
 .mb #flbox{bottom:calc(var(--mbh,120px) + 40px)}
+#hdfb{position:fixed;left:12px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #0003;padding:5px;max-width:calc(100vw - 100px)}
+.mb #hdfb{bottom:calc(var(--mbh,120px) + 40px)}
+#hdq{display:flex;align-items:center;gap:7px;min-height:40px;border:0;border-radius:10px;padding:0 12px 0 7px;font-weight:600}
+#hdq b{font:800 11px/18px Barlow,sans-serif;padding:0 4px;border-radius:4px;border:1.5px solid currentColor}
+#hdq[aria-pressed=false]{background:transparent;color:var(--ink)}#hdq:disabled{opacity:.45}
+#hdqm{display:block;font-size:11px;color:var(--mut);padding:2px 8px 1px;max-width:220px}#hdqm:empty{display:none}
 #flbox #flat{display:flex;align-items:center;gap:7px;min-height:40px;border:0;border-radius:10px;padding:0 12px 0 9px;font-weight:600}
 #flbox #flat i{width:16px;height:16px;border-radius:4px;background:#0d6bff;box-shadow:inset 0 0 0 1px #0003}
 #flbox #flat[aria-pressed=false]{background:transparent;color:var(--ink)}#flbox #flat[aria-pressed=false] i{background:#0d6bff55}
@@ -142,6 +148,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 </head>
 <body>
 <div id="stage"></div>
+<div id="hdfb" hidden><button id="hdq" aria-pressed="false"><b>HD</b>Foto HD qui</button><small id="hdqm"></small></div>
 <div id="flbox" hidden><button id="flat" aria-pressed="false"><i></i>Zone piane</button><div id="flr" hidden><label for="ft">Pendenza fino a <b id="ftv">2°</b></label><input id="ft" type="range" min="0.5" max="5" step="0.5" value="2"></div></div>
 <div id="load">Caricamento del modello del terreno…</div>
 <div class="panel">
@@ -658,6 +665,14 @@ function status(){
   const html = `Dettaglio attuale: <span>${txt}</span>${wait ? ' · carico ' + wait + ' riquadri…' : ''}`; if (html !== lastStatus) { lastStatus = html; $('lod').innerHTML = html; }
 }
 let lastLod = 0;
+// HD photos on request: the button in Aerea loads the HD photo of the quadrants in view (max 4, below 2,5 km); leaving them frees them
+const HDQ = {sel:new Set(), ask:false, photo:true, d:99};
+function hdqShow(){
+  const show = HDQ.photo && HI5.size > 0, b = $('hdq'); $('hdfb').hidden = !show; if (!show) return;
+  const n = HDQ.sel.size; b.setAttribute('aria-pressed', n > 0); b.disabled = HDQ.d >= 2.5;
+  $('hdqm').textContent = HDQ.d >= 2.5 ? 'Avvicinati sotto i 2,5 km' : n ? 'HD su ' + n + ' riquadr' + (n > 1 ? 'i' : 'o') + ' (2,5 km). Spostandoti torna la foto normale' : '';
+}
+$('hdq').onclick = () => { if (HDQ.sel.size) HDQ.sel.clear(); else HDQ.ask = true; lastLod = 0; };
 function trailsLod(t, d){
   for (const e of L1.values()) {
     if (!e.v || !trailIdx.has(e.t.f)) continue;
@@ -672,14 +687,19 @@ function lod(now){
   trailsLod(t, d);
   sync(L1, (d < 90 ? want(idx50, 50, t.x, t.z, d * .8 + 8, 5) : []), 50, H1, 't50/', 'o50/');
   const w5 = d < 16 ? want(idx5, 5, t.x, t.z, d * .55 + 2, 4) : [];
-  const L2w = []; let nhd = 0;
+  const L2w = [], seen = new Set(); let nhd = 0;
   w5.forEach((tt, i) => {
     if (d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
       const qs = [];
       for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) { const qt = Object.assign(Object.create(tt), {q: [qx, qy], x0: tt.x0 + qx * 2500, y0: tt.y0 - qy * 2500, w: 501, h: 501, step: 1}); qt.dd = rdist(sceneRect(qt, 5), t.x, t.z); qs.push(qt); }
-      qs.sort((a, b) => a.dd - b.dd).forEach(qt => { qt.hd = nhd < 4 && qt.dd < d * .8 + .2; if (qt.hd) nhd++; L2w.push(qt); });
+      qs.sort((a, b) => a.dd - b.dd).forEach(qt => { const k = tt.f + '#' + qt.q.join(''), inV = qt.dd < d * .8 + .2;
+        if (HDQ.ask && inV && nhd < 4) HDQ.sel.add(k);
+        if (HDQ.sel.has(k) && !inV) HDQ.sel.delete(k);
+        qt.hd = HDQ.sel.has(k) && nhd < 4; if (qt.hd) { nhd++; seen.add(k); } L2w.push(qt); });
     } else L2w.push(Object.assign(Object.create(tt), {step: (i < 1 && d < 7) ? 1 : 2}));
   });
+  for (const k of HDQ.sel) if (!seen.has(k)) HDQ.sel.delete(k);   // zoomed out or moved away: back to the normal photo
+  HDQ.ask = false; HDQ.d = d; hdqShow();
   sync(L2, L2w, 5, H2, 'g5/', 'go5/');
   holes();
 }
@@ -856,7 +876,7 @@ function setMode(m){
   U.uMix.value = m === 'alt' ? 1 : 0; U.uSlope.value = m === 'slope' ? 1 : 0; U.uAsp.value = m === 'asp' ? 1 : 0; $('xleg').hidden = m !== 'asp';
   BO.on = m === 'bos'; boApply();
   document.querySelectorAll('.mtype button[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
-  $('sleg').hidden = m !== 'slope'; $('aleg').hidden = m !== 'alt'; FL.slope = m === 'slope'; flApply();
+  $('sleg').hidden = m !== 'slope'; $('aleg').hidden = m !== 'alt'; FL.slope = m === 'slope'; flApply(); HDQ.photo = m === 'photo'; hdqShow();
 }
 // a second tap on the map that is on switches it off: back to the aerial photo (the base map)
 document.querySelectorAll('.mtype button[data-m]').forEach(b => b.onclick = () => setMode(b.getAttribute('aria-pressed') === 'true' && b.dataset.m !== 'photo' ? 'photo' : b.dataset.m));
@@ -1125,7 +1145,7 @@ cvs.addEventListener('touchmove', e => {
 
 if (window.App && App.importaHD) {
   $('hdbox').hidden = false;
-  window.hdStato = () => { if (HI5.size) { $('hdbtn').textContent = 'Foto HD installate ✓ (reinstalla da hi5.zip)'; $('hdmsg').textContent = 'Compaiono da sole quando zoomi sotto i 2,5 km dal terreno, nella fascia 1700-2200 m.'; } else $('hdmsg').textContent = 'Foto HD non installate: la mappa usa le foto normali.'; };
+  window.hdStato = () => { if (HI5.size) { $('hdbtn').textContent = 'Foto HD installate ✓ (reinstalla da hi5.zip)'; $('hdmsg').textContent = 'Nella vista Aerea, sotto i 2,5 km dal terreno (fascia 1700-2200 m), tocca il tasto HD in basso: carica le foto HD della zona che stai guardando.'; } else $('hdmsg').textContent = 'Foto HD non installate: la mappa usa le foto normali.'; };
   $('hdbtn').onclick = () => { let t = ''; try { t = App.trovaHD(); } catch (e) {}
     if (!t) { $('hdmsg').textContent = 'Scarica prima hi5.zip nella cartella Download del telefono, poi tocca di nuovo.'; return; }
     $('hdbtn').disabled = true; $('hdmsg').textContent = 'Installo ' + t + '… (alcuni minuti, tieni lo schermo acceso)'; App.importaHD(); };
@@ -2234,7 +2254,7 @@ legend();
     try { const hj = await fetch('hi.json').then(r => r.json()); HI5 = new Set(hj.t5); } catch (e) {}
     // hi.json comes with the map data even without the HD photos: keep HD only if a photo is really there
     if (HI5.size) { const f = [...HI5][0].replace(':', '_'); const ok = await fetch('hi5/' + f + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI5 = new Set(); }
-    window.hdStato && hdStato();
+    window.hdStato && hdStato(); hdqShow();
     ov = build(meta, z, meta.res, H0, otex); scene.add(ov.mesh);
     { const [t0, p0] = homeView(); ctl.target.copy(t0); cam.position.copy(p0); ctl.update(); }
     $('load').style.display = 'none';
