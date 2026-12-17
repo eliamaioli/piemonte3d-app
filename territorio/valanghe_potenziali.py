@@ -429,7 +429,7 @@ def main_mappa(W):
     Image.fromarray(P).save(os.path.join(out, 'p100.png'), optimize=True)
     par = json.load(open(os.path.join(W, 'stima', 'parametri.json')))
     num = json.load(open(os.path.join(W, 'stima', 'numeri.json'))) if os.path.exists(os.path.join(W, 'stima', 'numeri.json')) else {}
-    json.dump({'v': 1, 'p25': {'res': 25, 'w': 400, 'h': 400, 'blocchi': blocchi}, 'alfa': par['alfa'], 'livelli_distacco': par['livelli_distacco'],
+    json.dump({'v': 2, 'p25': {'res': 25, 'w': 400, 'h': 400, 'blocchi': blocchi}, 'alfa': par['alfa'], 'livelli_distacco': par['livelli_distacco'],
                'verifica': num, 'avviso': 'Stima statistica, non sostituisce il bollettino valanghe.'},
               open(os.path.join(out, 'potenziali.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('blocchi', len(blocchi))

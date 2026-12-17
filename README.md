@@ -292,6 +292,24 @@ e 90% delle valanghe. **Arrivo**: da ogni cella di distacco almeno possibile si 
 (come in `terreno.py`), con l'angolo alfa misurato sulle valanghe vere: 30,6° (metà delle valanghe arriva almeno lì: frequente),
 26,6° (un quarto: raro), 21,9° (una su venti: eccezionale).
 
+**Ricalcolo con tutte le valanghe documentate (17 dic 2026, sera, #54).** Rifatto con le valanghe storiche complete (le 111
+che mancavano, i 55 siti AFRA e i 145 perimetri dell'archivio di Cuneo; le segnalazioni senza perimetro non sono etichette).
+Sulle stesse 5 valli tenute fuori, ora 1.676 valanghe:
+
+| metodo | valanghe ritrovate | terreno di montagna segnato | AUC |
+|---|---|---|---|
+| regola fissa 30-60° | 89% | 55,4% | 0,656 |
+| solo pendenza (logistica) | 81% | 43,7% | 0,671 |
+| **terreno + bosco (scelto)** | **80%** | **24,1%** | **0,884** |
+| + rugosità / WorldCover / Sentinel-2 / tutto il suolo | 80-81% | 23,8-24,0% | 0,884 |
+
+A parità di terreno con la regola fissa (55,4%) il modello ritrova il 96% contro l'89%. Per valle: Ossola 89%, Valle di Susa
+79%, Valle di Viù 79%, Valsesia 77%, Valle Gesso 77%. Il terreno segnato sale (20,8% → 24,1%) perché la soglia ritrova l'80%
+delle valanghe delle valli di costruzione, che ora sono più numerose e più varie. Arrivo (1.684 valanghe): arresto vero dentro
+l'arrivo frequente / raro / eccezionale nel 72 / 88 / 95% dei casi, con il 43,7 / 50,3 / 55,9% del terreno fuori dai perimetri.
+Cosa conta: quota 0,18, posizione sul versante 0,15, forma 0,05, pendenza 0,02. Il suolo continua a non aiutare.
+I numeri qui sotto sono della prima versione (4.096 valanghe documentate).
+
 **Verifica onesta, a valli intere.** Il modello è costruito senza 5 valli (Ossola, Valsesia, Valle di Susa, Valle Gesso, Valle di Viù;
 la Val Maira resta tra quelle di costruzione) e provato solo lì, su 1.447 valanghe che non ha mai visto. Una valanga è "ritrovata"
 se almeno metà della sua zona di distacco è segnata.
