@@ -141,6 +141,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .mb #flbox{bottom:calc(var(--mbh,120px) + 40px)}
 #hdfb{position:fixed;left:12px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #0003;padding:5px;max-width:calc(100vw - 100px)}
 .mb #hdfb{display:none}
+#vacard{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--pan);border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -4px 18px #0003;padding:10px 14px calc(12px + env(safe-area-inset-bottom));font-size:14px;max-height:55vh;overflow:auto;box-sizing:border-box}
+#vacard h3{margin:0 34px 2px 0;font-size:16px;line-height:1.25}#vacard .x{position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;background:none;font-size:24px;color:var(--mut)}#vacard .st{color:var(--mut);margin:0 0 6px}#vacard table{border-collapse:collapse;font-size:13px;margin:2px 0 6px}#vacard td{padding:1px 10px 1px 0;vertical-align:top}#vacard td:first-child{color:var(--mut);white-space:nowrap}#vacard ul{margin:2px 0 6px;padding-left:18px;font-size:13px}#vacard li small{display:block;color:var(--mut)}#vacard .fo{font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:5px;margin-top:4px}
+@media(min-width:700px){#vacard{left:auto;right:14px;bottom:14px;width:390px;border:1px solid var(--line);border-radius:14px}}
+.ic.va{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Crect width='60' height='40' fill='%23e3e8ee'/%3E%3Cpath d='M0 40 L22 6 L34 22 L42 14 L60 40Z' fill='%23aab4bf'/%3E%3Cpath d='M20 10 L26 10 L31 40 L17 40Z' fill='%23cc1220' fill-opacity='.45' stroke='%23cc1220' stroke-width='2'/%3E%3C/svg%3E") center/cover}
 #hdq{display:flex;align-items:center;gap:7px;min-height:40px;border:0;border-radius:10px;padding:0 12px 0 7px;font-weight:600}
 #hdq b{font:800 11px/18px Barlow,sans-serif;padding:0 4px;border-radius:4px;border:1.5px solid currentColor}
 #hdq[aria-pressed=false]{background:transparent;color:var(--ink)}#hdq:disabled{opacity:.45}
@@ -155,6 +159,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <div id="stage"></div>
 <div id="hdfb" hidden><button id="hdq" aria-pressed="false"><b>HD</b>Foto HD qui</button><small id="hdqm"></small></div>
 <div id="flbox" hidden><button id="flat" aria-pressed="false"><i></i>Zone piane</button><div id="flr" hidden><label for="ft">Pendenza fino a <b id="ftv">2°</b></label><input id="ft" type="range" min="0.5" max="5" step="0.5" value="2"></div></div>
+<div id="vacard" hidden><button class="x" id="vaX" aria-label="Chiudi">×</button><div id="vaC"></div></div>
 <div id="yufb" hidden>
   <label for="yuS">Pendenza media fino a <b id="yuSv">3°</b></label><input id="yuS" type="range" min="0.5" max="3" step="0.5" value="3">
   <label for="yuB">Bosco entro <b id="yuBv">150 m</b></label><input id="yuB" type="range" min="10" max="150" step="10" value="150">
@@ -174,6 +179,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button data-m="bos"><i class="ic bos"></i>Bosco</button>
     <button data-m="photo" aria-pressed="true"><i class="ic photo"></i>Aerea</button>
     <button id="yuOn" aria-pressed="false"><i class="ic yu"></i>Yurta</button>
+    <button id="vaOn" aria-pressed="false"><i class="ic va"></i>Valanghe storiche</button>
   </div>
   <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) <i style="background:#8c9e99"></i>alberi fuori carta, tipo non indicato · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
@@ -182,6 +188,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div id="yubox" hidden>
   <div class="tleg"><i style="background:#1a9850;height:8px"></i>ottimo <i style="background:#66bd63;height:8px"></i>buono <i style="background:#d9ef8b;height:8px"></i>discreto <i style="background:#fdd835;height:8px"></i>accettabile · da vicino le celle piane (5 m)</div>
   <p class="hint" id="yuInfo"></p>
+  </div>
+  <div id="vabox" hidden>
+  <div class="tleg"><i style="background:#cc1220"></i>documentata sul terreno o da testimonianze <i style="background:#ed6b14"></i>da foto aerea e archivio <i style="background:#f5c72e"></i>solo da foto aerea · bordo = limite massimo noto</div>
+  <p class="hint" id="vaInfo"></p>
   </div>
   <div id="ztbox"><span class="lab">Meteo · adesso e previsioni</span>
   <div class="mtype" role="group" aria-label="Meteo"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button><button id="prOn" aria-pressed="false"><i class="ic mpr"></i>Precipitazioni</button></div><p class="hint" id="mvHint" hidden>Barra del tempo in basso: a sinistra <b>Adesso</b>, misurato dalle stazioni e dal satellite; scorrendo a destra le <b>previsioni</b> dei modelli (a righe).<span id="mvP" hidden><br>Precipitazioni adesso: non ancora disponibili, scorri a destra per quelle previste.</span></p><div class="tleg" id="prleg" hidden><i style="background:#f4f8ff;height:8px;outline:1px solid #9ab"></i>neve asciutta <i style="background:#5fd0ff;height:8px"></i>neve umida <i style="background:#d64fd6;height:8px"></i>mista <i style="background:#2563eb;height:8px"></i>pioggia <i style="background:#ff2a2a;height:8px"></i>pioggia che gela <i style="background:#ff9a1f;height:8px"></i>granuli di ghiaccio <i style="background:repeating-linear-gradient(90deg,#ffd21f 0 3px,transparent 3px 6px);width:18px;height:8px"></i>graupel · più intenso = più coperto; in aria fiocchi bianchi o gocce azzurre secondo ciò che arriva al suolo lì sotto</div>
@@ -232,7 +242,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}};
+const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -259,6 +269,8 @@ float fgv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fgh(
 float fgb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*fgv(p);p*=2.03;a*=.5;}return v;}
 uniform sampler2D uBO,uBN;uniform float uBos,uBn;uniform vec4 uBG,uBNG;uniform sampler2D uNS;uniform float uNs;uniform vec2 uNSs;uniform sampler2D uSN,uSF,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uWSc;uniform float uWet,uTmp,uWind,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
 float bit(float v,float k){return mod(floor(v/k),2.);}
+uniform sampler2D uVA;uniform float uVa,uVn;uniform vec4 uVG,uVN,uVX;   // historical avalanches: atlas 100 m | 10 m window, see territorio/valanghe_storico.py
+float vav(vec2 w){vec2 n=vec2((w.x-uVN.x)/uVN.z,(w.y-uVN.y)/uVN.w);if(uVn>.5&&n.x>0.&&n.y>0.&&n.x<1.&&n.y<1.)return floor(texture2D(uVA,vec2(uVX.x+n.x*uVX.z,n.y*uVX.w)).r*255.+.5);vec2 o=vec2((w.x-uVG.x)/uVG.z,(w.y-uVG.y)/uVG.w);return (o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.)?floor(texture2D(uVA,o*uVX.xy).r*255.+.5):0.;}
 vec4 sdc(vec2 q){float f=floor(texture2D(uSD,q).b*255.+.5);vec3 k=bit(f,2.)>.5?vec3(.84,.15,.24):bit(f,8.)>.5?vec3(.48,.17,.75):bit(f,16.)>.5?vec3(.55,.35,.17):bit(f,1.)>.5?vec3(.3,.76,.91):bit(f,4.)>.5?vec3(.95,.76,.31):vec3(0.);float a=bit(f,2.)+bit(f,8.)+bit(f,16.)>.5?.62:bit(f,1.)+bit(f,4.)>.5?.45:0.;return vec4(k*a,a);}uniform vec2 uRGs;
 vec4 nsc(vec2 q){float k=floor(texture2D(uNS,q).r*255.+.5);if(k<.5)return vec4(0.);vec3 c=k<1.5?vec3(0.604,0.604,0.604):k<2.5?vec3(0.059,0.612,0.549):k<3.5?vec3(0.435,0.827,0.627):k<4.5?vec3(0.816,0.333,0.561):k<5.5?vec3(0.184,0.490,0.965):k<6.5?vec3(0.227,0.290,0.612):k<7.5?vec3(0.722,0.392,0.102):k<8.5?vec3(0.914,0.706,0.416):k<9.5?vec3(0.561,0.890,0.961):k<10.5?vec3(0.949,0.816,0.306):vec3(0.788,0.827,0.871);return vec4(c*.62,.62);}
 vec4 rgc(vec2 q){vec3 t=texture2D(uRG,q).rgb*255.;float a=t.g>2.5?.6:t.g>1.5?.55:t.g>.5?.35:0.;vec3 k=t.g>2.5?vec3(.06,.61,.55):t.g>1.5?mix(vec3(.91,.71,.42),vec3(.72,.39,.1),smoothstep(1.,3.,t.r)):vec3(.66,.79,.93);return vec4(k*a,a);}
@@ -287,6 +299,7 @@ if(uAsp>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));if(sd>5.){float az=degrees(
 vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?vec3(.78,.89,.23):k==4?vec3(1.,.23,.18):k==5?vec3(1.,.54,.12):k==6?vec3(1.,.82,.12):vec3(.61,.35,1.);cc=mix(cc,ac,.62*smoothstep(5.,9.,sd));}}
 if(uBos>.5){vec2 bq=vec2((vW.x-uBNG.x)/uBNG.z,(vW.y-uBNG.y)/uBNG.w);float v=(uBn>.5&&bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.)?floor(texture2D(uBN,bq).r*255.+.5):floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
 if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=c==19.?vec3(.55,.62,.6):(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(gl_FragCoord.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((gl_FragCoord.x-gl_FragCoord.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
+if(uVa>.5){float v=vav(vW),c=mod(v,4.);if(c>.5){vec3 k=c<1.5?vec3(.8,.07,.13):c<2.5?vec3(.93,.42,.08):vec3(.96,.78,.18);cc=mix(cc,k,bit(v,4.)>.5?.95:c<2.5?.38:.26);}}   // historical avalanches: class 1-3, +4 border
 if(uTmp>.5){vec2 tq=vec2((vW.x-uTG.x)/uTG.z,(vW.y-uTG.y)/uTG.w);float ta;
 if(uTF>.5)ta=tfc(tq,vH);   // forecast: 12 heights per 2,5 km cell (arome.py temp_levels), corrected with the stations at the start
 else ta=uTP.x+uTP.y*min(vH,uTP.w)+uTP.z*max(vH-uTP.w,0.)+texture2D(uTA,tq).r*25.5-12.7;   // now: see meteo-server/temp.py
@@ -337,7 +350,7 @@ cc=mix(cc,c,a);}}}
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
-const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT;
+const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uVA.value = NOZT;
 function mkMat(h, tex){
   const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE});
   m.onBeforeCompile = s => {
@@ -849,7 +862,7 @@ const poke = () => { dirty = 3; dirtyNm = true; };
   requestAnimationFrame(loop);
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
-  ctl.update(); lod(now || 0); window.boNearOk && boNear();   // BO and BN are declared further down
+  ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
   if (window.WPtick && WPtick(now || 0)) dirty = Math.max(dirty, 1);
   if (window.PPtick && PPtick(now || 0)) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
@@ -1218,6 +1231,7 @@ cvs.addEventListener('touchmove', e => {
         if (best) snx = snx.replace(/(raffiche \d+|<b>calmo<\/b>)/, `$1<br><small>anemometro ${best[0]} (${best[3]} m): ${Math.round(best[4] * 3.6)} km/h${best[5] != null ? ' da ' + dirTxt(best[5]) : ''}${best[6] != null ? ', raffiche ' + Math.round(best[6] * 3.6) : ''}</small>`); } }
       if (YU.on && YU.d) { const y = yuAt(p.X, p.Y, D);
         if (y) snx = `<br><b style="color:#1a7333">posto per la yurta</b> · punteggio ${y[9]}/100<br>${y[3].toLocaleString('it-IT')} m² piani a ${Math.round(y[2]).toLocaleString('it-IT')} m, pendenza media ${y[4].toLocaleString('it-IT')}° (max ${y[5].toLocaleString('it-IT')}°)<br>bosco ${y[6] ? 'a ' + y[6] + ' m' : 'attaccato o rado attorno'} · sentiero a ${y[7]} m · ${yuDir(y[8])}` + snx; }
+      if (VA.on && VA.d) { const i = vaAt(p.X, p.Y); if (i) { vaCard(i); const r = VA.d.valanghe[i - 1]; snx = `<br><b style="color:#cc1220">valanga storica</b>${r[2] ? ': ' + r[2].replace(/[&<>]/g, '') : ''}` + snx; } else $('vacard').hidden = true; }
       if (BO.on && BO.meta) { const v = boAt(p.X, p.Y);
         if (v !== null) snx = (v ? `<br>bosco: <b>${BCAT[v[0]] || '?'}</b>, ${['densità sconosciuta', 'molto rado', 'rado', 'fitto'][v[1]]}` : '<br>niente bosco') + snx; }
       const fs = ZT.steps[ZT.i]; if (TA.on && TA.meta && fs && !fs.now && fs.tl) snx = `<br>temperatura prevista alle ${String(fs.t.getHours()).padStart(2, '0')}:00 <b>~${fmtC(Math.round(tfAt(fs, p.X, p.Y, p.e)), 0)} °C</b>` + snx;
@@ -1825,6 +1839,79 @@ $('yuOn').onclick = () => { YU.on = !YU.on; yuApply(); };
   $(id).addEventListener('input', e => { $(id + 'v').textContent = fmt(+e.target.value); });
   $(id).addEventListener('change', () => { if (YU.on && YU.d) yuBuild(); }); });
 setInterval(yuLod, 300);
+// ---- historical avalanches (Mappe del territorio > Valanghe storiche): perimeters of the SIVA by Arpa Piemonte (CC BY 4.0),
+// made once by territorio/valanghe_storico.py with the numbers measured on the DTM. One sampler only (phones allow 16):
+// an atlas with the whole area at 100 m on the left and, close up (< 15 km), a 20 x 20 km window of 10 m tiles on the right.
+// Texture byte: class 1-3 (+4 on the border); bits 8-128 are kept for the estimates. The avalanche number stays on the CPU.
+const VAU = BOS + 'valanghe/';
+const VA = {on:false, d:null, load:null, tex:null, ov:null, ovId:null, win:null, winId:null, key:'', wload:null, x0:0, y0:0, fit:true};
+window.vaNearOk = true;
+const vaSplit = (o, n, B, I) => { for (let i = 0; i < n; i++) { B[i] = o[i * 4]; I[i] = o[i * 4 + 1] << 8 | o[i * 4 + 2]; } };
+async function vaLoad(){
+  const d = await getJSON(VAU + 'valanghe.json', 36e5), g = d.v100, o = await getPx(VAU + 'v100.png?v=' + d.v), n = g.w * g.h;
+  VA.ov = new Uint8Array(n); VA.ovId = new Uint16Array(n); vaSplit(o.px, n, VA.ov, VA.ovId); VA.d = d;
+  VA.fit = g.w + 2000 <= renderer.capabilities.maxTextureSize && Math.max(g.h, 2000) <= renderer.capabilities.maxTextureSize;   // else no 10 m window
+  vaTex();
+}
+function vaTex(){
+  const g = VA.d.v100, W = g.w + (VA.fit ? 2000 : 0), H = Math.max(g.h, VA.fit ? 2000 : 0), a = new Uint8Array(W * H);
+  for (let r = 0; r < g.h; r++) a.set(VA.ov.subarray(r * g.w, (r + 1) * g.w), r * W);
+  if (VA.win) for (let r = 0; r < 2000; r++) a.set(VA.win.subarray(r * 2000, (r + 1) * 2000), r * W + g.w);
+  const t = new THREE.DataTexture(a, W, H, renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  if (VA.tex) VA.tex.dispose(); VA.tex = t; U.uVA.value = t; gridU(U.uVG.value, g); U.uVX.value.set(g.w / W, g.h / H, 2000 / W, 2000 / H);
+  U.uVn.value = VA.win && cam.position.distanceTo(ctl.target) < 15 ? 1 : 0; dirty = 3;
+}
+function vaNear(){
+  const d = VA.d, t = ctl.target; if (!VA.on || !d || !VA.fit) return;
+  const D = cam.position.distanceTo(t), on = D < 15 && VA.win ? 1 : 0; if (U.uVn.value !== on) { U.uVn.value = on; dirty = 3; }
+  if (D >= 15 || VA.wload) return;
+  const G = d.griglia, fx = (cx + t.x * 1000 - G.x0) / G.blocco, fy = (G.y0 - (cy - t.z * 1000)) / G.blocco;
+  const gx = fx - Math.floor(fx) < .5 ? Math.floor(fx) - 1 : Math.floor(fx), gy = fy - Math.floor(fy) < .5 ? Math.floor(fy) - 1 : Math.floor(fy), key = gx + '_' + gy;
+  if (key === VA.key) return;
+  VA.key = key;
+  VA.wload = (async () => {
+    const B = new Uint8Array(2000 * 2000), I = new Uint16Array(2000 * 2000), q = [[0, 0], [1, 0], [0, 1], [1, 1]];
+    const T = await Promise.all(q.map(([a, b]) => { const n = (gx + a) + '_' + (gy + b); return d.v10.blocchi.includes(n) ? getPx(VAU + 'v10/' + n + '.png?v=' + d.v).then(r => r.px, () => null) : null; }));
+    q.forEach(([a, b], i) => { const s = T[i]; if (!s) return; for (let r = 0; r < 1000; r++) { const o = (b * 1000 + r) * 2000 + a * 1000; for (let c = 0; c < 1000; c++) { const k = (r * 1000 + c) * 4; B[o + c] = s[k]; I[o + c] = s[k + 1] << 8 | s[k + 2]; } } });
+    VA.win = B; VA.winId = I; VA.x0 = G.x0 + gx * G.blocco; VA.y0 = G.y0 - gy * G.blocco;
+    U.uVN.value.set((VA.x0 - cx) / 1000, -(VA.y0 - cy) / 1000, 2 * G.blocco / 1000, 2 * G.blocco / 1000); vaTex();
+  })().catch(() => { VA.key = ''; }).finally(() => { VA.wload = null; });
+}
+function vaAt(X, Y){   // number of the avalanche under the point (0 = none)
+  if (VA.winId && U.uVn.value) { const c = Math.floor((X - VA.x0) / 10), r = Math.floor((VA.y0 - Y) / 10); if (c >= 0 && r >= 0 && c < 2000 && r < 2000) return VA.winId[r * 2000 + c]; }
+  const k = cellAt(VA.d.v100, X, Y); return k < 0 ? 0 : VA.ovId[k];
+}
+const VMESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const vaData = s => { const [y, m, g] = s.split('-'); return (g ? +g + ' ' : '') + (m ? VMESI[m - 1] + ' ' : '') + y; };
+const vaNum = v => v == null ? '?' : v.toLocaleString('it-IT');
+function vaCard(i){
+  const d = VA.d, C = d.campi, r = d.valanghe[i - 1], f = k => r[C.indexOf(k)]; if (!r) return;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+  const ev = f('eventi') || [], luogo = [f('localita'), f('comune')].filter((v, j, A) => v && A.indexOf(v) === j).join(', ');
+  const dir = a => a == null ? '?' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8];
+  let h = `<h3>${esc(f('nome') || (f('classe') === 3 ? 'Valanga vista da foto aerea' : 'Valanga senza nome'))}</h3><p class="st">${f('codice') ? 'sito SIVA ' + esc(f('codice')) + ' · ' : ''}${esc(d.classi[f('classe')])}${luogo ? ' · ' + esc(luogo) : ''}</p><table>`
+    + `<tr><td>distacco</td><td>fino a <b>${vaNum(f('q_max'))} m</b>, pendenza media ${f('pend_distacco') == null ? '?' : Math.round(f('pend_distacco'))}°, esposizione ${dir(f('esposizione'))}</td></tr>`
+    + `<tr><td>arresto</td><td>fino a <b>${vaNum(f('q_min'))} m</b></td></tr>`
+    + `<tr><td>dislivello</td><td>${vaNum(f('dislivello'))} m · lunghezza in pianta ${vaNum(f('lunghezza'))} m · ${f('ha') == null ? '?' : f('ha').toLocaleString('it-IT')} ha</td></tr>`
+    + `<tr><td>angolo alfa</td><td>${f('alfa') == null ? '?' : f('alfa').toLocaleString('it-IT')}° <small>(dal punto più alto al punto di arresto)</small></td></tr>`
+    + `<tr><td>forma</td><td>${esc(d.morfologia[f('morfologia')])}</td></tr>`
+    + (f('frequenza') ? `<tr><td>frequenza</td><td>${esc(f('frequenza'))} <small>(Arpa)</small></td></tr>` : '') + '</table>';
+  h += ev.length ? `<b>Eventi noti: ${ev.length}</b><ul>` + ev.slice().reverse().map(e => `<li>${vaData(e[0])}${e[1].length ? ' · ' + esc(e[1].join(', ').toLowerCase()) : ''}${e[2] ? `<small>${esc(e[2])}</small>` : ''}</li>`).join('') + '</ul>'
+    : (f('classe') === 3 ? '' : '<p class="st">Nessun evento con data nell\'archivio.</p>');
+  h += `<div class="fo">Quote, pendenze e lunghezze calcolate dal DTM della Regione (5 m${f('dtm5') < .99 ? ', 50 m dove manca' : ''}). Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</div>`;
+  $('vaC').innerHTML = h; $('vacard').hidden = false; $('vacard').scrollTop = 0;
+}
+function vaApply(){
+  $('vaOn').setAttribute('aria-pressed', VA.on); $('vabox').hidden = !VA.on; U.uVa.value = VA.on && VA.tex ? 1 : 0; if (!VA.on) $('vacard').hidden = true;
+  if (VA.on && !VA.tex && !VA.load) { $('vaInfo').textContent = 'Scarico le valanghe storiche…';
+    VA.load = vaLoad().then(() => { const k = [0, 0, 0, 0]; VA.d.valanghe.forEach(r => k[r[0]]++);
+      $('vaInfo').innerHTML = `${(k[1] + k[2]).toLocaleString('it-IT')} valanghe documentate da Arpa Piemonte (${k[1].toLocaleString('it-IT')} sul terreno o da testimonianze, ${k[2].toLocaleString('it-IT')} da foto aerea e archivio) e ${k[3].toLocaleString('it-IT')} viste solo da foto aerea. Il perimetro è il limite massimo noto. Tocca una valanga per la scheda.<br><small>Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</small>`; vaApply(); })
+      .catch(err => { $('vaInfo').textContent = 'Valanghe storiche non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VA.load = null; }); }
+  dirty = 3;
+}
+$('vaOn').onclick = () => { VA.on = !VA.on; vaApply(); };
+$('vaX').onclick = () => { $('vacard').hidden = true; };
 // ---- snow on the ground: estimate in cm computed by the repository (meteo-server/neve.py) from the ARPA snow stations
 // (depth with height, effective height lowered on sunny slopes, local factor from the nearby stations) and Sentinel-2 snow cover.
 // The page applies the formula to every pixel of the 3D terrain (its own height, slope and aspect).
