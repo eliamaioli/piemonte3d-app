@@ -180,7 +180,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button data-m="photo" aria-pressed="true"><i class="ic photo"></i>Aerea</button>
     <button id="yuOn" aria-pressed="false"><i class="ic yu"></i>Yurta</button>
     <button id="vaOn" aria-pressed="false"><i class="ic va"></i>Valanghe storiche</button>
-    <button id="vpOn" aria-pressed="false"><i class="ic va"></i>Valanghe potenziali</button>
+    <button id="vpOn" aria-pressed="false"><i class="ic va"></i>Topografia valanghifera</button>
   </div>
   <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) <i style="background:#8c9e99"></i>alberi fuori carta, tipo non indicato · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
@@ -1239,7 +1239,7 @@ cvs.addEventListener('touchmove', e => {
         if (y) snx = `<br><b style="color:#1a7333">posto per la yurta</b> · punteggio ${y[9]}/100<br>${y[3].toLocaleString('it-IT')} m² piani a ${Math.round(y[2]).toLocaleString('it-IT')} m, pendenza media ${y[4].toLocaleString('it-IT')}° (max ${y[5].toLocaleString('it-IT')}°)<br>bosco ${y[6] ? 'a ' + y[6] + ' m' : 'attaccato o rado attorno'} · sentiero a ${y[7]} m · ${yuDir(y[8])}` + snx; }
       if (VA.on && VA.d) { const i = vaAt(p.X, p.Y); if (i) { vaCard(i); const r = VA.d.valanghe[i - 1]; snx = `<br><b style="color:#cc1220">valanga storica</b>${r[2] ? ': ' + r[2].replace(/[&<>]/g, '') : ''}` + snx; } else $('vacard').hidden = true; }
       if (VP.on && VP.ov) { const b = vpAt(p.X, p.Y), dd = b >> 3 & 3, aa = b >> 5;
-        snx = (dd || aa ? `<br><b style="color:#7a1fb8">valanga potenziale</b>: ${dd ? 'distacco ' + VPD[dd] : 'zona di scorrimento o arresto'}${aa ? ', arrivano ' + VPA[aa] : ''}` : '<br>valanghe potenziali: nessuna stimata qui') + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>' + snx; }
+        snx = (dd || aa ? `<br><b style="color:#7a1fb8">topografia valanghifera</b>: ${dd ? 'distacco ' + VPD[dd] : 'zona di scorrimento o arresto'}${aa ? ', arrivano ' + VPA[aa] : ''}` : '<br>topografia valanghifera: qui niente distacco né arrivo stimati') + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>' + snx; }
       if (BO.on && BO.meta) { const v = boAt(p.X, p.Y);
         if (v !== null) snx = (v ? `<br>bosco: <b>${BCAT[v[0]] || '?'}</b>, ${['densità sconosciuta', 'molto rado', 'rado', 'fitto'][v[1]]}` : '<br>niente bosco') + snx; }
       const fs = ZT.steps[ZT.i]; if (TA.on && TA.meta && fs && !fs.now && fs.tl) snx = `<br>temperatura prevista alle ${String(fs.t.getHours()).padStart(2, '0')}:00 <b>~${fmtC(Math.round(tfAt(fs, p.X, p.Y, p.e)), 0)} °C</b>` + snx;
@@ -1927,7 +1927,7 @@ function vaApply(){
 }
 $('vaOn').onclick = () => { VA.on = !VA.on; vaApply(); };
 $('vaX').onclick = () => { $('vacard').hidden = true; };
-// ---- potential avalanches (Mappe del territorio > Valanghe potenziali): statistical estimate made once by territorio/valanghe_potenziali.py
+// ---- potential avalanches (Mappe del territorio > Topografia valanghifera): statistical estimate made once by territorio/valanghe_potenziali.py
 // (where the terrain looks like the release areas mapped by Arpa, and how far a slide from there can run by the alpha angle).
 // Same atlas as the historical ones, no new sampler: release level in bits 8-16, runout level in bits 32-128.
 const VPU = VAU + 'potenziali/';
@@ -1945,12 +1945,12 @@ function vpAt(X, Y){   // bits of the estimate under the point
 }
 function vpApply(){
   $('vpOn').setAttribute('aria-pressed', VP.on); $('vpbox').hidden = !VP.on; U.uVp.value = VP.on && VP.ov ? 1 : 0;
-  if (VP.on && !VP.ov && !VP.load) { $('vpInfo').textContent = 'Scarico la stima delle valanghe potenziali…';
+  if (VP.on && !VP.ov && !VP.load) { $('vpInfo').textContent = 'Scarico la topografia valanghifera…';
     VP.load = vpLoad().then(() => { const v = VP.d.verifica || {};
       $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove può arrivare una valanga partita da lì, con gli angoli misurati sulle valanghe vere.`
         + (v.ritrovate ? ` Provata su ${v.valli || 'valli'} tenute da parte: ritrova ${Math.round(v.ritrovate / 10)} valanghe note su 10 segnando come distacco il ${Math.round(v.terreno)}% del terreno di montagna.` : '')
         + ` Non dice se oggi c'è pericolo. Tocca la mappa per il livello.<br><b>${VP.d.avviso}</b>`; vpApply(); })
-      .catch(err => { $('vpInfo').textContent = 'Valanghe potenziali non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }
+      .catch(err => { $('vpInfo').textContent = 'Topografia valanghifera non disponibile: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }
   dirty = 3;
 }
 $('vpOn').onclick = () => { VP.on = !VP.on; vpApply(); };
