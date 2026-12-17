@@ -182,7 +182,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button id="vaOn" aria-pressed="false"><i class="ic va"></i>Valanghe storiche</button>
     <button id="vpOn" aria-pressed="false"><i class="ic va"></i>Topografia valanghifera</button>
     <button id="voOn" aria-pressed="false"><i class="ic va"></i>Bollettino valanghe</button>
-    <button id="vmOn" aria-pressed="false"><i class="ic va"></i>Previsione meteo valanghe</button>
   </div>
   <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) <i style="background:#8c9e99"></i>alberi fuori carta, tipo non indicato · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
@@ -204,7 +203,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div id="vobox" hidden>
   <div class="mtype" role="group" aria-label="Giorno" id="voDays"></div>
   <div class="tleg" id="voLegB">pericolo <i style="background:#ccff66"></i>1 debole <i style="background:#ffff00"></i>2 moderato <i style="background:#ff9900"></i>3 marcato <i style="background:#ff0000"></i>4 forte <i style="background:#a00000"></i>5 molto forte · pieno = esposizioni e quote dei problemi del bollettino, tenue = resto del terreno da valanga · righe = fin dove possono arrivare</div>
-  <div class="tleg" id="voLegM" hidden>grado atteso dal modello <i style="background:#8cd9f2"></i>1 <i style="background:#3380f2"></i>2 <i style="background:#8c33d9"></i>3 <i style="background:#d91a99"></i>4 · colori diversi dal bollettino: non è il grado ufficiale · righe = fin dove possono arrivare</div>
   <p class="hint" id="voInfo"></p>
   </div>
   <div id="ztbox"><span class="lab">Meteo · adesso e previsioni</span>
@@ -256,7 +254,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVd:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
+const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -283,7 +281,7 @@ float fgv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fgh(
 float fgb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*fgv(p);p*=2.03;a*=.5;}return v;}
 uniform sampler2D uBO,uBN;uniform float uBos,uBn;uniform vec4 uBG,uBNG;uniform sampler2D uNS;uniform float uNs;uniform vec2 uNSs;uniform sampler2D uSN,uSF,uTA,uWV,uNT,uHN,uTV,uRG,uSD;uniform float uWSc;uniform float uWet,uTmp,uWind,uNc,uHf,uTv,uRg,uSd;uniform vec2 uSDs;
 float bit(float v,float k){return mod(floor(v/k),2.);}
-uniform sampler2D uVA;uniform float uVa,uVn,uVp,uVpA,uVo,uVd;uniform vec4 uVG,uVN,uVX,uVR;uniform vec4 uVB[15],uVP[15];   // historical avalanches: atlas 100 m | 10 m window, see territorio/valanghe_storico.py
+uniform sampler2D uVA;uniform float uVa,uVn,uVp,uVpA,uVo;uniform vec4 uVG,uVN,uVX,uVR;uniform vec4 uVB[15],uVP[15];   // historical avalanches: atlas 100 m | 10 m window, see territorio/valanghe_storico.py
 float vav(vec2 w){vec2 n=vec2((w.x-uVN.x)/uVN.z,(w.y-uVN.y)/uVN.w);if(uVn>.5&&n.x>0.&&n.y>0.&&n.x<1.&&n.y<1.)return floor(texture2D(uVA,vec2(uVX.x+n.x*uVX.z,n.y*uVX.w)).r*255.+.5);vec2 o=vec2((w.x-uVG.x)/uVG.z,(w.y-uVG.y)/uVG.w);return (o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.)?floor(texture2D(uVA,o*uVX.xy).r*255.+.5):0.;}
 bool vpr(float f,float k,float z){if(f<.5)return false;return bit(mod(f,256.),k)>.5&&z>=mod(floor(f/256.),64.)*100.&&z<=floor(f/16384.)*100.;}   // avalanche problem: aspects + 256 * lowest/100 + 16384 * highest/100
 vec4 sdc(vec2 q){float f=floor(texture2D(uSD,q).b*255.+.5);vec3 k=bit(f,2.)>.5?vec3(.84,.15,.24):bit(f,8.)>.5?vec3(.48,.17,.75):bit(f,16.)>.5?vec3(.55,.35,.17):bit(f,1.)>.5?vec3(.3,.76,.91):bit(f,4.)>.5?vec3(.95,.76,.31):vec3(0.);float a=bit(f,2.)+bit(f,8.)+bit(f,16.)>.5?.62:bit(f,1.)+bit(f,4.)>.5?.45:0.;return vec4(k*a,a);}uniform vec2 uRGs;
@@ -314,7 +312,7 @@ if(uAsp>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));if(sd>5.){float az=degrees(
 vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?vec3(.78,.89,.23):k==4?vec3(1.,.23,.18):k==5?vec3(1.,.54,.12):k==6?vec3(1.,.82,.12):vec3(.61,.35,1.);cc=mix(cc,ac,.62*smoothstep(5.,9.,sd));}}
 if(uBos>.5){vec2 bq=vec2((vW.x-uBNG.x)/uBNG.z,(vW.y-uBNG.y)/uBNG.w);float v=(uBn>.5&&bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.)?floor(texture2D(uBN,bq).r*255.+.5):floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
 if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=c==19.?vec3(.55,.62,.6):(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(gl_FragCoord.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((gl_FragCoord.x-gl_FragCoord.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
-float vv=uVa>.5||uVp>.5||uVo>.5?vav(vW):0.;if(uVo>.5){vec2 o=vec2((vW.x-uVG.x)/uVG.z,(vW.y-uVG.y)/uVG.w);float z=o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.?floor(texture2D(uVA,uVR.xy+o*uVR.zw).r*255.+.5):0.;float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(z>.5&&(d>.5||a>.5)){vec4 B=vec4(0.),P=vec4(0.);for(int i=1;i<15;i++){if(abs(float(i)-z)<.5){B=uVB[i];P=uVP[i];}}float k=0.;if(vNy<.996){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;k=exp2(mod(floor((az+22.5)/45.),8.));}float g=uVd>.5?(vH<B.z?B.x:B.y):B.w;bool met=uVd<.5;bool pr=k>.5&&(vpr(P.x,k,vH)||vpr(P.y,k,vH)||vpr(P.z,k,vH)||vpr(P.w,k,vH));vec3 c=met?(g<1.5?vec3(.55,.85,.95):g<2.5?vec3(.2,.5,.95):g<3.5?vec3(.55,.2,.85):vec3(.85,.1,.6)):g<1.5?vec3(.8,1.,.4):g<2.5?vec3(1.,1.,0.):g<3.5?vec3(1.,.6,0.):g<4.5?vec3(1.,0.,0.):vec3(.63,0.,0.);if(g>.5){if(d>.5){float al=met?.45:(pr?.62:.2);if(!met&&uVd>.5&&P.x==0.)al=.3+.06*g;cc=mix(cc,c,al);}else if(a>=(g>3.5?1.:g>2.5?2.:3.)&&mod(gl_FragCoord.x-gl_FragCoord.y,6.)<1.5)cc=mix(cc,c,.7);}}}   // avalanches today: bulletin danger (or weather index) per micro-region on the potential release terrain, see meteo-server/valanghe.py
+float vv=uVa>.5||uVp>.5||uVo>.5?vav(vW):0.;if(uVo>.5){vec2 o=vec2((vW.x-uVG.x)/uVG.z,(vW.y-uVG.y)/uVG.w);float z=o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.?floor(texture2D(uVA,uVR.xy+o*uVR.zw).r*255.+.5):0.;float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(z>.5&&(d>.5||a>.5)){vec4 B=vec4(0.),P=vec4(0.);for(int i=1;i<15;i++){if(abs(float(i)-z)<.5){B=uVB[i];P=uVP[i];}}float k=0.;if(vNy<.996){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;k=exp2(mod(floor((az+22.5)/45.),8.));}float g=vH<B.z?B.x:B.y;bool pr=k>.5&&(vpr(P.x,k,vH)||vpr(P.y,k,vH)||vpr(P.z,k,vH)||vpr(P.w,k,vH));vec3 c=g<1.5?vec3(.8,1.,.4):g<2.5?vec3(1.,1.,0.):g<3.5?vec3(1.,.6,0.):g<4.5?vec3(1.,0.,0.):vec3(.63,0.,0.);if(g>.5){if(d>.5){float al=pr?.62:.2;if(P.x==0.)al=.3+.06*g;cc=mix(cc,c,al);}else if(a>=(g>3.5?1.:g>2.5?2.:3.)&&mod(gl_FragCoord.x-gl_FragCoord.y,6.)<1.5)cc=mix(cc,c,.7);}}}   // avalanche bulletin: danger per micro-region on the potential release terrain, see meteo-server/valanghe.py
 if(uVp>.5){float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(d>.5)cc=mix(cc,vec3(.55,.12,.8),.07+.11*d);else if(a>=uVpA&&mod(gl_FragCoord.x+gl_FragCoord.y,a>2.5?4.:a>1.5?6.:9.)<1.5)cc=mix(cc,vec3(.1,.3,.9),.75);}   // potential avalanches: release 1-3 (bits 8-16), runout 1-3 (bits 32-128)
 if(uVa>.5){float v=vv,c=mod(v,4.);if(c>.5){vec3 k=c<1.5?vec3(.8,.07,.13):c<2.5?vec3(.93,.42,.08):vec3(.96,.78,.18);cc=mix(cc,k,bit(v,4.)>.5?.95:c<2.5?.38:.26);}}   // historical avalanches: class 1-3, +4 border
 if(uTmp>.5){vec2 tq=vec2((vW.x-uTG.x)/uTG.z,(vW.y-uTG.y)/uTG.w);float ta;
@@ -1262,7 +1260,11 @@ cvs.addEventListener('touchmove', e => {
       if (ZT.wi) snx = wpTxt(p.X, p.Y) + snx;
       snx = nevJump(snx);
       tip.innerHTML = `<b>${Math.round(p.e).toLocaleString('it-IT')} m</b> · pendenza ${Math.round(sl)}°${snx}<br>${la.toFixed(5)}, ${lo.toFixed(5)}`; tip.style.whiteSpace = 'nowrap'; tip.style.textAlign = 'center';
-      tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.transform = 'translate(-50%,calc(-100% - 14px))'; tip.style.display = 'block'; tip.style.maxWidth = (innerWidth - 12) + 'px'; if (tip.scrollWidth > innerWidth - 14) tip.style.whiteSpace = 'normal'; { const w = tip.offsetWidth; tip.style.left = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, e.clientX)) + 'px'; } tapTip = cam.position.clone(); }
+      tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.transform = 'translate(-50%,calc(-100% - 14px))'; tip.style.display = 'block'; tip.style.maxWidth = (innerWidth - 12) + 'px'; if (tip.scrollWidth > innerWidth - 14) tip.style.whiteSpace = 'normal'; { const w = tip.offsetWidth; tip.style.left = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, e.clientX)) + 'px'; }
+      { const O = ['sbar', 'cmp', 'gps'].map(i => $(i).getBoundingClientRect()).filter(o => o.width > 0), hit = r => O.some(o => r.left < o.right + 4 && r.right > o.left - 4 && r.top < o.bottom + 4 && r.bottom > o.top - 4);   // keep the box off the search bar, compass and GPS (Eli, 17 dic 2026)
+        if (O.length && hit(tip.getBoundingClientRect())) { tip.style.transform = 'translate(-50%,14px)'; const r = tip.getBoundingClientRect();
+          if (hit(r) || r.bottom > innerHeight - 6) { tip.style.transform = 'translateX(-50%)'; tip.style.top = Math.max(...O.map(o => o.bottom)) + 8 + 'px'; } } }
+      tapTip = cam.position.clone(); }
     if (!st.trl) return;
     const ri = nearestRoute(x, z, Math.max(0.012, D * 0.03));
     if (ri >= 0) select(ri); else if (sel) clearSel();
@@ -1968,11 +1970,11 @@ function vpApply(){
   dirty = 3;
 }
 $('vpOn').onclick = () => { VP.on = !VP.on; vpApply(); };
-// ---- avalanches today (Mappe del territorio > Valanghe oggi): the avalanche bulletin of Arpa Piemonte (AINEVA, CAAML) and a
-// weather index of natural avalanche activity per micro-region (meteo-server/valanghe.py, every hour on the meteo branch),
-// drawn only on the terrain where avalanches can start (Topografia valanghifera). No new sampler: the micro-region map (400 m) sits
-// in the free corner of the avalanche atlas; the bulletin of the chosen day goes in 2 x 15 vec4 uniforms.
-const VO = {on:false, m:'b', d:null, mz:null, mzpx:null, load:null, day:0};   // m: 'b' bulletin layer, 'm' weather model layer (one at a time: same uniforms)
+// ---- avalanche bulletin (Mappe del territorio > Bollettino valanghe): the bulletin of Arpa Piemonte (AINEVA, CAAML) per
+// micro-region (meteo-server/valanghe.py, every hour on the meteo branch), drawn only on the terrain where avalanches can start
+// (Topografia valanghifera). No new sampler: the micro-region map (400 m) sits in the free corner of the avalanche atlas;
+// the bulletin of the chosen day goes in 2 x 15 vec4 uniforms.
+const VO = {on:false, d:null, mz:null, mzpx:null, load:null, day:0};
 const VPROB = {new_snow:'neve fresca', wind_slab:'neve ventata', persistent_weak_layers:'strati deboli persistenti', wet_snow:'neve bagnata', gliding_snow:'valanghe di slittamento', cornices:'cornici', no_distinct_avalanche_problem:'nessun problema evidente', favourable_situation:'situazione favorevole'};
 const VGRADO = ['nessun grado', '1 debole', '2 moderato', '3 marcato', '4 forte', '5 molto forte'], VDIR = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 const voAsp = m => m === 255 ? 'tutte le esposizioni' : VDIR.filter((_, i) => m >> i & 1).join(', ');
@@ -1984,19 +1986,16 @@ async function voLoad(){
   const o = await getPx(VAU + 'microzone.png?v=' + mz.v); VO.mzpx = new Uint8Array(mz.w * mz.h); for (let i = 0; i < mz.w * mz.h; i++) VO.mzpx[i] = o.px[i * 4];
   VO.mz = mz; VO.d = d; vaTex();
 }
-function voSet(){   // uniforms of the chosen day: bulletin if there is one, else the weather index
-  const d = VO.d, g = d.meteo.giorni[VO.day], b = VO.m === 'b' ? d.bollettino[g] : null; U.uVd.value = VO.m === 'b' ? 1 : 0;
-  VO.mz.ids.forEach((k, i) => { const z = b && b[k], P = z ? z.p.filter(p => !/no_distinct|favourable/.test(p[0])) : [], c = d.meteo.classe[k];
-    U.uVB.value[i + 1].set(z ? z.g[0] : 0, z ? z.g[1] : 0, z && z.zb != null ? z.zb : -1, c ? c[VO.day] + 1 : 0);
+function voSet(){   // uniforms of the chosen day
+  const d = VO.d, g = d.giorni[VO.day], b = d.bollettino[g];
+  VO.mz.ids.forEach((k, i) => { const z = b && b[k], P = z ? z.p.filter(p => !/no_distinct|favourable/.test(p[0])) : [];
+    U.uVB.value[i + 1].set(z ? z.g[0] : 0, z ? z.g[1] : 0, z && z.zb != null ? z.zb : -1, 0);
     const q = [...new Set(P.map(p => p[1] + 256 * Math.round(p[2] / 100) + 16384 * Math.min(100, Math.round(p[3] / 100))))];   // up to 4 problems, one number each
     U.uVP.value[i + 1].set(q[0] || 0, q[1] || 0, q[2] || 0, q[3] || 0); });
   $('voDays').querySelectorAll('button').forEach((e, i) => e.setAttribute('aria-pressed', i === VO.day));
   const zz = Object.values(b || {}), mx = zz.length ? Math.max(...zz.map(z => Math.max(...z.g))) : 0;
-  const fo = `<br><b>Stima statistica, non sostituisce il bollettino valanghe.</b> <small>Aggiornato ${d.t ? new Date(d.t).toLocaleString('it-IT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : ''}. `;
-  $('voInfo').innerHTML = VO.m === 'b' ? (b ? `<b>Bollettino valanghe di Arpa Piemonte per ${voGiorno(g)}</b>: grado più alto ${VGRADO[mx]}. Colore = grado alla quota del punto (sotto o sopra la quota limite della microzona); pieno dove esposizione e quota sono quelle dei problemi indicati.` : `<b>Bollettino per ${voGiorno(g)} non ancora pubblicato</b> (esce verso le 17 del giorno prima).`)
-      + ` Disegnato solo sul terreno da cui possono partire valanghe (Topografia valanghifera). Tocca la mappa per la microzona.<br><small>Fonte: Arpa Piemonte, bollettino valanghe su AINEVA (CC BY 4.0).</small>`
-    : `<b>Grado atteso dal modello meteo per ${voGiorno(g)}</b>, per microzona: il tempo previsto (neve fresca, temperature, pioggia sulla neve, neve al suolo) confrontato con quello dei giorni con valanghe documentate dal 1985 al 2020, sulla scala dei bollettini 2024-2026. Provato su un inverno di bollettini mai visto: grado giusto in metà dei giorni, sbagliato al massimo di 1 in 96-98 giorni su 100. Non è il bollettino ufficiale.` + ` Tocca la mappa per la microzona.` + fo + 'Fonti: previsioni Open-Meteo, valanghe Arpa Piemonte - SIVA.</small>';
-  if (VO.m === 'b') $('voInfo').innerHTML += fo.replace(/Aggiornato[^<]*/, '') + '</small>';
+  $('voInfo').innerHTML = (b ? `<b>Bollettino valanghe di Arpa Piemonte per ${voGiorno(g)}</b>: grado più alto ${VGRADO[mx]}. Colore = grado alla quota del punto (sotto o sopra la quota limite della microzona); pieno dove esposizione e quota sono quelle dei problemi indicati.` : `<b>Bollettino per ${voGiorno(g)} non ancora pubblicato</b> (esce verso le 17 del giorno prima).`)
+    + ' Disegnato solo sul terreno da cui possono partire valanghe (Topografia valanghifera). Tocca la mappa per la microzona.<br><small>Fonte: Arpa Piemonte, bollettino valanghe su AINEVA (CC BY 4.0).</small>';
   dirty = 3;
 }
 function voAt(X, Y){   // micro-region under the point
@@ -2005,29 +2004,25 @@ function voAt(X, Y){   // micro-region under the point
 }
 function voTxt(X, Y, z){
   const k = voAt(X, Y); if (!k) return '';
-  const d = VO.d, g = d.meteo.giorni[VO.day], b = d.bollettino[g], s = b && b[k], c = d.meteo.classe[k];
+  const d = VO.d, g = d.giorni[VO.day], b = d.bollettino[g], s = b && b[k];
   let h = `<br><b style="color:#d26a00">valanghe ${voGiorno(g)}</b> · microzona ${k.slice(6)}`;
-  if (VO.m === 'm') return h.replace('valanghe ', 'modello meteo ').replace('#d26a00', '#7a2bc0') + (c ? `<br>grado atteso dal modello <b>${d.classi[c[VO.day]]}</b>` : '') + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>';
   if (s) { const gr = s.zb == null ? s.g[0] : z < s.zb ? s.g[0] : s.g[1];
     h += `<br>bollettino: pericolo <b>${VGRADO[gr]}</b>${s.zb != null && s.g[0] !== s.g[1] ? ` (${VGRADO[s.g[0]]} sotto ${s.zb} m, ${VGRADO[s.g[1]]} sopra)` : ''}`;
     s.p.filter((p, i, A) => A.findIndex(q => q.join() === p.join()) === i).forEach(p => { h += `<br><small>${VPROB[p[0]] || p[0]}${/no_distinct|favourable/.test(p[0]) ? '' : ': ' + voAsp(p[1]) + ', ' + voQ(p[2], p[3])}</small>`; }); }
   else h += '<br>bollettino non disponibile per questo giorno';
-  return h + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>';
+  return h;
 }
 function voApply(){
-  $('voOn').setAttribute('aria-pressed', VO.on && VO.m === 'b'); $('vmOn').setAttribute('aria-pressed', VO.on && VO.m === 'm');
-  $('vobox').hidden = !VO.on; $('voLegB').hidden = VO.m !== 'b'; $('voLegM').hidden = VO.m !== 'm'; U.uVo.value = VO.on && VO.d && VO.mz ? 1 : 0;
-  if (VO.on && VO.d) {   // bulletin: today and tomorrow (when published); model: today and 3 more days
-    const G = VO.d.meteo.giorni, I = G.map((g, i) => i).filter(i => VO.m === 'm' || i < 2);
-    if (!I.includes(VO.day)) VO.day = 0;
-    $('voDays').innerHTML = I.map(i => `<button data-i="${i}">${i ? voGiorno(G[i]) : 'Oggi'}</button>`).join('');
+  $('voOn').setAttribute('aria-pressed', VO.on); $('vobox').hidden = !VO.on; U.uVo.value = VO.on && VO.d && VO.mz ? 1 : 0;
+  if (VO.on && VO.d) {   // today and tomorrow (when published)
+    const G = VO.d.giorni; if (VO.day >= G.length) VO.day = 0;
+    $('voDays').innerHTML = G.map((g, i) => `<button data-i="${i}">${i ? voGiorno(g) : 'Oggi'}</button>`).join('');
     $('voDays').querySelectorAll('button').forEach(e => { e.onclick = () => { VO.day = +e.dataset.i; voSet(); }; }); voSet(); }
-  if (VO.on && !VO.d && !VO.load) { $('voInfo').textContent = 'Scarico bollettino e previsioni…';
-    VO.load = voLoad().then(voApply).catch(err => { $('voInfo').textContent = 'Dati non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VO.load = null; }); }
+  if (VO.on && !VO.d && !VO.load) { $('voInfo').textContent = 'Scarico il bollettino…';
+    VO.load = voLoad().then(voApply).catch(err => { $('voInfo').textContent = 'Bollettino non disponibile: ' + (err.message || err) + '.'; }).finally(() => { VO.load = null; }); }
   dirty = 3;
 }
-$('voOn').onclick = () => { VO.on = !(VO.on && VO.m === 'b'); VO.m = 'b'; voApply(); };
-$('vmOn').onclick = () => { VO.on = !(VO.on && VO.m === 'm'); VO.m = 'm'; voApply(); };
+$('voOn').onclick = () => { VO.on = !VO.on; voApply(); };
 $('vpTutti').onchange = e => { U.uVpA.value = e.target.checked ? 1 : 3; dirty = 3; };   // at start only the frequent runout (Eli, 17 dic 2026)
 // ---- snow on the ground: estimate in cm computed by the repository (meteo-server/neve.py) from the ARPA snow stations
 // (depth with height, effective height lowered on sunny slopes, local factor from the nearby stations) and Sentinel-2 snow cover.
