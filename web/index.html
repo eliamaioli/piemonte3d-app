@@ -874,7 +874,7 @@ function legend(){
 const FL = {on:false, slope:false, yu:false};
 function flApply(){
   const on = FL.on && FL.slope && !FL.yu; U.uFlat.value = on ? 1 : 0;
-  $('flbox').hidden = !FL.slope; $('flat').setAttribute('aria-pressed', FL.on); $('flr').hidden = !FL.on; $('slegP').hidden = !on; dirty = 3;
+  $('flbox').hidden = !FL.slope || FL.yu; $('flat').setAttribute('aria-pressed', FL.on); $('flr').hidden = !FL.on; $('slegP').hidden = !on; dirty = 3;
 }
 $('flat').onclick = () => { FL.on = !FL.on; flApply(); };
 function setMode(m){
