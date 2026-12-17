@@ -1,10 +1,10 @@
 """Dai GPX scelti (cartella di fai_gpx.py) ai file leggeri per la scheda "Tracce GPX" della pagina.
 Uso: python3 -I prepara_pagina.py <cartella_gpx> <uscita_repo> <uscita_locale>
  - <uscita_repo>/tracce.json   un solo file con tutte le tracce pubbliche (camptocamp + OpenStreetMap), senza doppioni (territorio/tracce/)
- - <uscita_locale>/gulliver.json  tracce Gulliver (solo uso personale, nella cartella dati Piemonte3D)
+ - <uscita_locale>/tracce.json  file completo con anche Gulliver (solo uso personale: cartella dati Piemonte3D/tracce/, non nel repository)
 Formato: {"v":2,"t":[[sport, nome, fonte, difficoltà, dislivello_m, lunghezza_m, link, [[x,y,h, dx,dy,dh, ...], ...]], ...]}
 x,y UTM 32N in metri, h quota dal DTM 50 m in metri; i pezzi successivi al primo punto sono differenze.
-Il file Gulliver ha lo stesso formato e in più "copre": i link OSM che una sua gita contiene già.
+Il file locale ha lo stesso formato; lì i percorsi OSM contenuti in una gita Gulliver sono tolti.
 """
 import sys, os, re, json, glob, math
 from xml.etree import ElementTree as ET
@@ -82,9 +82,7 @@ for sp, lst in repo.items():
     p = os.path.join(out_repo, sp + '.json')
     json.dump({'v': 1, 't': lst}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     tot += os.path.getsize(p); print(sp, len(lst), os.path.getsize(p) // 1024, 'kB')
-p = os.path.join(out_loc, 'gulliver.json')
-json.dump({'v': 1, 't': loc}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-print('gulliver', len(loc), os.path.getsize(p) // 1024, 'kB; repo', tot // 1024, 'kB; punti', npt)
+print('gulliver', len(loc), '; punti', npt)
 
 # ---- doppioni con OpenStreetMap: una traccia OSM che sta per l'80% entro 150 m da una traccia camptocamp/Gulliver
 # dello stesso sport è la stessa gita (o un suo pezzo, es. il tratto attrezzato di una ferrata): resta la gita completa.
@@ -116,11 +114,14 @@ for sp, lst in repo.items():
     repo[sp] = tieni
 for f in glob.glob(os.path.join(out_repo, '??.json')): os.remove(f)
 tutte = [[sp] + t for sp, lst in repo.items() for t in lst]
-if os.environ.get('GULLIVER_PUBBLICO'):   # scelta di Eli: anche Gulliver nel file pubblico, e allora gli OSM coperti si tolgono
-    tutte = [r for r in tutte if not (r[2] == 'osm' and r[6] in set(copre))] + loc; loc = []; copre = []
 p = os.path.join(out_repo, 'tracce.json')
 json.dump({'v': 2, 't': tutte}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('tracce.json', len(tutte), os.path.getsize(p) // 1024, 'kB')
-json.dump({'v': 1, 'copre': copre, 't': loc}, open(os.path.join(out_loc, 'gulliver.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+# file locale completo (solo uso personale, cartella dati Piemonte3D/tracce/): tutte le tracce, Gulliver compreso, senza doppioni
+for f in glob.glob(os.path.join(out_loc, '*.json')): os.remove(f)
+cs = set(copre); completo = [r for r in tutte if not (r[2] == 'osm' and r[6] in cs)] + loc
+p = os.path.join(out_loc, 'tracce.json')
+json.dump({'v': 2, 't': completo}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print('locale tracce.json', len(completo), os.path.getsize(p) // 1024, 'kB')
 print('OSM tolte perché uguali a camptocamp:', tolte, '; nascoste se c\'è Gulliver:', len(copre))
 for sp, lst in repo.items(): print(sp, len(lst))

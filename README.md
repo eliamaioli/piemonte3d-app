@@ -351,8 +351,8 @@ toccando una traccia si apre il profilo altimetrico con nome, difficoltà, lungh
 
 **Fonti.** camptocamp.org (licenza CC BY-SA), percorsi segnati di OpenStreetMap (ODbL: scialpinismo, ciaspole, ferrate, MTB,
 fondo; i sentieri escursionistici OSM restano nella scheda Sentieri) e Gulliver.it. Le tracce Gulliver non hanno una licenza
-libera: **non sono nel repository**. La pagina le legge solo se nella cartella dei dati Piemonte3D c'è il file locale
-`tracce/gulliver.json` (uso personale).
+libera: **non sono nel repository**. Esiste una copia locale completa, `tracce/tracce.json` nella cartella dei dati Piemonte3D
+(uso personale, si passa a mano o da Drive): se c'è, la pagina usa quella; altrimenti scarica quella pubblica da `main`.
 
 **Calcolo** (fatto una volta, `territorio/tracce_gpx/`): i dati sono raccolti dal browser (camptocamp con la sua API, OSM con
 Overpass, Gulliver dalle schede), perché dal container quei siti non rispondono. Poi:
@@ -361,9 +361,9 @@ Overpass, Gulliver dalle schede), perché dal container quei siti non rispondono
    Tolgono anche i doppioni tra siti diversi: stessa partenza (entro 1 km), stesso punto più alto (entro 300 m) e percorso
    sovrapposto (80%/70% entro 150 m). Resta la traccia che arriva più in alto.
 2. `prepara_pagina.py` semplifica le tracce (15 m, 25 m per MTB ed escursionismo), mette le quote del DTM 50 m e scrive
-   **un solo file** `territorio/tracce/tracce.json` con tutte le tracce pubbliche (camptocamp + OSM, senza doppioni) e il file
-   locale `gulliver.json`. Toglie i percorsi OSM che stanno per l'80% su una gita camptocamp. Quelli che stanno su una gita
-   Gulliver li elenca in `copre`, e la pagina li nasconde solo se c'è il file Gulliver.
+   **un solo file** `territorio/tracce/tracce.json` con tutte le tracce pubbliche (camptocamp + OSM, senza doppioni) e la copia
+   locale completa `tracce.json` con anche Gulliver. Toglie i percorsi OSM che stanno per l'80% su una gita camptocamp (e,
+   nella copia locale, anche su una gita Gulliver): resta la gita completa.
 
 **File.** `territorio/tracce/tracce.json` (circa 535 kB):
 `{"v":2,"t":[[sport, nome, fonte, difficoltà, salita_m, lunghezza_m, link, [[x,y,h, dx,dy,dh, ...], ...]], ...]}`, con sport

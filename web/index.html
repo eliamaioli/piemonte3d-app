@@ -1188,14 +1188,14 @@ cvs.addEventListener('touchmove', e => {
     window.addEventListener('pagehide', save);
   }
 
-  // ---- Tracce GPX per sport (Sentieri > Tracce GPX, Eli 17 dic 2026): camptocamp + OpenStreetMap da territorio/tracce/<sport>.json,
-  // Gulliver solo se c'è il file locale tracce/gulliver.json nella cartella dei dati (non è pubblicabile nel repository).
+  // ---- Tracce GPX per sport (Sentieri > Tracce GPX, Eli 17 dic 2026): un solo file con tutte le tracce senza doppioni
+  // (camptocamp, OpenStreetMap e, solo nella copia locale, Gulliver che non è pubblicabile nel repository).
   // Ogni traccia: [sport, nome, fonte, difficoltà, dislivello, lunghezza, link, [[x,y,h, dx,dy,dh, ...], ...]], UTM 32N in metri.
   {
     const SP = [['sa', 'Scialpinismo', 0x1f6feb], ['sr', 'Sci ripido', 0x0b1f7a], ['ci', 'Ciaspole', 0x12a5b9], ['al', 'Alpinismo', 0xd62728],
                 ['fe', 'Vie ferrate', 0x8c564b], ['mb', 'MTB', 0xe05fb0], ['es', 'Escursionismo', 0x2ca02c], ['fo', 'Sci di fondo', 0x6b6b6b]];
     const FONTE = {camptocamp: 'camptocamp.org', osm: 'OpenStreetMap', gulliver: 'Gulliver.it'};
-    const GX = {on: false, sp: {}, loc: null};
+    const GX = {on: false, sp: {}};
     const WB = LM.clone(); WB.uniforms = {uW: {value: 4.4}, uRes: LM.uniforms.uRes, uC: {value: new THREE.Color(0xffffff)}, uEx: LM.uniforms.uEx};
     const hex = c => '#' + c.toString(16).padStart(6, '0');
     const ico = c => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'><rect width='60' height='40' fill='#e4e8d8'/><path d='M0 40 L0 24 L16 8 L28 18 L42 4 L60 20 L60 40Z' fill='#c9cfb4'/><path d='M6 36 Q16 26 24 26 T38 14 L48 7' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='round'/><path d='M6 36 Q16 26 24 26 T38 14 L48 7' fill='none' stroke='${hex(c)}' stroke-width='3.4' stroke-linecap='round'/></svg>`)}") center/cover`;
@@ -1203,7 +1203,6 @@ cvs.addEventListener('touchmove', e => {
     const prep = (t, sp) => { const parts = t[6].map(decode); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       const km = parts.map(q => q.map(p => { const x = (p[0] - cx) / 1000, z = -(p[1] - cy) / 1000; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); return [x, (p[2] + 3) / 1000, z]; }));
       return {t, sp, parts, km, b: [x0, x1, z0, z1]}; };
-    const getLoc = () => GX.loc || (GX.loc = fetch('tracce/gulliver.json').then(r => r.ok ? r.json() : null).catch(() => null));
     function info(){
       const on = SP.filter(s => GX.sp[s[0]] && GX.sp[s[0]].on);
       if (!on.length) { $('gxInfo').textContent = 'Scegli uno o più sport: le tracce compaiono sulla mappa. Tocca una traccia per il profilo e la scheda.'; return; }
@@ -1211,12 +1210,12 @@ cvs.addEventListener('touchmove', e => {
       const wait = on.some(s => !GX.sp[s[0]].list);
       $('gxInfo').textContent = wait ? 'Carico le tracce…' : `${tot.toLocaleString('it-IT')} tracce (` + Object.keys(n).map(k => `${n[k].toLocaleString('it-IT')} ${FONTE[k] || k}`).join(', ') + '). Tocca una traccia per il profilo e la scheda.';
     }
-    // un solo file pubblico con tutte le tracce (territorio/tracce/tracce.json), più il file locale Gulliver se c'è
+    // un solo file con tutte le tracce: prima quello locale completo (cartella dati Piemonte3D/tracce/tracce.json, con anche
+    // Gulliver, solo uso personale), se non c'è quello pubblico senza Gulliver (territorio/tracce/tracce.json su main)
     let ALL = null;
-    const getAll = () => ALL || (ALL = Promise.all([getJSON(BOS + 'tracce/tracce.json', 864e5).catch(() => null), getLoc()]).then(([pub, loc]) => {
-      const cp = new Set(loc && loc.copre || []), out = {};   // percorsi OSM che una gita Gulliver contiene già: resta la gita
-      for (const t of [...(pub ? pub.t : []), ...(loc ? loc.t : [])]) { if (t[2] === 'osm' && cp.has(t[6])) continue; (out[t[0]] = out[t[0]] || []).push(prep(t.slice(1), t[0])); }
-      return out; }));
+    const getAll = () => ALL || (ALL = fetch('tracce/tracce.json').then(r => r.ok ? r.json() : null).catch(() => null)
+      .then(loc => loc || getJSON(BOS + 'tracce/tracce.json', 864e5).catch(() => null)).then(d => {
+        const out = {}; if (d) for (const t of d.t) (out[t[0]] = out[t[0]] || []).push(prep(t.slice(1), t[0])); return out; }));
     async function load(k){ const S = GX.sp[k]; if (!S.list) S.list = (await getAll())[k] || []; return S.list; }
     function draw1(k){
       const S = GX.sp[k];
