@@ -17,6 +17,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
+| Valanghe potenziali | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
 | Nuvole previste | `arome.py`, `ecmwf.py` | `b.png`, `c.png` | strati di nubi 3D, nebbia sul terreno |
 | Precipitazioni | `arome.py`, `ecmwf.py` + `precip.py` | `p.png` | quantità e tipo lungo il versante |
 | Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
@@ -260,6 +261,52 @@ Lo shader usa un solo sampler in più (16 su 16): un atlante con tutta l'area a 
 di 20 x 20 km a 10 m. Il byte della texture tiene la classe (1-3) e il bordo (+4); i bit da 8 in su restano liberi per le stime.
 Rifare il calcolo: `python3 territorio/valanghe_storico.py <cartella dei dati della mappa con g5/ e t50/> <cartella SIVA> territorio/valanghe`
 (la cartella SIVA si riempie da sola la prima volta).
+
+## Valanghe potenziali (Mappe del territorio > Valanghe potenziali, 17 dic 2026)
+
+Stima statistica, non sostituisce il bollettino valanghe: dice dove il terreno è *adatto* alle valanghe, non se oggi c'è pericolo.
+`territorio/valanghe_potenziali.py` impara dal terreno delle valanghe documentate dal SIVA (vedi sopra) e lo cerca altrove.
+
+**Come funziona, in parole semplici.** La montagna è divisa in celle di 25 m. Per ogni cella lo script guarda il terreno: quota,
+pendenza (media, massima, quanta parte è tra 28° e 60°), esposizione, forma del versante (concavo, convesso, canale, cresta),
+quanto è in alto rispetto ai dintorni, il bosco, il vento che porta neve (indice di Winstral) e i segni già calcolati da
+`terreno/terreno.py`. Le celle "sì" sono la parte alta delle valanghe documentate (classi 1 e 2); le celle "no" sono
+dentro l'area che Arpa e la Provincia di Cuneo hanno davvero controllato e lontane da ogni valanga (fuori dall'area mappata
+"nessuna valanga" vuol dire solo "nessuno ha guardato", e lì non si impara niente). Una regressione logistica impara quanto pesa
+ogni dato; poi la stima vale solo dove `terreno.py` vede già una possibile zona di distacco (30-60°).
+**Distacco** in 3 livelli: probabile / possibile / poco probabile = le soglie che sulle valli di costruzione ritrovano il 60, 80
+e 90% delle valanghe. **Arrivo**: da ogni cella di distacco almeno possibile si segue la discesa con la linea dell'energia
+(come in `terreno.py`), con l'angolo alfa misurato sulle valanghe vere: 30,6° (metà delle valanghe arriva almeno lì: frequente),
+26,6° (un quarto: raro), 21,9° (una su venti: eccezionale).
+
+**Verifica onesta, a valli intere.** Il modello è costruito senza 5 valli (Ossola, Valsesia, Valle di Susa, Valle Gesso, Valle di Viù;
+la Val Maira resta tra quelle di costruzione) e provato solo lì, su 1.447 valanghe che non ha mai visto. Una valanga è "ritrovata"
+se almeno metà della sua zona di distacco è segnata.
+
+| metodo | valanghe ritrovate | terreno di montagna segnato |
+|---|---|---|
+| regola fissa 30-60° | 90% | 56% |
+| solo pendenza (logistica) | 79% | 42% |
+| **logistica su tutti i dati + filtro 30-60° (scelto)** | **80%** | **21%** |
+| gradient boosting (alberi) | uguale alla logistica a parità di terreno, ma la soglia scelta in costruzione non tiene sulle valli nuove | |
+
+A parità di terreno segnato (22%) la regola fissa ritrova il 70%, la sola pendenza il 39%, la logistica l'80%. Per valle: Ossola 88%,
+Valle di Viù 86%, Valle di Susa 79%, Valsesia 78%, Valle Gesso 75%. Arrivo, stesse valli (1.453 valanghe): il punto di arresto vero
+è dentro l'arrivo frequente nel 71% dei casi, raro 87%, eccezionale 96%; in cambio l'arrivo copre il 41/47/52% del terreno fuori
+dai perimetri noti (molti fondovalle sono raggiunti "in teoria": la linea dell'energia non conosce boschi e opere di difesa).
+Cosa conta di più (perdita di qualità togliendo un gruppo di dati): la quota (le valanghe partono soprattutto tra 2.000 e 2.400 m)
+e la posizione sul versante; molto meno la forma e la pendenza fine; bosco, esposizione e vento quasi niente, a parità del resto.
+Senza la quota servirebbe segnare il 31% del terreno per ritrovare lo stesso 79%.
+**Provati e scartati**: nomi dei luoghi (toponimi "valanga", "lavina": in OSM troppo pochi), copertura del suolo ESA WorldCover
+(gli arbusteti di ontano verde, segno classico di valanghe frequenti, non si distinguono: 0,03% del terreno), clima della neve
+per blocco da CERRA (scelto con Eli di stimare solo la topografia valanghifera; il clima serve al giorno per giorno, parte 3).
+
+Nella pagina: viola sfumato (più carico = più probabile) e righe blu dove arrivano (più fitte = più frequenti), senza bordo, sotto
+le valanghe storiche che restano a colori pieni con il bordo. Nessun sampler in più: stesso atlante delle storiche, livello di
+distacco nei bit 8-16 e di arrivo nei bit 32-128 del byte. Al tocco: livelli e l'avviso fisso.
+Rifare il calcolo (servono g5/ della mappa, t5/ e sx/ di `terreno.py`, la cartella SIVA e una cartella di lavoro), in quest'ordine:
+`celle`, `verifica`, `arrivo`, `mappa` (vedi l'intestazione dello script); circa un'ora su 4 core. La parte 3 (giorni di valanghe dal
+meteo CERRA 1985-2021 per zona) è nello stesso script, sottocomandi `giorni` e `giornaliero`, ancora non nella pagina.
 
 ## Pulizia delle schede (15 dic 2026)
 - Pagina: un solo blocco per scaricare, decodificare, accendere e aggiornare le schede meteo e neve (prima 9 copie quasi uguali);
