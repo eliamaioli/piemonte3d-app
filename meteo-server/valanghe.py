@@ -1,4 +1,4 @@
-"""Valanghe oggi (pagina: Mappe del territorio > Valanghe oggi; dal 17 dic 2026, parte 3 della Issue #45).
+"""Valanghe oggi (pagina: Mappe del territorio > Bollettino valanghe e Previsione meteo valanghe; dal 17 dic 2026, parte 3 della Issue #45).
 Per ognuna delle 14 microzone del bollettino valanghe del Piemonte (regioni EAWS IT-21-..):
 1. il bollettino valanghe di Arpa Piemonte, pubblicato sulla piattaforma AINEVA in formato CAAML v6 (CC BY 4.0), di oggi e,
    dopo le 17, di domani: grado di pericolo sotto e sopra la quota limite, problemi valanghivi con esposizioni e quote;

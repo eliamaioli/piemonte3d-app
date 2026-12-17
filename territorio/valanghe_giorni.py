@@ -1,5 +1,5 @@
 """Valanghe giorno per giorno (parte 3 della Issue #45): l'indice meteo di attivita' valanghiva spontanea per microzona del
-bollettino, usato ogni ora da meteo-server/valanghe.py (scheda "Valanghe oggi").
+bollettino, usato ogni ora da meteo-server/valanghe.py (schede "Bollettino valanghe" e "Previsione meteo valanghe").
 
 Uso, in quest'ordine (<lavoro> = cartella di appoggio, fuori dal repository):
   python3 valanghe_giorni.py microzone  <lavoro>            confini delle 14 microzone (EAWS, IT-21) sulla griglia delle valanghe,
