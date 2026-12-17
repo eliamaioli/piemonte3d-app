@@ -229,7 +229,8 @@ senza passare su pendenze oltre 25°; fuori da acqua, costruito e ghiaccio (ESA 
 sono tolti anche quando WorldCover non li vede (bacini, laghetti).
 Punteggio 0-100: 30% quanto è piano, 25% superficie, 20% vicinanza al bosco, 25% vicinanza al sentiero.
 Risultato del 15 dic 2026 (carta del bosco con Copertura10): 1.212 posti, 68 ha piani. Nella pagina: pallini colorati per punteggio, da vicino (sotto 6 km) le celle
-piane da 5 m, cursori per pendenza media, distanza dal bosco e dal sentiero e superficie minima; tocca un posto per i dettagli.
+piane da 5 m, cursori per pendenza media, distanza dal bosco e dal sentiero e superficie minima (in un riquadro fisso sulla mappa,
+in basso a destra, visibile finché Yurta è acceso; nel pannello restano legenda e conteggio); tocca un posto per i dettagli.
 Rifare il calcolo: `python3 territorio/yurta.py <g5> <uscita di terreno.py con t5/ e bosco/> <cartella con trails/> territorio/yurta.json`.
 
 ## Pulizia delle schede (15 dic 2026)
