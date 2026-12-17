@@ -204,6 +204,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button id="nmHut" aria-pressed="true">Rifugi</button>
     <button id="nmWater" aria-pressed="true">Laghi</button>
   </div>
+  <div id="hdbox" hidden><span class="lab">Foto ad alta definizione</span>
+  <div class="row"><button id="hdbtn">Installa foto HD (hi5.zip)</button></div><div id="hdmsg" style="font-size:13px;color:var(--mut)"></div></div>
   <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
   <p style="font-size:11px;color:var(--mut);margin:14px 0 0">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME (Licence Ouverte 2.0) ed ECMWF (CC BY 4.0) · misure ARPA Piemonte · satelliti Copernicus Sentinel (ESA) · nuvole Meteosat © EUMETSAT</p>
   <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:8px 0 4px"></p>
@@ -1232,6 +1234,13 @@ cvs.addEventListener('touchmove', e => {
   window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2, cv3.height / 2); LM.uniforms.uEx.value = st.ex; };
 }
 
+// HD photos missing (hi5.zip not there at the first start): offer to install them, only if the app finds hi5.zip in Download
+if (window.App && App.importaHD && App.trovaHD) {
+  window.hdStato = () => { let t = ''; try { t = HI5.size ? '' : App.trovaHD(); } catch (e) {}
+    $('hdbox').hidden = !t; if (t) $('hdmsg').textContent = 'Trovato ' + t + ' nella cartella Download: installalo per avere il tasto Foto HD in Aerea, sotto i 2,5 km.'; };
+  $('hdbtn').onclick = () => { $('hdbtn').disabled = true; $('hdmsg').textContent = 'Installo le foto HD… (alcuni minuti, tieni lo schermo acceso)'; App.importaHD(); };
+  window.prog = (p, m) => { if (p < 0) { $('hdmsg').textContent = m; $('hdbtn').disabled = false; } else $('hdmsg').textContent = p >= 100 ? m + ': ricarico la mappa…' : 'Installazione foto HD ' + p + '%'; };
+}
 $('gps').onclick = gpsToggle;
 {
   const pn = document.querySelector('.panel'), W = () => pn.getBoundingClientRect().width;
