@@ -270,6 +270,9 @@ frequenza; dal catasto gli eventi con la data e i danni (la tabella ha una riga 
 descrizione degli eventi 2018-2025. I campi a codice della scheda sono decodificati confrontandoli con le schede online di Arpa.
 
 Nella pagina: perimetri colorati per classe con il bordo pieno, sopra qualunque mappa; tocca una valanga per la scheda.
+La scheda mostra solo eccezionalità (dalla frequenza di Arpa: frequente, periodica, eccezionale, storica), come è stata
+rilevata (misurata sul terreno o da testimonianze, da immagine cioè foto aerea, da carta d'archivio) e l'ultimo evento noto;
+quote, pendenza, angolo alfa, forma ed elenco degli eventi stanno in "Dettagli", chiuso (richiesta di Eli, 18 dic 2026).
 Lo shader usa un solo sampler in più (16 su 16): un atlante con tutta l'area a 100 m e, da vicino (sotto 15 km), una finestra
 di 20 x 20 km a 10 m. Il byte della texture tiene la classe (1-3) e il bordo (+4); i bit da 8 in su restano liberi per le stime.
 Rifare il calcolo: `python3 territorio/valanghe_storico.py <cartella dei dati della mappa con g5/ e t50/> <cartella SIVA> territorio/valanghe`
