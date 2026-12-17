@@ -17,6 +17,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
+| Topografia valanghifera | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
 | Nuvole previste | `arome.py`, `ecmwf.py` | `b.png`, `c.png` | strati di nubi 3D, nebbia sul terreno |
 | Precipitazioni | `arome.py`, `ecmwf.py` + `precip.py` | `p.png` | quantità e tipo lungo il versante |
 | Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
@@ -260,6 +261,87 @@ Lo shader usa un solo sampler in più (16 su 16): un atlante con tutta l'area a 
 di 20 x 20 km a 10 m. Il byte della texture tiene la classe (1-3) e il bordo (+4); i bit da 8 in su restano liberi per le stime.
 Rifare il calcolo: `python3 territorio/valanghe_storico.py <cartella dei dati della mappa con g5/ e t50/> <cartella SIVA> territorio/valanghe`
 (la cartella SIVA si riempie da sola la prima volta).
+
+## Topografia valanghifera (Mappe del territorio > Topografia valanghifera, 17 dic 2026)
+
+Stima statistica, non sostituisce il bollettino valanghe: dice dove il terreno è *adatto* alle valanghe, non se oggi c'è pericolo.
+(Prima si chiamava "Valanghe potenziali": script e file mantengono quel nome.) `territorio/valanghe_potenziali.py` impara dal terreno delle valanghe documentate dal SIVA (vedi sopra) e lo cerca altrove.
+
+**Come funziona, in parole semplici.** La montagna è divisa in celle di 25 m. Per ogni cella lo script guarda il terreno: quota,
+pendenza (media, massima, quanta parte è tra 28° e 60°), esposizione, forma del versante (concavo, convesso, canale, cresta),
+quanto è in alto rispetto ai dintorni, il vento che porta neve (indice di Winstral), i segni già calcolati da
+`terreno/terreno.py` e il bosco della Carta forestale 2016 (`territorio/bosco10`): quota di cella per tipo (sempreverdi, larice
+e cembro, latifoglie, arbusteti di ontano verde, alberi fuori carta) e per densità (fitto, rado, molto rado), bosco nei 125 m
+attorno e quota rispetto al limite del bosco. Le celle "sì" sono la parte alta delle valanghe documentate (classi 1 e 2); le celle "no" sono
+dentro l'area che Arpa e la Provincia di Cuneo hanno davvero controllato e lontane da ogni valanga (fuori dall'area mappata
+"nessuna valanga" vuol dire solo "nessuno ha guardato", e lì non si impara niente). Una regressione logistica impara quanto pesa
+ogni dato; poi la stima vale solo dove `terreno.py` vede già una possibile zona di distacco (30-60°).
+**Distacco** in 3 livelli: probabile / possibile / poco probabile = le soglie che sulle valli di costruzione ritrovano il 60, 80
+e 90% delle valanghe. **Arrivo**: da ogni cella di distacco almeno possibile si segue la discesa con la linea dell'energia
+(come in `terreno.py`), con l'angolo alfa misurato sulle valanghe vere: 30,6° (metà delle valanghe arriva almeno lì: frequente),
+26,6° (un quarto: raro), 21,9° (una su venti: eccezionale).
+
+**Verifica onesta, a valli intere.** Il modello è costruito senza 5 valli (Ossola, Valsesia, Valle di Susa, Valle Gesso, Valle di Viù;
+la Val Maira resta tra quelle di costruzione) e provato solo lì, su 1.447 valanghe che non ha mai visto. Una valanga è "ritrovata"
+se almeno metà della sua zona di distacco è segnata.
+
+| metodo | valanghe ritrovate | terreno di montagna segnato |
+|---|---|---|
+| regola fissa 30-60° | 90% | 56% |
+| solo pendenza (logistica) | 79% | 42% |
+| **logistica su tutti i dati, bosco della carta compreso, + filtro 30-60° (scelto)** | **79%** | **21%** |
+| gradient boosting (alberi) | uguale alla logistica a parità di terreno, ma la soglia scelta in costruzione non tiene sulle valli nuove | |
+
+A parità di terreno segnato (22%, modello senza la carta del bosco) la regola fissa ritrova il 70%, la sola pendenza il 39%, la
+logistica l'80%. Per valle (modello scelto): Ossola 86%, Valle di Viù 86%, Valle di Susa 79%, Valsesia 74%, Valle Gesso 74%.
+Arrivo, stesse valli (1.453 valanghe): il punto di arresto vero è dentro l'arrivo frequente nel 70% dei casi, raro 87%,
+eccezionale 95%; in cambio l'arrivo copre il 40/46/51% del terreno fuori dai perimetri noti (molti fondovalle sono raggiunti
+"in teoria": la linea dell'energia non conosce le opere di difesa).
+Cosa conta di più (perdita di AUC mescolando un gruppo di dati, valli tenute fuori): quota 0,19 (le valanghe partono soprattutto
+tra 2.000 e 2.400 m), posizione sul versante 0,14, forma 0,05, pendenza fine 0,02; bosco, esposizione e vento quasi niente, a
+parità del resto. **Il bosco della carta (tipo e densità)** è nel modello ma cambia poco: 79% di valanghe ritrovate con il 20,8%
+di terreno, contro 80% con il 21,8% senza. I pesi hanno il verso giusto (bosco fitto sempreverde attorno: meno probabile;
+arbusteti di ontano verde attorno: più probabile; conta soprattutto la quota rispetto al limite del bosco), ma le zone di
+distacco sono quasi tutte sopra il bosco e la quota lo dice già. **Freno del bosco sull'arrivo** (la linea dell'energia scende
+di più nel bosco fitto, pieno nei sempreverdi, meno in latifoglie e larice, niente negli arbusteti), provato e tenuto a zero:
+con il freno più leggero l'arrivo frequente ritrova il 66% degli arresti veri invece del 70% e risparmia solo l'1,7% di terreno,
+peggio che cambiare l'angolo alfa; le valanghe documentate attraversano spesso il bosco della carta (i corridoi delle valanghe
+grandi). Lo script lo lascia regolabile (`FRENO=frequente,raro,eccezionale`).
+Senza la quota servirebbe segnare il 31% del terreno per ritrovare lo stesso 79%.
+**Tipo di suolo (richiesta di Eli, 17 dic 2026), provato e non tenuto.** Tre aggiunte al modello di distacco, provate una alla volta
+sulle stesse 5 valli tenute fuori: (1) rugosità dal DTM 5 m (deviazione standard del residuo dopo un filtro di 15 e 25 m,
+VRM su 3x3 e 5x5 celle); (2) prato, roccia, ghiacciaio e arbusti da ESA WorldCover 2021 (10 m; la Carta forestale del Piemonte
+ha solo le classi del bosco, il suo WMS non ha prati né rocce); (3) verde estivo da Sentinel-2 (mediana dell'NDVI delle 12
+scene meno nuvolose di luglio-agosto 2023 e 2024, senza nuvole, ombre e neve; quota di cella verde e quota nuda).
+
+| modello di distacco | valanghe ritrovate | terreno segnato | AUC |
+|---|---|---|---|
+| **terreno + bosco (scelto)** | **78,9%** | **20,8%** | **0,880** |
+| + rugosità | 78,4% | 20,6% | 0,880 |
+| + copertura WorldCover | 78,3% | 20,7% | 0,880 |
+| + verde Sentinel-2 | 78,9% | 20,8% | 0,880 |
+| + tutto il suolo | 78,4% | 20,6% | 0,879 |
+
+Perdita di AUC mescolando il gruppo: rugosità 0,000, WorldCover 0,004, Sentinel-2 −0,005, tutto il suolo −0,003. Le
+differenze stanno dentro un punto in totale e dentro 3 punti per valle, in tutti e due i versi (a parità di terreno tutte
+le varianti ritrovano il 79%): il suolo non aiuta (la pendenza fine e la quota dicono già dove
+c'è roccia o prato) e resta fuori dal modello. Lo script tiene i comandi `suolo` e `verde` e le varianti in `verifica` per rifare
+la prova.
+**Bordo dei blocchi dell'arrivo**: la linea dell'energia si calcola su blocchi da 10 km con 2,5 km di margine (prima 1 km). Righe
+blu diverse ai due lati di un confine di blocco: 19,0% (prima 19,9%), contro 17,4% tra colonne vicine dentro i blocchi; con 5 km
+di margine il risultato è identico a 2,5 km. Il resto della differenza viene dalla stima di distacco, fatta a blocchi.
+**Provati e scartati**: nomi dei luoghi (toponimi "valanga", "lavina": in OSM troppo pochi), copertura del suolo ESA WorldCover
+come regola fissa (gli arbusteti di ontano verde, segno classico di valanghe frequenti, non si distinguono: 0,03% del terreno), clima della neve
+per blocco da CERRA (scelto con Eli di stimare solo la topografia valanghifera; il clima serve al giorno per giorno, parte 3).
+
+Nella pagina: viola sfumato (più carico = più probabile) e righe blu dove arrivano, senza bordo, sotto
+le valanghe storiche che restano a colori pieni con il bordo. Nessun sampler in più: stesso atlante delle storiche, livello di
+distacco nei bit 8-16 e di arrivo nei bit 32-128 del byte. All'accensione le righe blu mostrano solo l'arrivo frequente;
+la casella "mostra anche l'arrivo raro ed eccezionale (caso peggiore)" nella legenda aggiunge gli altri due (più fitte = più
+frequenti; uniform `uVpA`). Al tocco: livelli (l'arrivo solo se mostrato) e l'avviso fisso.
+Rifare il calcolo (servono g5/ della mappa, t5/ e sx/ di `terreno.py`, la cartella SIVA e una cartella di lavoro), in quest'ordine:
+`celle`, `bosco`, `verifica`, `arrivo`, `mappa` (vedi l'intestazione dello script); circa un'ora su 4 core. Solo per le prove:
+`suolo`, `verde scarica` / `verde celle` (prima di `verifica`, aggiungono le colonne del suolo) e `confini` (dopo `arrivo`).
 
 ## Pulizia delle schede (15 dic 2026)
 - Pagina: un solo blocco per scaricare, decodificare, accendere e aggiornare le schede meteo e neve (prima 9 copie quasi uguali);
