@@ -269,8 +269,10 @@ Stima statistica, non sostituisce il bollettino valanghe: dice dove il terreno �
 
 **Come funziona, in parole semplici.** La montagna è divisa in celle di 25 m. Per ogni cella lo script guarda il terreno: quota,
 pendenza (media, massima, quanta parte è tra 28° e 60°), esposizione, forma del versante (concavo, convesso, canale, cresta),
-quanto è in alto rispetto ai dintorni, il bosco, il vento che porta neve (indice di Winstral) e i segni già calcolati da
-`terreno/terreno.py`. Le celle "sì" sono la parte alta delle valanghe documentate (classi 1 e 2); le celle "no" sono
+quanto è in alto rispetto ai dintorni, il vento che porta neve (indice di Winstral), i segni già calcolati da
+`terreno/terreno.py` e il bosco della Carta forestale 2016 (`territorio/bosco10`): quota di cella per tipo (sempreverdi, larice
+e cembro, latifoglie, arbusteti di ontano verde, alberi fuori carta) e per densità (fitto, rado, molto rado), bosco nei 125 m
+attorno e quota rispetto al limite del bosco. Le celle "sì" sono la parte alta delle valanghe documentate (classi 1 e 2); le celle "no" sono
 dentro l'area che Arpa e la Provincia di Cuneo hanno davvero controllato e lontane da ogni valanga (fuori dall'area mappata
 "nessuna valanga" vuol dire solo "nessuno ha guardato", e lì non si impara niente). Una regressione logistica impara quanto pesa
 ogni dato; poi la stima vale solo dove `terreno.py` vede già una possibile zona di distacco (30-60°).
@@ -287,15 +289,24 @@ se almeno metà della sua zona di distacco è segnata.
 |---|---|---|
 | regola fissa 30-60° | 90% | 56% |
 | solo pendenza (logistica) | 79% | 42% |
-| **logistica su tutti i dati + filtro 30-60° (scelto)** | **80%** | **21%** |
+| **logistica su tutti i dati, bosco della carta compreso, + filtro 30-60° (scelto)** | **79%** | **21%** |
 | gradient boosting (alberi) | uguale alla logistica a parità di terreno, ma la soglia scelta in costruzione non tiene sulle valli nuove | |
 
-A parità di terreno segnato (22%) la regola fissa ritrova il 70%, la sola pendenza il 39%, la logistica l'80%. Per valle: Ossola 88%,
-Valle di Viù 86%, Valle di Susa 79%, Valsesia 78%, Valle Gesso 75%. Arrivo, stesse valli (1.453 valanghe): il punto di arresto vero
-è dentro l'arrivo frequente nel 71% dei casi, raro 87%, eccezionale 96%; in cambio l'arrivo copre il 41/47/52% del terreno fuori
-dai perimetri noti (molti fondovalle sono raggiunti "in teoria": la linea dell'energia non conosce boschi e opere di difesa).
-Cosa conta di più (perdita di qualità togliendo un gruppo di dati): la quota (le valanghe partono soprattutto tra 2.000 e 2.400 m)
-e la posizione sul versante; molto meno la forma e la pendenza fine; bosco, esposizione e vento quasi niente, a parità del resto.
+A parità di terreno segnato (22%, modello senza la carta del bosco) la regola fissa ritrova il 70%, la sola pendenza il 39%, la
+logistica l'80%. Per valle (modello scelto): Ossola 86%, Valle di Viù 86%, Valle di Susa 79%, Valsesia 74%, Valle Gesso 74%.
+Arrivo, stesse valli (1.453 valanghe): il punto di arresto vero è dentro l'arrivo frequente nel 70% dei casi, raro 87%,
+eccezionale 95%; in cambio l'arrivo copre il 40/46/51% del terreno fuori dai perimetri noti (molti fondovalle sono raggiunti
+"in teoria": la linea dell'energia non conosce le opere di difesa).
+Cosa conta di più (perdita di AUC mescolando un gruppo di dati, valli tenute fuori): quota 0,19 (le valanghe partono soprattutto
+tra 2.000 e 2.400 m), posizione sul versante 0,14, forma 0,05, pendenza fine 0,02; bosco, esposizione e vento quasi niente, a
+parità del resto. **Il bosco della carta (tipo e densità)** è nel modello ma cambia poco: 79% di valanghe ritrovate con il 20,8%
+di terreno, contro 80% con il 21,8% senza. I pesi hanno il verso giusto (bosco fitto sempreverde attorno: meno probabile;
+arbusteti di ontano verde attorno: più probabile; conta soprattutto la quota rispetto al limite del bosco), ma le zone di
+distacco sono quasi tutte sopra il bosco e la quota lo dice già. **Freno del bosco sull'arrivo** (la linea dell'energia scende
+di più nel bosco fitto, pieno nei sempreverdi, meno in latifoglie e larice, niente negli arbusteti), provato e tenuto a zero:
+con il freno più leggero l'arrivo frequente ritrova il 66% degli arresti veri invece del 70% e risparmia solo l'1,7% di terreno,
+peggio che cambiare l'angolo alfa; le valanghe documentate attraversano spesso il bosco della carta (i corridoi delle valanghe
+grandi). Lo script lo lascia regolabile (`FRENO=frequente,raro,eccezionale`).
 Senza la quota servirebbe segnare il 31% del terreno per ritrovare lo stesso 79%.
 **Provati e scartati**: nomi dei luoghi (toponimi "valanga", "lavina": in OSM troppo pochi), copertura del suolo ESA WorldCover
 (gli arbusteti di ontano verde, segno classico di valanghe frequenti, non si distinguono: 0,03% del terreno), clima della neve
@@ -305,8 +316,7 @@ Nella pagina: viola sfumato (più carico = più probabile) e righe blu dove arri
 le valanghe storiche che restano a colori pieni con il bordo. Nessun sampler in più: stesso atlante delle storiche, livello di
 distacco nei bit 8-16 e di arrivo nei bit 32-128 del byte. Al tocco: livelli e l'avviso fisso.
 Rifare il calcolo (servono g5/ della mappa, t5/ e sx/ di `terreno.py`, la cartella SIVA e una cartella di lavoro), in quest'ordine:
-`celle`, `verifica`, `arrivo`, `mappa` (vedi l'intestazione dello script); circa un'ora su 4 core. La parte 3 (giorni di valanghe dal
-meteo CERRA 1985-2021 per zona) è nello stesso script, sottocomandi `giorni` e `giornaliero`, ancora non nella pagina.
+`celle`, `bosco`, `verifica`, `arrivo`, `mappa` (vedi l'intestazione dello script); circa un'ora su 4 core.
 
 ## Pulizia delle schede (15 dic 2026)
 - Pagina: un solo blocco per scaricare, decodificare, accendere e aggiornare le schede meteo e neve (prima 9 copie quasi uguali);
