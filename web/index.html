@@ -668,7 +668,7 @@ let lastLod = 0;
 // HD photos on request: the button in Aerea loads the HD photo of the quadrants in view (max 4, below 2,5 km); leaving them frees them
 const HDQ = {sel:new Set(), ask:false, photo:true, d:99};
 function hdqShow(){
-  const show = HDQ.photo && HI5.size > 0, b = $('hdq'); $('hdfb').hidden = !show; if (!show) return;
+  const show = HDQ.photo && HI5.size > 0 && HDQ.d < 2.5, b = $('hdq'); $('hdfb').hidden = !show; if (!show) return;
   const n = HDQ.sel.size; b.setAttribute('aria-pressed', n > 0); b.disabled = HDQ.d >= 2.5;
   $('hdqm').textContent = HDQ.d >= 2.5 ? 'Avvicinati sotto i 2,5 km' : n ? 'HD su ' + n + ' riquadr' + (n > 1 ? 'i' : 'o') + ' (2,5 km). Spostandoti torna la foto normale' : '';
 }
