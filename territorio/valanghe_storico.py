@@ -32,7 +32,7 @@ Uscita (in <uscita>):
   Pixel: R = classe (1-3) + 4 se e' il bordo del perimetro; G*256 + B = numero della valanga (0 = niente).
   Dove i perimetri si sovrappongono vince la classe 1, poi la 2, poi la 3; a parita' di classe il perimetro piu' piccolo.
 """
-import json, os, sys, math, time, urllib.request, urllib.parse
+import json, os, sys, re, math, time, urllib.request, urllib.parse
 from collections import defaultdict
 import numpy as np
 from PIL import Image, ImageDraw
@@ -42,7 +42,17 @@ MAP, SIVA, OUT = sys.argv[1:4]
 B = 'https://webgis.arpa.piemonte.it/server/rest/services/rischi_naturali/'
 SCARICA = [('documentate', 'SIVA/MapServer/6', 1), ('non_documentate', 'SIVA/MapServer/7', 1),
            ('schede', 'SIVA_catasto/MapServer/11', 0), ('eventi', 'SIVA_catasto/MapServer/4', 0),
-           ('eventi_recenti', 'SIVA_catasto/MapServer/3', 0), ('danni', 'SIVA_catasto/MapServer/10', 0)]
+           ('eventi_recenti', 'SIVA_catasto/MapServer/3', 0), ('danni', 'SIVA_catasto/MapServer/10', 0),
+           # dal 17 dic 2026 tutte le valanghe documentate: il "quadro completo" del catasto (= "Valanghe documentate"
+           # piu' i 55 siti del modello AFRA verificati sul terreno, con alcuni perimetri ripetuti identici), l'Archivio
+           # storico topografico valanghe della Provincia di Cuneo, le segnalazioni storiche senza perimetro e le
+           # valanghe segnalate 2018-2026 (descrizioni che mancano negli eventi recenti)
+           ('quadro_completo', 'SIVA_catasto/MapServer/5', 1), ('archivio_cuneo', 'SIVA/MapServer/19', 1),
+           ('non_cartografabili', 'SIVA/MapServer/18', 1), ('segnalate', 'SIVA_catasto/MapServer/2', 0)]
+R_PUNTO = 50.0                          # raggio del cerchio che segna una segnalazione senza perimetro (m)
+FONTI = {'0': 'Arpa Piemonte - SIVA, catasto delle valanghe',
+         '1': 'Archivio storico topografico valanghe della Provincia di Cuneo (nel SIVA di Arpa)',
+         '2': 'segnalazione storica senza perimetro (SIVA di Arpa): il cerchio di 50 m segna solo il luogo'}
 REL_BAND, REL_MIN_DROP = 0.30, 50.0     # parte alta della valanga dove cercare il distacco
 REL_SLOPE = (28.0, 60.0)                # pendenza del distacco
 CANALE = (-2.0, 0.6)                    # canalone dal DTM: traiettoria in media >= 2 m sotto il terreno entro 75 m,
@@ -55,12 +65,39 @@ DEC = {  # decodifica dei campi della scheda (confronto con le schede online di 
 
 
 # ---------------------------------------------------------------- SIVA
+def conta(path):
+    """Quanti elementi ha il layer sul server di Arpa (None se non risponde)."""
+    try:
+        u = B + path + '/query?' + urllib.parse.urlencode({'where': '1=1', 'returnCountOnly': 'true', 'f': 'json'})
+        return json.load(urllib.request.urlopen(u, timeout=60)).get('count')
+    except Exception:
+        return None
+
+
 def scarica():
+    # Il 17 dic 2026 il server ha chiuso una pagina senza dire che ce n'erano altre: si erano fermati a 4096 perimetri
+    # su 4207. Ora si confronta sempre con il conto del server, anche per i file già scaricati.
     os.makedirs(SIVA, exist_ok=True)
     for name, path, geom in SCARICA:
         f = os.path.join(SIVA, name + '.json')
+        n = conta(path)
         if os.path.exists(f):
-            continue
+            ha = len(leggi(name))
+            if n is None or ha == n:
+                continue
+            print('  %s: %d nel file, %d sul server: riscarico' % (name, ha, n), flush=True)
+        for prova in range(3):
+            feats = scarica_layer(name, path, geom)
+            if n is None or len(feats) == n:
+                break
+            print('  %s: %d scaricati invece di %d, riprovo' % (name, len(feats), n), flush=True)
+        else:
+            raise RuntimeError('%s: scaricati %d invece di %d' % (name, len(feats), n))
+        json.dump({'features': feats}, open(f, 'w'))
+        print('scaricato', name, len(feats), flush=True)
+
+
+def scarica_layer(name, path, geom):
         feats, off = [], 0
         while True:
             u = B + path + '/query?' + urllib.parse.urlencode({'where': '1=1', 'outFields': '*', 'returnGeometry': 'true' if geom else 'false',
@@ -77,8 +114,7 @@ def scarica():
             feats += d.get('features', []); off += len(d.get('features', []))
             if not d.get('features') or not d.get('exceededTransferLimit'):
                 break
-        json.dump({'features': feats}, open(f, 'w'))
-        print('scaricato', name, len(feats), flush=True)
+        return feats
 
 
 def leggi(name):
@@ -267,32 +303,55 @@ def main():
         if d and a['code_cate']:
             ev[a['code_cate']][d].add(a['danni'] or '99')
     rec = defaultdict(dict)
-    for r in leggi('eventi_recenti'):
+    for r in leggi('eventi_recenti') + leggi('segnalate'):
         a = r['attributes']; d = data_iso(a)
         if d and a['code_cate'] and a.get('descrizione_evento'):
-            rec[a['code_cate']][d] = a['descrizione_evento'].strip()
+            rec[a['code_cate']].setdefault(d, a['descrizione_evento'].strip())
 
-    items = []                                          # (classe, area, feature)
-    for f in leggi('documentate'):
-        c = 1 if (f['attributes'].get('modacq') or '').lower().startswith('terreno') else 2
-        items.append((c, f))
+    items = []                                          # (classe, fonte, feature)
+    visti = set()
+    for f in leggi('quadro_completo'):                 # un perimetro per sito (le copie ripetute sono identiche)
+        k = f['attributes'].get('code_cate')
+        if k in visti:
+            continue
+        visti.add(k)
+        c = 1 if 'terreno' in (f['attributes'].get('modacq') or '').lower() else 2
+        items.append((c, 0, f))
+    for f in leggi('archivio_cuneo'):                  # carte d'archivio: con le documentate da archivio
+        a = f['attributes']
+        a['denosito'] = a.get('nome_valan') or a.get('nome_val_c')
+        items.append((2, 1, f))
+    for f in leggi('non_cartografabili'):              # testimonianze senza perimetro: un cerchio sul luogo
+        if re.search(r'Francia|Imperia', f['attributes'].get('provincia') or ''):
+            continue                                    # fuori dal Piemonte (Valle Roja, Imperia): fuori dalla mappa e dalla griglia
+        g = f['geometry']; t = np.linspace(0, -2 * np.pi, 33)
+        f = {'attributes': f['attributes'], 'punto': (g['x'], g['y']),
+             'geometry': {'rings': [np.c_[g['x'] + R_PUNTO * np.cos(t), g['y'] + R_PUNTO * np.sin(t)].tolist()]}}
+        items.append((1, 2, f))
     for f in leggi('non_documentate'):
-        items.append((3, f))
+        items.append((3, 0, f))
     geo = []
-    for c, f in items:
+    for c, fo, f in items:
         e, h = anelli(f)
         if e:
-            geo.append((c, area(e, h), e, h, f['attributes']))
+            geo.append((c, area(e, h), e, h, dict(f['attributes'], _fonte=fo, _punto=f.get('punto'))))
     # numero = priorita': prima la classe 3 grande, per ultima la classe 1 piccola (vince il numero piu' alto)
     geo.sort(key=lambda t: (-t[0], -t[1]))
     if os.environ.get('LIMITE'):                        # prova veloce: solo alcune valanghe
         geo = geo[::max(1, len(geo) // int(os.environ['LIMITE']))]
 
     campi = ['classe', 'codice', 'nome', 'localita', 'comune', 'q_max', 'q_min', 'dislivello', 'lunghezza', 'ha', 'esposizione',
-             'pend_distacco', 'alfa', 'morfologia', 'frequenza', 'eventi', 'x', 'y', 'dtm5']
+             'pend_distacco', 'alfa', 'morfologia', 'frequenza', 'eventi', 'x', 'y', 'dtm5', 'fonte']
     righe, conf = [], []
     t0 = time.time()
     for i, (c, ar, e, h, at) in enumerate(geo):
+        pt = at['_punto']
+        if pt:                                          # segnalazione senza perimetro: solo il luogo e l'evento
+            d = (at.get('data') or '').strip().replace('/', '-')
+            evs = [[d, [at['danni'].strip()] if (at.get('danni') or '').strip() else []]] if d[:4].isdigit() else []
+            righe.append([c, None, None, (at.get('localita') or '').strip() or None, (at.get('comune') or '').strip() or None]
+                         + [None] * 8 + [-1, None, evs, round(pt[0]), round(pt[1]), 0, 2])
+            continue
         mi = misura(e, h)
         if i % 500 == 0:
             print(f'{i}/{len(geo)} {time.time() - t0:.0f} s', flush=True)
@@ -316,7 +375,7 @@ def main():
                   round(mi['xt']), round(mi['yt']), round(mi['n5'], 2)]
         else:
             r += [None] * 6 + [None, None, can, DEC['frequenz'].get(s.get('frequenz')), evs, None, None, 0]
-        righe.append(r)
+        righe.append(r + [at['_fonte']])
         if s and mi:
             conf.append((s.get('quota_max'), s.get('quota_min'), s.get('dinclin'), s.get('esposiz'), can_arpa, can_dtm,
                          mi['zmax'], mi['zmin'], mi['pend'], mi['esp'], mi['n5'], s.get('lrmax'), mi['L'], mi['dz']))
@@ -352,13 +411,19 @@ def main():
         O[(gy - min(gys)) * 100:(gy - min(gys) + 1) * 100, (gx - min(gxs)) * 100:(gx - min(gxs) + 1) * 100] = t.reshape(100, 10, 100, 10).max(axis=(1, 3))
     png(O, os.path.join(OUT, 'v100.png'))
 
-    meta = {'v': 1, 'fonte': 'Arpa Piemonte - SIVA (CC BY 4.0)', 'griglia': {'x0': OX, 'y0': OY, 'blocco': 10000},
+    meta = {'v': 2, 'fonte': 'Arpa Piemonte - SIVA (CC BY 4.0)', 'griglia': {'x0': OX, 'y0': OY, 'blocco': 10000},
             'v10': {'res': 10, 'w': 1000, 'h': 1000, 'blocchi': tiles},
             'v100': {'x0': OX + min(gxs) * 10000, 'y0': OY - min(gys) * 10000, 'res': 100, 'w': W, 'h': H},
             'classi': {'1': 'documentata sul terreno o da testimonianze', '2': 'documentata da foto aerea e archivio', '3': 'solo da foto aerea'},
+            'fonti': FONTI,
             'morfologia': {'2': 'canalone (Arpa)', '3': 'impluvio (Arpa)', '4': 'pendio aperto (Arpa)', '5': 'parete con balze (Arpa)',
                          '1': 'probabilmente incanalata (dal rilievo)', '0': 'probabilmente aperta (dal rilievo)', '-1': 'non si sa'},
             'campi': campi, 'valanghe': righe}
+    try:                                                # la carta delle microzone del bollettino usa la stessa griglia 100 m
+        if json.load(open(os.path.join(OUT, 'valanghe.json')))['v100'] != meta['v100']:
+            print('ATTENZIONE: la griglia 100 m e\' cambiata: rifare le microzone del bollettino (valanghe_microzone.py)')
+    except (OSError, ValueError, KeyError):
+        pass
     json.dump(meta, open(os.path.join(OUT, 'valanghe.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     json.dump(conf, open(os.path.join(SIVA, 'confronto_arpa.json'), 'w'))
     print('valanghe', len(righe), 'blocchi 10 m', len(tiles), 'v100', W, 'x', H, f'{time.time() - t0:.0f} s')
