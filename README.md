@@ -16,6 +16,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 |---|---|---|---|
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
+| Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
 | Nuvole previste | `arome.py`, `ecmwf.py` | `b.png`, `c.png` | strati di nubi 3D, nebbia sul terreno |
 | Precipitazioni | `arome.py`, `ecmwf.py` + `precip.py` | `p.png` | quantità e tipo lungo il versante |
 | Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
@@ -36,7 +37,7 @@ la quota di neve del modello (terzo riquadro, G). `storico.py` e gli script stes
 
 Nella pagina le schede meteo e neve usano lo stesso blocco (`layer()`: tasto, primo scaricamento, aggiornamento ogni 10 minuti,
 5 per le nuvole) e le stesse funzioni per scaricare e decodificare i PNG (`getJSON`, `getPx`, `dataTex`). Le cinque schede di
-dettaglio della neve si accendono solo dalla barra sulla mappa. Lo shader del terreno usa 15 sampler: i telefoni ne accettano 16.
+dettaglio della neve si accendono solo dalla barra sulla mappa. Lo shader del terreno usa 16 sampler (il sedicesimo dal 17 dic 2026, Valanghe storiche): i telefoni ne accettano 16, non ne restano liberi.
 
 ## Meteo (ramo `meteo`)
 
@@ -232,6 +233,33 @@ Risultato del 15 dic 2026 (carta del bosco con Copertura10): 1.212 posti, 68 ha 
 piane da 5 m, cursori per pendenza media, distanza dal bosco e dal sentiero e superficie minima (in un riquadro fisso sulla mappa,
 in basso a destra, visibile finché Yurta è acceso; nel pannello restano legenda e conteggio); tocca un posto per i dettagli.
 Rifare il calcolo: `python3 territorio/yurta.py <g5> <uscita di terreno.py con t5/ e bosco/> <cartella con trails/> territorio/yurta.json`.
+
+## Valanghe storiche (Mappe del territorio > Valanghe storiche, 17 dic 2026)
+
+`territorio/valanghe_storico.py` riporta sulla mappa il SIVA (Sistema Informativo Valanghe) di Arpa Piemonte, licenza CC BY 4.0,
+scaricato dai servizi `rischi_naturali/SIVA` e `SIVA_catasto` del webgis di Arpa. I perimetri sono in tre classi, tenute separate:
+1. **documentata sul terreno o da testimonianze** (layer "Valanghe documentate", acquisizione "Terreno e archivio");
+2. **da foto aerea e archivio** (stesso layer, acquisizione "Fotointerpretazione e archivio");
+3. **solo da foto aerea** (layer "Valanghe non documentate": senza nome né scheda).
+
+Il perimetro è il limite massimo noto raggiunto dalla neve, non una singola valanga. Per ogni perimetro lo script misura sul DTM
+della Regione (5 m, 50 m dove il 5 m manca): quota massima (distacco) e minima (arresto), dislivello, lunghezza in pianta dal punto
+più alto a quello di arresto, area, pendenza ed esposizione medie della zona di distacco (parte alta, ultimo 30% del dislivello,
+celle a 28-60°), angolo alfa (atan del dislivello sulla lunghezza in pianta), forma del percorso (canalone, impluvio, pendio
+aperto o parete dalla scheda Arpa; senza scheda dal DTM "probabilmente incanalata" se la traiettoria corre in media almeno 2 m
+sotto il terreno nel raggio di 75 m: il criterio non distingue il canalone dall'impluvio, confrontato con Arpa vede incanalati
+il 78% degli impluvi e il 46% dei pendii aperti).
+Confronto con le quote e le pendenze delle schede Arpa (circa 4.000 valanghe documentate): quota di distacco con scarto tipico
+13 m (83% entro 50 m), quota di arresto 8 m (91% entro 50 m), pendenza del distacco 2,9° (72% entro 5°), esposizione entro 45°
+nell'88% dei casi. Dalla scheda Arpa prende la
+frequenza; dal catasto gli eventi con la data e i danni (la tabella ha una riga per tipo di danno: un evento = una data) e la
+descrizione degli eventi 2018-2025. I campi a codice della scheda sono decodificati confrontandoli con le schede online di Arpa.
+
+Nella pagina: perimetri colorati per classe con il bordo pieno, sopra qualunque mappa; tocca una valanga per la scheda.
+Lo shader usa un solo sampler in più (16 su 16): un atlante con tutta l'area a 100 m e, da vicino (sotto 15 km), una finestra
+di 20 x 20 km a 10 m. Il byte della texture tiene la classe (1-3) e il bordo (+4); i bit da 8 in su restano liberi per le stime.
+Rifare il calcolo: `python3 territorio/valanghe_storico.py <cartella dei dati della mappa con g5/ e t50/> <cartella SIVA> territorio/valanghe`
+(la cartella SIVA si riempie da sola la prima volta).
 
 ## Pulizia delle schede (15 dic 2026)
 - Pagina: un solo blocco per scaricare, decodificare, accendere e aggiornare le schede meteo e neve (prima 9 copie quasi uguali);

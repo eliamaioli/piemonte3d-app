@@ -40,7 +40,7 @@ Una guida più breve per le persone è in `CONTRIBUTING.md`.
 ## Cose da sapere prima di cambiare la pagina
 
 - **Il telefono accetta al massimo 16 sampler** nello shader del terreno (Adreno). Il PC e il browser headless ne accettano 32,
-  quindi lì l'errore non si vede ma sul telefono la mappa sparisce. Oggi lo shader ne usa 15: prima di aggiungere una texture
+  quindi lì l'errore non si vede ma sul telefono la mappa sparisce. Dal 17 dic 2026 lo shader ne usa 16 (tutti: l'ultimo è l'atlante delle valanghe `uVA`): prima di aggiungere una texture
   contali (`getActiveUniform` dopo `linkProgram`) e, se serve, unisci le texture in un atlante come `uMT`.
 - La fluidità sul telefono è la priorità: niente lavoro pesante a ogni frame.
 - Prova sempre la modifica in un browser (anche headless con Playwright) prima di aprire la PR, e metti nella PR
