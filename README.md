@@ -18,6 +18,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
 | Topografia valanghifera | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
+| Bollettino valanghe | `meteo-server/valanghe.py` (+ `territorio/valanghe_microzone.py`) | ramo `meteo`: `valanghe/oggi.json`; `territorio/valanghe/microzone.json`, `microzone.png` | bollettino di Arpa Piemonte di oggi e domani per microzona, sul terreno della topografia valanghifera |
 | Nuvole previste | `arome.py`, `ecmwf.py` | `b.png`, `c.png` | strati di nubi 3D, nebbia sul terreno |
 | Precipitazioni | `arome.py`, `ecmwf.py` + `precip.py` | `p.png` | quantità e tipo lungo il versante |
 | Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
@@ -46,6 +47,7 @@ Il lavoro automatico `.github/workflows/meteo.yml` parte ogni ora (GitHub a volt
 - `meteo-server/arome.py`: AROME 0,025° di Météo-France (Licence Ouverte 2.0), oggi e domani ora per ora, più la copertura
   delle nubi basse di AROME HD 0,01° per raffinare le nuvole sotto i 2.500 m;
 - `meteo-server/ecmwf.py`: ECMWF IFS 0,1° open data (CC BY 4.0), ogni 3 ore fino a 5 giorni e mezzo.
+- `meteo-server/valanghe.py` (dopo `sci.py`): bollettino valanghe, `valanghe/oggi.json` (vedi "Bollettino valanghe" più sotto).
 
 Entrambi calcolano zero termico, inversione e nuvole sul Piemonte montano (griglia UTM 32N di 2,5 km) e pubblicano nel ramo `meteo`
 le cartelle `arome/` ed `ecmwf/`:
@@ -371,6 +373,36 @@ frequenti; uniform `uVpA`). Al tocco: livelli (l'arrivo solo se mostrato) e l'av
 Rifare il calcolo (servono g5/ della mappa, t5/ e sx/ di `terreno.py`, la cartella SIVA e una cartella di lavoro), in quest'ordine:
 `celle`, `bosco`, `verifica`, `arrivo`, `mappa` (vedi l'intestazione dello script); circa un'ora su 4 core. Solo per le prove:
 `suolo`, `verde scarica` / `verde celle` (prima di `verifica`, aggiungono le colonne del suolo) e `confini` (dopo `arrivo`).
+
+## Scheda Valanghe (Mappe del territorio > Valanghe, 17 dic 2026)
+
+Nella tendina c'è un solo tasto, **Valanghe**. Accende una barra sulla mappa (come quella della neve) con quattro opzioni:
+**Bollettino** (accesa all'apertura), **Valanghe storiche**, **Possibili valanghe** (la Topografia valanghifera: script e file
+mantengono il nome `potenziali`) e **Quantificazione del rischio** (per ora vuota). Le prime tre si accendono e si spengono una
+per una; sotto le opzioni ci sono legende e note di quelle accese; la × spegne tutto. La barra sale sopra la barra della neve e
+quella del meteo quando sono aperte.
+
+## Bollettino valanghe (Mappe del territorio > Valanghe > Bollettino, 17 dic 2026)
+
+Il bollettino del giorno, disegnato solo sul terreno da cui possono partire valanghe (distacco della topografia valanghifera)
+e, a righe, dove arrivano: arrivo frequente con grado 1-2, anche raro con grado 3, anche eccezionale con grado 4 o più.
+Nessun sampler in più: la carta delle 14 microzone del bollettino (400 m, `territorio/valanghe/microzone.png`) sta nell'angolo
+libero dell'atlante delle valanghe `uVA`; il giorno scelto va in `uVB[15]` (grado sotto e sopra, quota limite) e `uVP[15]`
+(fino a 4 problemi per microzona, uno per numero: esposizioni + 256·quota bassa/100 + 16384·quota alta/100).
+
+`meteo-server/valanghe.py`, ogni ora nel lavoro `meteo`, scrive `valanghe/oggi.json` (solo se cambia; se non trova nessun
+bollettino lascia il file com'era): il bollettino di Arpa Piemonte sulla piattaforma AINEVA (CAAML v6, CC BY 4.0,
+`bollettini.aineva.it/albina_files/<giorno>/<giorno>_IT-21_it_CAAMLv6.json`), di oggi e di domani quando esce (verso le 17).
+Per microzona: grado sotto e sopra la quota limite e problemi valanghivi con esposizioni e quote. Nella pagina: colori EAWS
+del grado alla quota del punto, pieni dove esposizione e quota sono quelle di un problema, più tenui altrove; al tocco
+microzona, grado e problemi.
+
+Le microzone (`microzone.png` e `.json`) si rifanno con `python3 territorio/valanghe_microzone.py <lavoro>` solo se cambiano
+le microzone EAWS o la griglia 100 m di `valanghe.json` (la carta deve coprire la stessa area).
+
+La "Previsione meteo valanghe" (un grado atteso dal meteo previsto, regressione sui giorni con valanghe del SIVA e sul meteo
+CERRA 1985-2020) è rimandata, su richiesta di Eli: script `territorio/valanghe_giorni.py` e `meteo-server/valanghe_modello.json`
+sono nel ramo `riccardo/valanghe-modello-meteo`.
 
 ## Tracce GPX per sport (Sentieri > Tracce GPX, 17 dic 2026)
 
