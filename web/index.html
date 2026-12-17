@@ -1213,7 +1213,25 @@ cvs.addEventListener('touchmove', e => {
                 ['fe', 'Vie ferrate', 0x8c564b], ['mb', 'MTB', 0xe05fb0], ['es', 'Escursionismo', 0x2ca02c], ['fo', 'Sci di fondo', 0x6b6b6b]];
     const FONTE = {camptocamp: 'camptocamp.org', osm: 'OpenStreetMap', gulliver: 'Gulliver.it'};
     const GX = {on: false, sp: {}};
-    const WB = LM.clone(); WB.uniforms = {uW: {value: 4.4}, uRes: LM.uniforms.uRes, uC: {value: new THREE.Color(0xffffff)}, uEx: LM.uniforms.uEx};
+    // linee che restano dietro alle montagne: come LM ma con il test di profondità (buffer logaritmico) e un piccolo
+    // avvicinamento alla camera (8 m + 0,4% della distanza) perché non affondino nei riquadri di terreno meno dettagliati.
+    // Una sola passata: anima colorata, sottile bordo bianco e orlo sfumato (antialias) calcolati dalla distanza dal centro
+    const occ = (w, c) => new THREE.ShaderMaterial({uniforms: {uW: {value: w}, uRes: LM.uniforms.uRes, uC: {value: new THREE.Color(c)}, uEx: LM.uniforms.uEx},
+      vertexShader: `#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec3 other; attribute float side; uniform float uW; uniform vec2 uRes; uniform float uEx; attribute float gs; varying float vS;
+vec4 pj(vec3 p){ vec4 v = modelViewMatrix * vec4(p.x, p.y * uEx, p.z, 1.); float d = length(v.xyz); v.xyz *= 1. - min(.5, (.008 + .004 * d) / max(d, 1e-4)); return projectionMatrix * v; }
+void main(){ vec4 a = pj(position), b = pj(other);
+  vec2 sa = a.xy / a.w * uRes, sb = b.xy / b.w * uRes; vec2 dr = normalize(sb - sa + vec2(1e-6)); vec2 nn = vec2(-dr.y, dr.x);
+  a.xy += nn * side * uW / uRes * a.w; gl_Position = a; vS = gs;
+#include <logdepthbuf_vertex>
+}`,
+      fragmentShader: `#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 uC; varying float vS; void main(){
+#include <logdepthbuf_fragment>
+float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e)), .92 * (1. - smoothstep(.72, 1., e))); }`,
+      depthTest: true, depthWrite: false, transparent: true, side: THREE.DoubleSide});
     const hex = c => '#' + c.toString(16).padStart(6, '0');
     const ico = c => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'><rect width='60' height='40' fill='#e4e8d8'/><path d='M0 40 L0 24 L16 8 L28 18 L42 4 L60 20 L60 40Z' fill='#c9cfb4'/><path d='M6 36 Q16 26 24 26 T38 14 L48 7' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='round'/><path d='M6 36 Q16 26 24 26 T38 14 L48 7' fill='none' stroke='${hex(c)}' stroke-width='3.4' stroke-linecap='round'/></svg>`)}") center/cover`;
     const decode = a => { const q = []; let x = 0, y = 0, h = 0; for (let i = 0; i < a.length; i += 3) { x += a[i]; y += a[i + 1]; h += a[i + 2]; q.push([x, y, h]); } return q; };
@@ -1239,13 +1257,15 @@ cvs.addEventListener('touchmove', e => {
       if (S.grp) { scene.remove(S.grp); S.grp.children[0].geometry.dispose(); S.grp = null; }
       if (!GX.on || !S.on || !S.list || !S.list.length) { dirty = 3; return; }
       const all = []; for (const r of S.list) all.push(...r.km);
-      S.grp = thick(all, WB, S.mat); S.grp.children.forEach(m => m.renderOrder += 1); scene.add(S.grp); dirty = 3;
+      S.grp = thick(all, S.mat, S.mat); S.grp.children[0].visible = false;
+      { const g = S.grp.children[0].geometry, n = g.attributes.side.count, G = new Float32Array(n); for (let i = 0; i < n; i++) G[i] = i & 1 ? -1 : 1; g.setAttribute('gs', new THREE.BufferAttribute(G, 1)); }   // lato vero (side si inverte all'estremo b)
+      S.grp.children.forEach(m => m.renderOrder += 1); scene.add(S.grp); dirty = 3;
     }
     const box = $('gxsp');
     for (const [k, nm, c] of SP) {
       const b = document.createElement('button'); b.setAttribute('aria-pressed', 'false'); b.innerHTML = '<i class="ic"></i><span></span>';
       b.firstChild.style.background = ico(c); b.lastChild.textContent = nm; box.append(b);
-      const mat = LM.clone(); mat.uniforms = {uW: {value: 2.6}, uRes: LM.uniforms.uRes, uC: {value: new THREE.Color(c)}, uEx: LM.uniforms.uEx};
+      const mat = occ(3, c);
       GX.sp[k] = {on: false, list: null, grp: null, mat, b, nm, c};
       b.onclick = async () => { const S = GX.sp[k]; S.on = !S.on; b.setAttribute('aria-pressed', S.on);
         if (!S.on && sel && sel.gx && sel.gx.sp === k) clearSel(); info();
