@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #snowbar .sbg b{font-weight:500}#snowbar .sbg button{min-height:0;height:20px;padding:0 7px;margin-right:3px;border-radius:10px;font-size:11px}#snowbar .sbg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #snowbar #sbT{flex:none;font-weight:500;color:var(--ink)}
 #valbar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px #0003;padding:6px 6px 5px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#valbar[hidden]{display:none!important}#valbar .sbr{display:flex;align-items:center;gap:4px}
+#valbar[hidden],#valbar.vc{display:none!important}#valbar .sbr{display:flex;align-items:center;gap:4px}
 #valbar .vbp{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#valbar .vbp::-webkit-scrollbar{display:none}
 #valbar .vbp button{flex:1 1 0;min-width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;height:auto;padding:5px 3px 4px;border-radius:12px;border:0;background:transparent;color:var(--ink);font-size:11px;font-weight:500;line-height:1.1;white-space:normal;text-align:center}
 #valbar .vbp button i{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px #0002}
@@ -1351,9 +1351,12 @@ cvs.addEventListener('touchmove', e => {
       snx = nevJump(snx);
       tip.innerHTML = `<b>${Math.round(p.e).toLocaleString('it-IT')} m</b> · pendenza ${Math.round(sl)}°${snx}<br>${la.toFixed(5)}, ${lo.toFixed(5)}`; tip.style.whiteSpace = 'nowrap'; tip.style.textAlign = 'center';
       tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.transform = 'translate(-50%,calc(-100% - 14px))'; tip.style.display = 'block'; tip.style.maxWidth = (innerWidth - 12) + 'px'; if (tip.scrollWidth > innerWidth - 14) tip.style.whiteSpace = 'normal'; { const w = tip.offsetWidth; tip.style.left = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, e.clientX)) + 'px'; }
-      { const O = ['sbar', 'cmp', 'gps'].map(i => $(i).getBoundingClientRect()).filter(o => o.width > 0), hit = r => O.some(o => r.left < o.right + 4 && r.right > o.left - 4 && r.top < o.bottom + 4 && r.bottom > o.top - 4);   // keep the box off the search bar, compass and GPS (Eli, 17 dic 2026)
-        if (O.length && hit(tip.getBoundingClientRect())) { tip.style.transform = 'translate(-50%,14px)'; const r = tip.getBoundingClientRect();
-          if (hit(r) || r.bottom > innerHeight - 6) { tip.style.transform = 'translateX(-50%)'; tip.style.top = Math.max(...O.map(o => o.bottom)) + 8 + 'px'; } } }
+      { const T = ['sbar', 'cmp', 'gps'].map(i => $(i).getBoundingClientRect()).filter(o => o.width > 0), C = $('vacard').hidden ? null : $('vacard').getBoundingClientRect(), O = C ? T.concat([C]) : T;   // keep the box off the search bar, compass, GPS and the avalanche card (Eli, 17 dic 2026)
+        const hit = r => r.top < 4 || r.bottom > (C ? C.top : innerHeight) - 4 || O.some(o => r.left < o.right + 4 && r.right > o.left - 4 && r.top < o.bottom + 4 && r.bottom > o.top - 4);
+        if (O.length && hit(tip.getBoundingClientRect())) { const h = tip.offsetHeight, y = e.clientY, top = T.length ? Math.max(...T.map(o => o.bottom)) + 8 : 8;
+          const P = [[y + 14, 'translateX(-50%)'], [top, 'translateX(-50%)'], [(C ? C.top : innerHeight) - h - 8, 'translateX(-50%)']];   // below the point, under the buttons, just above the card
+          let ok = false; for (const [t, tr] of P) { tip.style.top = t + 'px'; tip.style.transform = tr; if (!hit(tip.getBoundingClientRect())) { ok = true; break; } }
+          if (!ok) tip.style.display = 'none'; } }
       tapTip = cam.position.clone(); }
     if (window.gxTap && gxTap(x, z, D)) return;
     if (!st.trl) return;
@@ -2130,6 +2133,7 @@ $('vlOn').onclick = () => { const b = $('valbar');
 $('vlX').onclick = () => { if (VA.on) $('vaOn').click(); if (VP.on) $('vpOn').click(); if (VO.on) $('voOn').click(); VL.q = false; $('valbar').hidden = true; $('vacard').hidden = true; vlShow(); };
 $('vqOn').onclick = () => { VL.q = !VL.q; vlShow(); };
 setInterval(() => { if (!$('valbar').hidden) vlShow(); }, 1000);   // follows the snow and weather bars
+new MutationObserver(() => $('valbar').classList.toggle('vc', !$('vacard').hidden)).observe($('vacard'), {attributes: true, attributeFilter: ['hidden']});   // bar hidden while the avalanche card is open (Eli, 17 dic 2026)
 $('vpTutti').onchange = e => { U.uVpA.value = e.target.checked ? 1 : 3; dirty = 3; };   // at start only the frequent runout (Eli, 17 dic 2026)
 // ---- snow on the ground: estimate in cm computed by the repository (meteo-server/neve.py) from the ARPA snow stations
 // (depth with height, effective height lowered on sunny slopes, local factor from the nearby stations) and Sentinel-2 snow cover.
