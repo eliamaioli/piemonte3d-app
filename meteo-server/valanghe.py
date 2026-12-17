@@ -2,7 +2,7 @@
 Per ognuna delle 14 microzone del bollettino valanghe del Piemonte (regioni EAWS IT-21-..):
 1. il bollettino valanghe di Arpa Piemonte, pubblicato sulla piattaforma AINEVA in formato CAAML v6 (CC BY 4.0), di oggi e,
    dopo le 17, di domani: grado di pericolo sotto e sopra la quota limite, problemi valanghivi con esposizioni e quote;
-2. un indice meteo di attivita' valanghiva spontanea per oggi e i 3 giorni dopo: regressione logistica allenata da
+2. un grado atteso dal modello meteo (1-4, sulla scala del bollettino) per oggi e i 3 giorni dopo: regressione logistica allenata da
    territorio/valanghe_giorni.py sui giorni con valanghe documentate del SIVA e sul meteo CERRA 1985-2020, applicata alle
    previsioni Open-Meteo (stesse variabili giornaliere) nel punto alto di ogni microzona (territorio/valanghe/microzone.json).
    Coefficienti e soglie delle classi in valanghe_modello.json.
@@ -40,7 +40,7 @@ def caratteristiche(daily, i):
 
 
 def indice(M, x):
-    """probabilita' del modello logistico (valanghe_modello.json) e classe 0-3 (bassa, media, alta, molto alta)"""
+    """probabilita' del modello logistico (valanghe_modello.json) e classe 0-3 = grado atteso 1-4 (soglie dai bollettini veri)"""
     z = (x - np.array(M['media'])) / np.array(M['scala'])
     p = 1 / (1 + math.exp(-(float(np.dot(z, M['coef'])) + M['b'])))
     return p, int(sum(p >= s for s in M['soglie']))
@@ -96,7 +96,7 @@ def main():
     for k, r in zip(ids, R):
         v = [indice(M, caratteristiche(r['daily'], i)) for i in range(14, 18)]
         prob[k] = [round(p, 4) for p, _ in v]; cl[k] = [c for _, c in v]
-    new = {'bollettino': bol, 'meteo': {'giorni': giorni, 'classe': cl, 'p': prob}, 'classi': ['bassa', 'media', 'alta', 'molto alta'],
+    new = {'bollettino': bol, 'meteo': {'giorni': giorni, 'classe': cl, 'p': prob}, 'classi': ['1 debole', '2 moderato', '3 marcato', '4 forte'],
            'verifica': {k: M.get('verifica', {}).get(k) for k in ('auc_inverni_fuori',)},
            'fonte': 'Bollettino valanghe: Arpa Piemonte / AINEVA (CC BY 4.0). Meteo: Open-Meteo. Indice: territorio/valanghe_giorni.py'}
     try:

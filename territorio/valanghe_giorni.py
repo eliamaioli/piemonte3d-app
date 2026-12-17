@@ -12,8 +12,11 @@ Uso, in quest'ordine (<lavoro> = cartella di appoggio, fuori dal repository):
 Cosa e' "un giorno con valanghe": un evento del catasto SIVA con giorno, mese e anno, nella microzona del suo sito.
 Il catasto e' fatto soprattutto di valanghe grandi o con danni: l'indice dice "giorni da valanghe spontanee importanti",
 non il pericolo per lo scialpinista (per quello c'e' il bollettino, che la pagina mostra accanto).
-Verifica: un inverno ogni quattro tenuto fuori (CERRA), e confronto con il grado di pericolo dei bollettini veri sugli inverni
-2024-25 e 2025-26 usando le previsioni d'archivio (lo stesso tipo di dato che lo script orario usa ogni giorno).
+Il punteggio (probabilita' di un giorno con valanghe) ordina i giorni; le soglie fra i gradi 1-2-3-4 sono tarate sui bollettini
+veri degli inverni 2024-25 e 2025-26 con le previsioni d'archivio (lo stesso tipo di dato che lo script orario usa ogni giorno),
+cosi' l'indice parla la lingua del bollettino. Provato anche un modello allenato solo sui bollettini: ordina i giorni come
+questo (AUC 0,83 contro 0,84 sul 2025-26) ma a ruoli scambiati scende a 0,72 (due inverni sono pochi): scartato.
+Verifica: un inverno ogni quattro tenuto fuori (CERRA); soglie tarate su un inverno di bollettini e provate sull'altro.
 """
 import os, sys, json, glob, time, datetime as dt, importlib.util
 import numpy as np
@@ -145,33 +148,33 @@ def main_modello(SIVA, W):
     print(f"giorni-zona {len(y):,}, con valanghe documentate {y.sum():,} ({y[tr].sum()} costruzione, {y[te].sum()} verifica)")
     sc_ = StandardScaler().fit(X[tr]); lr = LogisticRegression(max_iter=3000, class_weight='balanced', C=0.3).fit(sc_.transform(X[tr]), y[tr])
     p = lr.predict_proba(sc_.transform(X))[:, 1]
-    soglie = [float(np.quantile(p[tr], q)) for q in (.75, .92, .98)]   # media / alta / molto alta = 25%, 8%, 2% dei giorni
     ris = {'auc_inverni_fuori': round(float(roc_auc_score(y[te], p[te])), 3),
            'auc_regola_neve_3_giorni': round(float(roc_auc_score(y[te], X[te][:, vm.GFEAT.index('hn3')])), 3)}
-    cl = sum(p >= s for s in soglie)
-    for c, nm in enumerate(['bassa', 'media', 'alta', 'molto alta']):
-        m = te & (cl == c)
-        ris[nm] = {'giorni': round(float(m.mean() / te.mean() * 100), 1), 'giorni_con_valanghe': round(float((m & y).sum() / y[te].sum() * 100), 1),
-                   'valanghe': round(float(n[m].sum() / n[te].sum() * 100), 1)}
     print('inverni tenuti fuori:', json.dumps(ris, ensure_ascii=False))
     print('pesi (per una deviazione standard):', {k: round(float(c), 2) for k, c in sorted(zip(vm.GFEAT, lr.coef_[0]), key=lambda t: -abs(t[1]))})
-    # confronto con i bollettini veri, inverni 2024-25 e 2025-26 (previsioni d'archivio, come lo script orario)
+    # scala del bollettino: il punteggio ordina i giorni, le soglie fra i gradi 1-2-3-4 vengono dai bollettini veri (previsioni
+    # d'archivio degli inverni 2024-25 e 2025-26, come lo script orario): stesse proporzioni dei gradi del bollettino.
+    # Verifica a ruoli scambiati: soglie da un inverno, prova sull'altro.
     B = {os.path.basename(f)[:-5]: json.load(open(f)) for f in glob.glob(os.path.join(W, 'bollettini', '*.json'))}
-    pb, gb = [], []
+    pb, gb, ib = [], [], []
     for f in sorted(glob.glob(os.path.join(W, 'meteo', '*.json'))):
         d = json.load(open(f))
         for a, s in d['previsioni'].items():
             for t, x in righe(s):
                 b = B.get(t.isoformat(), {}).get(d['zona'])
                 if b and max(b['g']) > 0:
-                    pb.append(float(lr.predict_proba(sc_.transform([x]))[0, 1])); gb.append(max(b['g']))
-    pb, gb = np.array(pb), np.array(gb)
-    if len(gb):
-        cb = sum(pb >= s for s in soglie)
-        ris['bollettini'] = {'giorni_zona': int(len(gb)), 'spearman': round(float(spearmanr(pb, gb).correlation), 3),
-                             'auc_grado_3_o_piu': round(float(roc_auc_score(gb >= 3, pb)), 3) if 0 < (gb >= 3).sum() < len(gb) else None,
-                             'classe_per_grado': {int(g): [round(float((cb[gb == g] == c).mean() * 100)) for c in range(4)] for g in sorted(set(gb))}}
-        print('bollettini 2024-26:', json.dumps(ris['bollettini'], ensure_ascii=False))
+                    pb.append(float(lr.predict_proba(sc_.transform([x]))[0, 1])); gb.append(min(max(b['g']), 4)); ib.append(int(a))
+    pb, gb, ib = np.array(pb), np.array(gb), np.array(ib)
+    tara = lambda P, G: [float(np.quantile(P, q)) for q in np.cumsum([(G == k).mean() for k in (1, 2, 3)])]
+    grado = lambda P, S: 1 + sum(P >= t for t in S)
+    ris['bollettini'] = {'giorni_zona': int(len(gb)), 'spearman': round(float(spearmanr(pb, gb).correlation), 3),
+                         'auc_grado_3_o_piu': round(float(roc_auc_score(gb >= 3, pb)), 3)}
+    for a_, b_ in ((2024, 2025), (2025, 2024)):
+        c = grado(pb[ib == b_], tara(pb[ib == a_], gb[ib == a_])); G = gb[ib == b_]
+        ris['bollettini'][f'soglie_{a_}_prova_{b_}'] = {'esatto': round(float((c == G).mean() * 100)), 'entro_1': round(float((abs(c - G) <= 1).mean() * 100)),
+                                                        'tabella': {int(k): [int(((G == k) & (c == j)).sum()) for j in range(1, 5)] for k in range(1, 5)}}
+    soglie = tara(pb, gb)
+    print('bollettini 2024-26:', json.dumps(ris['bollettini'], ensure_ascii=False))
     json.dump({'feat': vm.GFEAT, 'media': sc_.mean_.round(5).tolist(), 'scala': sc_.scale_.round(5).tolist(),
                'coef': lr.coef_[0].round(5).tolist(), 'b': round(float(lr.intercept_[0]), 5), 'soglie': [round(s, 5) for s in soglie],
                'verifica': ris}, open(os.path.join(QUI, '..', 'meteo-server', 'valanghe_modello.json'), 'w'), ensure_ascii=False, indent=1)

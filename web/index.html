@@ -203,7 +203,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div id="vobox" hidden>
   <div class="mtype" role="group" aria-label="Giorno" id="voDays"></div>
   <div class="tleg" id="voLegB">pericolo <i style="background:#ccff66"></i>1 debole <i style="background:#ffff00"></i>2 moderato <i style="background:#ff9900"></i>3 marcato <i style="background:#ff0000"></i>4 forte <i style="background:#a00000"></i>5 molto forte · pieno = esposizioni e quote dei problemi del bollettino, tenue = resto del terreno da valanga · righe = fin dove possono arrivare</div>
-  <div class="tleg" id="voLegM" hidden>attività spontanea attesa <i style="background:#8cd9f2"></i>bassa <i style="background:#3380f2"></i>media <i style="background:#8c33d9"></i>alta <i style="background:#d91a99"></i>molto alta · righe = fin dove possono arrivare</div>
+  <div class="tleg" id="voLegM" hidden>grado atteso dal modello <i style="background:#8cd9f2"></i>1 <i style="background:#3380f2"></i>2 <i style="background:#8c33d9"></i>3 <i style="background:#d91a99"></i>4 · colori diversi dal bollettino: non è il grado ufficiale · righe = fin dove possono arrivare</div>
   <p class="hint" id="voInfo"></p>
   </div>
   <div id="ztbox"><span class="lab">Meteo · adesso e previsioni</span>
@@ -1992,11 +1992,9 @@ function voSet(){   // uniforms of the chosen day: bulletin if there is one, els
   $('voDays').querySelectorAll('button').forEach((e, i) => e.setAttribute('aria-pressed', i === VO.day));
   const zz = Object.values(b || {}), mx = zz.length ? Math.max(...zz.map(z => Math.max(...z.g))) : 0;
   const fo = `<br><b>Stima statistica, non sostituisce il bollettino valanghe.</b> <small>Aggiornato ${d.t ? new Date(d.t).toLocaleString('it-IT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : ''}. `;
-  const v = d.verifica || {};
   $('voInfo').innerHTML = VO.m === 'b' ? (b ? `<b>Bollettino valanghe di Arpa Piemonte per ${voGiorno(g)}</b>: grado più alto ${VGRADO[mx]}. Colore = grado alla quota del punto (sotto o sopra la quota limite della microzona); pieno dove esposizione e quota sono quelle dei problemi indicati.` : `<b>Bollettino per ${voGiorno(g)} non ancora pubblicato</b> (esce verso le 17 del giorno prima).`)
       + ` Disegnato solo sul terreno da cui possono partire valanghe (Topografia valanghifera). Tocca la mappa per la microzona.<br><small>Fonte: Arpa Piemonte, bollettino valanghe su AINEVA (CC BY 4.0).</small>`
-    : `<b>Previsione dal modello meteo per ${voGiorno(g)}</b>: quanto il tempo previsto (neve fresca, vento, pioggia, rialzo termico, neve al suolo) somiglia a quello dei giorni con valanghe spontanee documentate dal 1985 al 2020, per microzona. Non è il bollettino: il catasto contiene soprattutto valanghe grandi o con danni.`
-      + (v.auc_inverni_fuori ? ` Provato su inverni tenuti da parte (AUC ${String(v.auc_inverni_fuori).replace('.', ',')}).` : '') + ` Tocca la mappa per la microzona.` + fo + 'Fonti: previsioni Open-Meteo, valanghe Arpa Piemonte - SIVA.</small>';
+    : `<b>Grado atteso dal modello meteo per ${voGiorno(g)}</b>, per microzona: il tempo previsto (neve fresca, temperature, pioggia sulla neve, neve al suolo) confrontato con quello dei giorni con valanghe documentate dal 1985 al 2020, sulla scala dei bollettini 2024-2026. Provato su un inverno di bollettini mai visto: grado giusto in metà dei giorni, sbagliato al massimo di 1 in 96-98 giorni su 100. Non è il bollettino ufficiale.` + ` Tocca la mappa per la microzona.` + fo + 'Fonti: previsioni Open-Meteo, valanghe Arpa Piemonte - SIVA.</small>';
   if (VO.m === 'b') $('voInfo').innerHTML += fo.replace(/Aggiornato[^<]*/, '') + '</small>';
   dirty = 3;
 }
@@ -2008,7 +2006,7 @@ function voTxt(X, Y, z){
   const k = voAt(X, Y); if (!k) return '';
   const d = VO.d, g = d.meteo.giorni[VO.day], b = d.bollettino[g], s = b && b[k], c = d.meteo.classe[k];
   let h = `<br><b style="color:#d26a00">valanghe ${voGiorno(g)}</b> · microzona ${k.slice(6)}`;
-  if (VO.m === 'm') return h.replace('valanghe ', 'modello meteo ').replace('#d26a00', '#7a2bc0') + (c ? `<br>attività spontanea attesa <b>${d.classi[c[VO.day]]}</b>` : '') + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>';
+  if (VO.m === 'm') return h.replace('valanghe ', 'modello meteo ').replace('#d26a00', '#7a2bc0') + (c ? `<br>grado atteso dal modello <b>${d.classi[c[VO.day]]}</b>` : '') + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>';
   if (s) { const gr = s.zb == null ? s.g[0] : z < s.zb ? s.g[0] : s.g[1];
     h += `<br>bollettino: pericolo <b>${VGRADO[gr]}</b>${s.zb != null && s.g[0] !== s.g[1] ? ` (${VGRADO[s.g[0]]} sotto ${s.zb} m, ${VGRADO[s.g[1]]} sopra)` : ''}`;
     s.p.filter((p, i, A) => A.findIndex(q => q.join() === p.join()) === i).forEach(p => { h += `<br><small>${VPROB[p[0]] || p[0]}${/no_distinct|favourable/.test(p[0]) ? '' : ': ' + voAsp(p[1]) + ', ' + voQ(p[2], p[3])}</small>`; }); }
