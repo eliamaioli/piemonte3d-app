@@ -140,7 +140,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #flbox{position:fixed;left:12px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #0003;padding:5px;max-width:calc(100vw - 100px)}
 .mb #flbox{bottom:calc(var(--mbh,120px) + 40px)}
 #hdfb{position:fixed;left:12px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:4;background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px #0003;padding:5px;max-width:calc(100vw - 100px)}
-.mb #hdfb{bottom:calc(var(--mbh,120px) + 40px)}
+.mb #hdfb{display:none}
 #hdq{display:flex;align-items:center;gap:7px;min-height:40px;border:0;border-radius:10px;padding:0 12px 0 7px;font-weight:600}
 #hdq b{font:800 11px/18px Barlow,sans-serif;padding:0 4px;border-radius:4px;border:1.5px solid currentColor}
 #hdq[aria-pressed=false]{background:transparent;color:var(--ink)}#hdq:disabled{opacity:.45}
@@ -208,6 +208,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button id="nmHut" aria-pressed="true">Rifugi</button>
     <button id="nmWater" aria-pressed="true">Laghi</button>
   </div>
+  <div id="hdbox" hidden><span class="lab">Foto ad alta definizione</span>
+  <div class="row"><button id="hdbtn">Installa foto HD (hi5.zip)</button></div><div id="hdmsg" style="font-size:13px;color:var(--mut)"></div></div>
   <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
   <p style="font-size:11px;color:var(--mut);margin:14px 0 0">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME (Licence Ouverte 2.0) ed ECMWF (CC BY 4.0) · misure ARPA Piemonte · satelliti Copernicus Sentinel (ESA) · nuvole Meteosat © EUMETSAT</p>
   <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:8px 0 4px"></p>
@@ -672,7 +674,7 @@ let lastLod = 0;
 // HD photos on request: the button in Aerea loads the HD photo of the quadrants in view (max 4, below 2,5 km); leaving them frees them
 const HDQ = {sel:new Set(), ask:false, photo:true, d:99};
 function hdqShow(){
-  const show = HDQ.photo && HI5.size > 0, b = $('hdq'); $('hdfb').hidden = !show; if (!show) return;
+  const show = HDQ.photo && HI5.size > 0 && HDQ.d < 2.5, b = $('hdq'); $('hdfb').hidden = !show; if (!show) return;
   const n = HDQ.sel.size; b.setAttribute('aria-pressed', n > 0); b.disabled = HDQ.d >= 2.5;
   $('hdqm').textContent = HDQ.d >= 2.5 ? 'Avvicinati sotto i 2,5 km' : n ? 'HD su ' + n + ' riquadr' + (n > 1 ? 'i' : 'o') + ' (2,5 km). Spostandoti torna la foto normale' : '';
 }
@@ -1236,6 +1238,13 @@ cvs.addEventListener('touchmove', e => {
   window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2, cv3.height / 2); LM.uniforms.uEx.value = st.ex; };
 }
 
+// HD photos missing (hi5.zip not there at the first start): offer to install them, only if the app finds hi5.zip in Download
+if (window.App && App.importaHD && App.trovaHD) {
+  window.hdStato = () => { let t = ''; try { t = HI5.size ? '' : App.trovaHD(); } catch (e) {}
+    $('hdbox').hidden = !t; if (t) $('hdmsg').textContent = 'Trovato ' + t + ' nella cartella Download: installalo per avere il tasto Foto HD in Aerea, sotto i 2,5 km.'; };
+  $('hdbtn').onclick = () => { $('hdbtn').disabled = true; $('hdmsg').textContent = 'Installo le foto HD… (alcuni minuti, tieni lo schermo acceso)'; App.importaHD(); };
+  window.prog = (p, m) => { if (p < 0) { $('hdmsg').textContent = m; $('hdbtn').disabled = false; } else $('hdmsg').textContent = p >= 100 ? m + ': ricarico la mappa…' : 'Installazione foto HD ' + p + '%'; };
+}
 $('gps').onclick = gpsToggle;
 {
   const pn = document.querySelector('.panel'), W = () => pn.getBoundingClientRect().width;
