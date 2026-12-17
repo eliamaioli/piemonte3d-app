@@ -237,7 +237,7 @@ piane da 5 m, cursori per pendenza media, distanza dal bosco e dal sentiero e su
 in basso a destra, visibile finché Yurta è acceso; nel pannello restano legenda e conteggio); tocca un posto per i dettagli.
 Rifare il calcolo: `python3 territorio/yurta.py <g5> <uscita di terreno.py con t5/ e bosco/> <cartella con trails/> territorio/yurta.json`.
 
-## Valanghe storiche (Mappe del territorio > Valanghe storiche, 17 dic 2026)
+## Valanghe storiche (Neve > Valanghe > Valanghe storiche, 17 dic 2026)
 
 `territorio/valanghe_storico.py` riporta sulla mappa il SIVA (Sistema Informativo Valanghe) di Arpa Piemonte, licenza CC BY 4.0,
 scaricato dai servizi `rischi_naturali/SIVA` e `SIVA_catasto` del webgis di Arpa. I perimetri sono in tre classi, tenute separate:
@@ -264,7 +264,7 @@ di 20 x 20 km a 10 m. Il byte della texture tiene la classe (1-3) e il bordo (+4
 Rifare il calcolo: `python3 territorio/valanghe_storico.py <cartella dei dati della mappa con g5/ e t50/> <cartella SIVA> territorio/valanghe`
 (la cartella SIVA si riempie da sola la prima volta).
 
-## Topografia valanghifera (Mappe del territorio > Topografia valanghifera, 17 dic 2026)
+## Topografia valanghifera (Neve > Valanghe > Possibili valanghe, 17 dic 2026)
 
 Stima statistica, non sostituisce il bollettino valanghe: dice dove il terreno è *adatto* alle valanghe, non se oggi c'è pericolo.
 (Prima si chiamava "Valanghe potenziali": script e file mantengono quel nome.) `territorio/valanghe_potenziali.py` impara dal terreno delle valanghe documentate dal SIVA (vedi sopra) e lo cerca altrove.
@@ -345,15 +345,15 @@ Rifare il calcolo (servono g5/ della mappa, t5/ e sx/ di `terreno.py`, la cartel
 `celle`, `bosco`, `verifica`, `arrivo`, `mappa` (vedi l'intestazione dello script); circa un'ora su 4 core. Solo per le prove:
 `suolo`, `verde scarica` / `verde celle` (prima di `verifica`, aggiungono le colonne del suolo) e `confini` (dopo `arrivo`).
 
-## Scheda Valanghe (Mappe del territorio > Valanghe, 17 dic 2026)
+## Scheda Valanghe (Neve > Valanghe, 17 dic 2026)
 
-Nella tendina c'è un solo tasto, **Valanghe**. Accende una barra sulla mappa (come quella della neve) con quattro opzioni:
+Nella tendina c'è un solo tasto, **Valanghe**, nella sezione Neve accanto a Neve (dal 18 dic 2026; prima in Mappe del territorio). Accende una barra sulla mappa (come quella della neve) con quattro opzioni:
 **Bollettino** (accesa all'apertura), **Valanghe storiche**, **Possibili valanghe** (la Topografia valanghifera: script e file
 mantengono il nome `potenziali`) e **Quantificazione del rischio** (per ora vuota). Le prime tre si accendono e si spengono una
 per una; sotto le opzioni ci sono legende e note di quelle accese; la × spegne tutto. La barra sale sopra la barra della neve e
 quella del meteo quando sono aperte.
 
-## Bollettino valanghe (Mappe del territorio > Valanghe > Bollettino, 17 dic 2026)
+## Bollettino valanghe (Neve > Valanghe > Bollettino, 17 dic 2026)
 
 Il bollettino del giorno, disegnato solo sul terreno da cui possono partire valanghe (distacco della topografia valanghifera)
 e, a righe, dove arrivano: arrivo frequente con grado 1-2, anche raro con grado 3, anche eccezionale con grado 4 o più.
