@@ -166,7 +166,7 @@ def cella(args):
     meta = json.load(open(os.path.join(VAL, 'valanghe.json'))); C = meta['campi']; V = meta['valanghe']
     qmax = np.array([0] + [r[C.index('q_max')] or 0 for r in V], np.float32)
     dz = np.array([0] + [r[C.index('dislivello')] or 0 for r in V], np.float32)
-    cls = np.array([0] + [r[0] for r in V], np.uint8)
+    cls = np.array([0] + [0 if 'fonte' in C and r[C.index('fonte')] == 2 else r[0] for r in V], np.uint8)   # cerchi senza perimetro: fuori
     pv = os.path.join(VAL, 'v10', key + '.png')
     if os.path.exists(pv):
         p = np.asarray(Image.open(pv)).astype(np.int32); ids = p[..., 1] * 256 + p[..., 2]

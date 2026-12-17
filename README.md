@@ -243,6 +243,17 @@ scaricato dai servizi `rischi_naturali/SIVA` e `SIVA_catasto` del webgis di Arpa
 2. **da foto aerea e archivio** (stesso layer, acquisizione "Fotointerpretazione e archivio");
 3. **solo da foto aerea** (layer "Valanghe non documentate": senza nome né scheda).
 
+Dal 17 dic 2026 entrano tutte le valanghe documentate del SIVA, non solo il layer "Valanghe documentate":
+- i perimetri vengono dal "quadro completo" del catasto (`SIVA_catasto/5`): il layer documentate più 55 siti del modello AFRA
+  verificati sul terreno (Valsesia, Valstrona; classe 1). Le copie ripetute dello stesso sito, identiche, si contano una volta;
+- l'**Archivio storico topografico valanghe della Provincia di Cuneo** (`SIVA/19`, 145 perimetri, classe 2, con la fonte nella scheda);
+- le **segnalazioni storiche non cartografabili** (`SIVA/18`, 170 in Piemonte su 190: le altre sono in Valle Roja e in Liguria; quasi tutte del 1800-1900): senza perimetro, sono un cerchio
+  di 50 m sul luogo (classe 1) con data e danni. La Topografia valanghifera non le usa come zone di distacco;
+- le **valanghe segnalate** 2018-2026 (`SIVA_catasto/2`) aggiungono agli eventi le descrizioni che mancano negli eventi recenti.
+
+Lo scaricamento confronta il numero di elementi con quello del server di Arpa e riscarica se non torna (il 17 dic una pagina
+incompleta aveva lasciato fuori 111 valanghe documentate, 111 schede e 124 eventi).
+
 Il perimetro è il limite massimo noto raggiunto dalla neve, non una singola valanga. Per ogni perimetro lo script misura sul DTM
 della Regione (5 m, 50 m dove il 5 m manca): quota massima (distacco) e minima (arresto), dislivello, lunghezza in pianta dal punto
 più alto a quello di arresto, area, pendenza ed esposizione medie della zona di distacco (parte alta, ultimo 30% del dislivello,
