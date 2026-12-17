@@ -1190,7 +1190,7 @@ cvs.addEventListener('touchmove', e => {
 
   // ---- Tracce GPX per sport (Sentieri > Tracce GPX, Eli 17 dic 2026): camptocamp + OpenStreetMap da territorio/tracce/<sport>.json,
   // Gulliver solo se c'è il file locale tracce/gulliver.json nella cartella dei dati (non è pubblicabile nel repository).
-  // Ogni traccia: [nome, fonte, difficoltà, dislivello, lunghezza, link, [[x,y,h, dx,dy,dh, ...], ...]], UTM 32N in metri.
+  // Ogni traccia: [sport, nome, fonte, difficoltà, dislivello, lunghezza, link, [[x,y,h, dx,dy,dh, ...], ...]], UTM 32N in metri.
   {
     const SP = [['sa', 'Scialpinismo', 0x1f6feb], ['sr', 'Sci ripido', 0x0b1f7a], ['ci', 'Ciaspole', 0x12a5b9], ['al', 'Alpinismo', 0xd62728],
                 ['fe', 'Vie ferrate', 0x8c564b], ['mb', 'MTB', 0xe05fb0], ['es', 'Escursionismo', 0x2ca02c], ['fo', 'Sci di fondo', 0x6b6b6b]];
@@ -1211,13 +1211,13 @@ cvs.addEventListener('touchmove', e => {
       const wait = on.some(s => !GX.sp[s[0]].list);
       $('gxInfo').textContent = wait ? 'Carico le tracce…' : `${tot.toLocaleString('it-IT')} tracce (` + Object.keys(n).map(k => `${n[k].toLocaleString('it-IT')} ${FONTE[k] || k}`).join(', ') + '). Tocca una traccia per il profilo e la scheda.';
     }
-    async function load(k){
-      const S = GX.sp[k]; if (S.list) return S.list;
-      const [pub, loc] = await Promise.all([getJSON(BOS + 'tracce/' + k + '.json', 864e5).catch(() => null), getLoc()]);
-      const L = [], cp = new Set(loc && loc.copre || []);   // percorsi OSM che una gita Gulliver contiene già: resta la gita
-      if (pub) for (const t of pub.t) if (!(t[1] === 'osm' && cp.has(t[5]))) L.push(prep(t, k)); if (loc) for (const t of loc.t) if (t[0] === k) L.push(prep(t.slice(1), k));
-      S.list = L; return L;
-    }
+    // un solo file pubblico con tutte le tracce (territorio/tracce/tracce.json), più il file locale Gulliver se c'è
+    let ALL = null;
+    const getAll = () => ALL || (ALL = Promise.all([getJSON(BOS + 'tracce/tracce.json', 864e5).catch(() => null), getLoc()]).then(([pub, loc]) => {
+      const cp = new Set(loc && loc.copre || []), out = {};   // percorsi OSM che una gita Gulliver contiene già: resta la gita
+      for (const t of [...(pub ? pub.t : []), ...(loc ? loc.t : [])]) { if (t[2] === 'osm' && cp.has(t[6])) continue; (out[t[0]] = out[t[0]] || []).push(prep(t.slice(1), t[0])); }
+      return out; }));
+    async function load(k){ const S = GX.sp[k]; if (!S.list) S.list = (await getAll())[k] || []; return S.list; }
     function draw1(k){
       const S = GX.sp[k];
       if (S.grp) { scene.remove(S.grp); S.grp.children[0].geometry.dispose(); S.grp = null; }

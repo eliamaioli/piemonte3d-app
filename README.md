@@ -361,14 +361,14 @@ Overpass, Gulliver dalle schede), perché dal container quei siti non rispondono
    Tolgono anche i doppioni tra siti diversi: stessa partenza (entro 1 km), stesso punto più alto (entro 300 m) e percorso
    sovrapposto (80%/70% entro 150 m). Resta la traccia che arriva più in alto.
 2. `prepara_pagina.py` semplifica le tracce (15 m, 25 m per MTB ed escursionismo), mette le quote del DTM 50 m e scrive
-   `territorio/tracce/<sport>.json` (camptocamp + OSM) e il file locale `gulliver.json`. Toglie i percorsi OSM che stanno per
-   l'80% su una gita camptocamp. Quelli che stanno su una gita Gulliver li elenca in `copre`, e la pagina li nasconde solo se
-   c'è il file Gulliver.
+   **un solo file** `territorio/tracce/tracce.json` con tutte le tracce pubbliche (camptocamp + OSM, senza doppioni) e il file
+   locale `gulliver.json`. Toglie i percorsi OSM che stanno per l'80% su una gita camptocamp. Quelli che stanno su una gita
+   Gulliver li elenca in `copre`, e la pagina li nasconde solo se c'è il file Gulliver.
 
-**File.** `territorio/tracce/<sport>.json` con sport `sa sr ci al fe mb es fo`:
-`{"v":1,"t":[[nome, fonte, difficoltà, salita_m, lunghezza_m, link, [[x,y,h, dx,dy,dh, ...], ...]], ...]}`, dove x e y sono
-UTM 32N in metri e h è la quota in metri. Dopo il primo punto ci sono le differenze. La pagina li scarica da `main` (cache di
-un giorno) solo quando si accende lo sport. Le linee usano `thick()` come i sentieri: nessuna texture nello shader del terreno.
+**File.** `territorio/tracce/tracce.json` (circa 535 kB):
+`{"v":2,"t":[[sport, nome, fonte, difficoltà, salita_m, lunghezza_m, link, [[x,y,h, dx,dy,dh, ...], ...]], ...]}`, con sport
+`sa sr ci al fe mb es fo`, x e y UTM 32N in metri e h quota in metri. Dopo il primo punto ci sono le differenze. La pagina lo
+scarica da `main` (cache di un giorno) la prima volta che si accende uno sport. Le linee usano `thick()` come i sentieri: nessuna texture nello shader del terreno.
 
 **Limite.** Nell'app il link alla scheda non si apre: `shouldOverrideUrlLoading` blocca gli indirizzi esterni. Serve una
 modifica Java, che spetta a Eli (vedi Issue #52).

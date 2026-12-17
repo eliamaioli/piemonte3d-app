@@ -1,10 +1,10 @@
 """Dai GPX scelti (cartella di fai_gpx.py) ai file leggeri per la scheda "Tracce GPX" della pagina.
 Uso: python3 -I prepara_pagina.py <cartella_gpx> <uscita_repo> <uscita_locale>
- - <uscita_repo>/<sport>.json   camptocamp + OpenStreetMap (licenze libere, vanno nel repository in territorio/tracce/)
+ - <uscita_repo>/tracce.json   un solo file con tutte le tracce pubbliche (camptocamp + OpenStreetMap), senza doppioni (territorio/tracce/)
  - <uscita_locale>/gulliver.json  tracce Gulliver (solo uso personale, nella cartella dati Piemonte3D)
-Formato: {"v":1,"t":[[nome, fonte, difficoltà, dislivello_m, lunghezza_m, link, [[x,y,h, dx,dy,dh, ...], ...]], ...]}
+Formato: {"v":2,"t":[[sport, nome, fonte, difficoltà, dislivello_m, lunghezza_m, link, [[x,y,h, dx,dy,dh, ...], ...]], ...]}
 x,y UTM 32N in metri, h quota dal DTM 50 m in metri; i pezzi successivi al primo punto sono differenze.
-Nel file Gulliver ogni traccia ha in più lo sport come primo campo.
+Il file Gulliver ha lo stesso formato e in più "copre": i link OSM che una sua gita contiene già.
 """
 import sys, os, re, json, glob, math
 from xml.etree import ElementTree as ET
@@ -114,7 +114,13 @@ for sp, lst in repo.items():
         if t[1] == 'osm' and coperta(t, gul): copre.append(t[5])
         tieni.append(t)
     repo[sp] = tieni
-    json.dump({'v': 1, 't': tieni}, open(os.path.join(out_repo, sp + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+for f in glob.glob(os.path.join(out_repo, '??.json')): os.remove(f)
+tutte = [[sp] + t for sp, lst in repo.items() for t in lst]
+if os.environ.get('GULLIVER_PUBBLICO'):   # scelta di Eli: anche Gulliver nel file pubblico, e allora gli OSM coperti si tolgono
+    tutte = [r for r in tutte if not (r[2] == 'osm' and r[6] in set(copre))] + loc; loc = []; copre = []
+p = os.path.join(out_repo, 'tracce.json')
+json.dump({'v': 2, 't': tutte}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print('tracce.json', len(tutte), os.path.getsize(p) // 1024, 'kB')
 json.dump({'v': 1, 'copre': copre, 't': loc}, open(os.path.join(out_loc, 'gulliver.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('OSM tolte perché uguali a camptocamp:', tolte, '; nascoste se c\'è Gulliver:', len(copre))
 for sp, lst in repo.items(): print(sp, len(lst))
