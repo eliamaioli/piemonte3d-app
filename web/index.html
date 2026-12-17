@@ -2015,23 +2015,28 @@ function vaCard(i){
   const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
   const ev = f('eventi') || [], luogo = [f('localita'), f('comune')].filter((v, j, A) => v && A.indexOf(v) === j).join(', ');
   const dir = a => a == null ? '?' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8];
-  let h = `<h3>${esc(f('nome') || (f('classe') === 3 ? 'Valanga vista da foto aerea' : 'Valanga senza nome'))}</h3><p class="st">${f('codice') ? 'sito SIVA ' + esc(f('codice')) + ' · ' : ''}${esc(d.classi[f('classe')])}${luogo ? ' · ' + esc(luogo) : ''}</p><table>`
+  const fo = f('fonte') || 0, evl = () => ev.length ? `<b>Eventi noti: ${ev.length}</b><ul>` + ev.slice().reverse().map(e => `<li>${vaData(e[0])}${e[1].length ? ' · ' + esc(e[1].join(', ').toLowerCase()) : ''}${e[2] ? `<small>${esc(e[2])}</small>` : ''}</li>`).join('') + '</ul>' : '';
+  if (fo === 2) {   // historical report without a perimeter: a 50 m circle on the place
+    $('vaC').innerHTML = `<h3>Valanga segnalata${luogo ? ' a ' + esc(luogo) : ''}</h3><p class="st">${esc(d.fonti[2])}</p>` + evl() + '<div class="fo">Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</div>';
+    $('vacard').hidden = false; $('vacard').scrollTop = 0; return;
+  }
+  let h = `<h3>${esc(f('nome') || (f('classe') === 3 ? 'Valanga vista da foto aerea' : 'Valanga senza nome'))}</h3><p class="st">${f('codice') ? 'sito SIVA ' + esc(f('codice')) + ' · ' : ''}${esc(fo === 1 ? d.fonti[1] : d.classi[f('classe')])}${luogo ? ' · ' + esc(luogo) : ''}</p><table>`
     + `<tr><td>distacco</td><td>fino a <b>${vaNum(f('q_max'))} m</b>, pendenza media ${f('pend_distacco') == null ? '?' : Math.round(f('pend_distacco'))}°, esposizione ${dir(f('esposizione'))}</td></tr>`
     + `<tr><td>arresto</td><td>fino a <b>${vaNum(f('q_min'))} m</b></td></tr>`
     + `<tr><td>dislivello</td><td>${vaNum(f('dislivello'))} m · lunghezza in pianta ${vaNum(f('lunghezza'))} m · ${f('ha') == null ? '?' : f('ha').toLocaleString('it-IT')} ha</td></tr>`
     + `<tr><td>angolo alfa</td><td>${f('alfa') == null ? '?' : f('alfa').toLocaleString('it-IT')}° <small>(dal punto più alto al punto di arresto)</small></td></tr>`
     + `<tr><td>forma</td><td>${esc(d.morfologia[f('morfologia')])}</td></tr>`
     + (f('frequenza') ? `<tr><td>frequenza</td><td>${esc(f('frequenza'))} <small>(Arpa)</small></td></tr>` : '') + '</table>';
-  h += ev.length ? `<b>Eventi noti: ${ev.length}</b><ul>` + ev.slice().reverse().map(e => `<li>${vaData(e[0])}${e[1].length ? ' · ' + esc(e[1].join(', ').toLowerCase()) : ''}${e[2] ? `<small>${esc(e[2])}</small>` : ''}</li>`).join('') + '</ul>'
-    : (f('classe') === 3 ? '' : '<p class="st">Nessun evento con data nell\'archivio.</p>');
+  h += ev.length ? evl() : (f('classe') === 3 || fo === 1 ? '' : '<p class="st">Nessun evento con data nell\'archivio.</p>');
   h += `<div class="fo">Quote, pendenze e lunghezze calcolate dal DTM della Regione (5 m${f('dtm5') < .99 ? ', 50 m dove manca' : ''}). Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</div>`;
   $('vaC').innerHTML = h; $('vacard').hidden = false; $('vacard').scrollTop = 0;
 }
 function vaApply(){
   $('vaOn').setAttribute('aria-pressed', VA.on); $('vabox').hidden = !VA.on; U.uVa.value = VA.on && VA.tex ? 1 : 0; if (!VA.on) $('vacard').hidden = true;
   if (VA.on && !VA.ok && !VA.load) { $('vaInfo').textContent = 'Scarico le valanghe storiche…';
-    VA.load = vaGet().then(() => { VA.ok = true; }).then(() => { const k = [0, 0, 0, 0]; VA.d.valanghe.forEach(r => k[r[0]]++);
-      $('vaInfo').innerHTML = `${(k[1] + k[2]).toLocaleString('it-IT')} valanghe documentate da Arpa Piemonte (${k[1].toLocaleString('it-IT')} sul terreno o da testimonianze, ${k[2].toLocaleString('it-IT')} da foto aerea e archivio) e ${k[3].toLocaleString('it-IT')} viste solo da foto aerea. Il perimetro è il limite massimo noto. Tocca una valanga per la scheda.<br><small>Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</small>`; vaApply(); })
+    VA.load = vaGet().then(() => { VA.ok = true; }).then(() => { const k = [0, 0, 0, 0], q = [0, 0, 0], C = VA.d.campi.indexOf('fonte'), n = v => v.toLocaleString('it-IT');
+      VA.d.valanghe.forEach(r => { const fo = C < 0 ? 0 : r[C] || 0; if (fo) q[fo]++; else k[r[0]]++; });
+      $('vaInfo').innerHTML = `${n(k[1] + k[2])} valanghe documentate da Arpa Piemonte (${n(k[1])} sul terreno o da testimonianze, ${n(k[2])} da foto aerea e archivio)${q[1] ? `, ${n(q[1])} dall'Archivio storico della Provincia di Cuneo` : ''}${q[2] ? `, ${n(q[2])} segnalazioni storiche senza perimetro (cerchio sul luogo)` : ''} e ${n(k[3])} viste solo da foto aerea. Il perimetro è il limite massimo noto. Tocca una valanga per la scheda.<br><small>Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</small>`; vaApply(); })
       .catch(err => { $('vaInfo').textContent = 'Valanghe storiche non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VA.load = null; }); }
   dirty = 3;
 }

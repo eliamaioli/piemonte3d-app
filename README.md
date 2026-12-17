@@ -245,6 +245,17 @@ scaricato dai servizi `rischi_naturali/SIVA` e `SIVA_catasto` del webgis di Arpa
 2. **da foto aerea e archivio** (stesso layer, acquisizione "Fotointerpretazione e archivio");
 3. **solo da foto aerea** (layer "Valanghe non documentate": senza nome né scheda).
 
+Dal 17 dic 2026 entrano tutte le valanghe documentate del SIVA, non solo il layer "Valanghe documentate":
+- i perimetri vengono dal "quadro completo" del catasto (`SIVA_catasto/5`): il layer documentate più 55 siti del modello AFRA
+  verificati sul terreno (Valsesia, Valstrona; classe 1). Le copie ripetute dello stesso sito, identiche, si contano una volta;
+- l'**Archivio storico topografico valanghe della Provincia di Cuneo** (`SIVA/19`, 145 perimetri, classe 2, con la fonte nella scheda);
+- le **segnalazioni storiche non cartografabili** (`SIVA/18`, 170 in Piemonte su 190: le altre sono in Valle Roja e in Liguria; quasi tutte del 1800-1900): senza perimetro, sono un cerchio
+  di 50 m sul luogo (classe 1) con data e danni. La Topografia valanghifera non le usa come zone di distacco;
+- le **valanghe segnalate** 2018-2026 (`SIVA_catasto/2`) aggiungono agli eventi le descrizioni che mancano negli eventi recenti.
+
+Lo scaricamento confronta il numero di elementi con quello del server di Arpa e riscarica se non torna (il 17 dic una pagina
+incompleta aveva lasciato fuori 111 valanghe documentate, 111 schede e 124 eventi).
+
 Il perimetro è il limite massimo noto raggiunto dalla neve, non una singola valanga. Per ogni perimetro lo script misura sul DTM
 della Regione (5 m, 50 m dove il 5 m manca): quota massima (distacco) e minima (arresto), dislivello, lunghezza in pianta dal punto
 più alto a quello di arresto, area, pendenza ed esposizione medie della zona di distacco (parte alta, ultimo 30% del dislivello,
@@ -282,6 +293,24 @@ ogni dato; poi la stima vale solo dove `terreno.py` vede già una possibile zona
 e 90% delle valanghe. **Arrivo**: da ogni cella di distacco almeno possibile si segue la discesa con la linea dell'energia
 (come in `terreno.py`), con l'angolo alfa misurato sulle valanghe vere: 30,6° (metà delle valanghe arriva almeno lì: frequente),
 26,6° (un quarto: raro), 21,9° (una su venti: eccezionale).
+
+**Ricalcolo con tutte le valanghe documentate (17 dic 2026, sera, #54).** Rifatto con le valanghe storiche complete (le 111
+che mancavano, i 55 siti AFRA e i 145 perimetri dell'archivio di Cuneo; le segnalazioni senza perimetro non sono etichette).
+Sulle stesse 5 valli tenute fuori, ora 1.676 valanghe:
+
+| metodo | valanghe ritrovate | terreno di montagna segnato | AUC |
+|---|---|---|---|
+| regola fissa 30-60° | 89% | 55,4% | 0,656 |
+| solo pendenza (logistica) | 81% | 43,7% | 0,671 |
+| **terreno + bosco (scelto)** | **80%** | **24,1%** | **0,884** |
+| + rugosità / WorldCover / Sentinel-2 / tutto il suolo | 80-81% | 23,8-24,0% | 0,884 |
+
+A parità di terreno con la regola fissa (55,4%) il modello ritrova il 96% contro l'89%. Per valle: Ossola 89%, Valle di Susa
+79%, Valle di Viù 79%, Valsesia 77%, Valle Gesso 77%. Il terreno segnato sale (20,8% → 24,1%) perché la soglia ritrova l'80%
+delle valanghe delle valli di costruzione, che ora sono più numerose e più varie. Arrivo (1.684 valanghe): arresto vero dentro
+l'arrivo frequente / raro / eccezionale nel 72 / 88 / 95% dei casi, con il 43,7 / 50,3 / 55,9% del terreno fuori dai perimetri.
+Cosa conta: quota 0,18, posizione sul versante 0,15, forma 0,05, pendenza 0,02. Il suolo continua a non aiutare.
+I numeri qui sotto sono della prima versione (4.096 valanghe documentate).
 
 **Verifica onesta, a valli intere.** Il modello è costruito senza 5 valli (Ossola, Valsesia, Valle di Susa, Valle Gesso, Valle di Viù;
 la Val Maira resta tra quelle di costruzione) e provato solo lì, su 1.447 valanghe che non ha mai visto. Una valanga è "ritrovata"

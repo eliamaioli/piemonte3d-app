@@ -166,7 +166,7 @@ def cella(args):
     meta = json.load(open(os.path.join(VAL, 'valanghe.json'))); C = meta['campi']; V = meta['valanghe']
     qmax = np.array([0] + [r[C.index('q_max')] or 0 for r in V], np.float32)
     dz = np.array([0] + [r[C.index('dislivello')] or 0 for r in V], np.float32)
-    cls = np.array([0] + [r[0] for r in V], np.uint8)
+    cls = np.array([0] + [0 if 'fonte' in C and r[C.index('fonte')] == 2 else r[0] for r in V], np.uint8)   # cerchi senza perimetro: fuori
     pv = os.path.join(VAL, 'v10', key + '.png')
     if os.path.exists(pv):
         p = np.asarray(Image.open(pv)).astype(np.int32); ids = p[..., 1] * 256 + p[..., 2]
@@ -429,7 +429,7 @@ def main_mappa(W):
     Image.fromarray(P).save(os.path.join(out, 'p100.png'), optimize=True)
     par = json.load(open(os.path.join(W, 'stima', 'parametri.json')))
     num = json.load(open(os.path.join(W, 'stima', 'numeri.json'))) if os.path.exists(os.path.join(W, 'stima', 'numeri.json')) else {}
-    json.dump({'v': 1, 'p25': {'res': 25, 'w': 400, 'h': 400, 'blocchi': blocchi}, 'alfa': par['alfa'], 'livelli_distacco': par['livelli_distacco'],
+    json.dump({'v': 2, 'p25': {'res': 25, 'w': 400, 'h': 400, 'blocchi': blocchi}, 'alfa': par['alfa'], 'livelli_distacco': par['livelli_distacco'],
                'verifica': num, 'avviso': 'Stima statistica, non sostituisce il bollettino valanghe.'},
               open(os.path.join(out, 'potenziali.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('blocchi', len(blocchi))
