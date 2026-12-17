@@ -4,12 +4,16 @@ non ne segnala, stimato dal terreno delle valanghe che ci sono.
 Uso, in quest'ordine:
       python3 valanghe_potenziali.py celle    <dati mappa (g5/)> <terreno (t5/, sx/)> <cartella SIVA> <lavoro>
       python3 valanghe_potenziali.py bosco    <lavoro>
+      python3 valanghe_potenziali.py suolo    <dati mappa> <lavoro>
+      python3 valanghe_potenziali.py verde    <dati mappa> <lavoro> scarica   (poi: ... verde <dati mappa> <lavoro> celle)
       python3 valanghe_potenziali.py verifica <lavoro>
       python3 valanghe_potenziali.py arrivo   <dati mappa> <lavoro>
       python3 valanghe_potenziali.py mappa    <lavoro>
+      python3 valanghe_potenziali.py confini  <lavoro>     (prova: righe blu diverse ai confini dei blocchi)
   celle:    per ogni blocco 10 km della griglia di g5/, una tabella di celle 25 m (dati del terreno + etichette) in <lavoro>/celle/
   bosco:    aggiunge alle celle tipo e densita' del bosco dalla Carta forestale (territorio/bosco10)
   verifica: allena i metodi sulle valli di costruzione, li prova sulle valli tenute fuori, stampa i numeri
+            (il modello scelto usa terreno + bosco; suolo e verde, se nelle celle, entrano solo nelle varianti di prova)
   arrivo:   livelli di distacco e arrivo (linea dell'energia con gli angoli alfa delle valanghe vere) in <lavoro>/stima/
   mappa:    i file per la pagina in territorio/valanghe/potenziali/ (i numeri della verifica da <lavoro>/stima/numeri.json)
 
@@ -35,7 +39,8 @@ TEST = {'Ossola': r'Formazza|Antigorio|Divedro|Bognanco|Vigezzo|Antrona|Anzasca|
         'Valsesia': r'Valle Sesia|Sermenza', 'Valle di Susa': r'Valle Susa|Cenischia', 'Valle Gesso': r'Valle Gesso',
         'Valle di Viu': r"Valle Viu"}
 R25 = 25
-HALO = 200                      # pixel 5 m di bordo dai blocchi vicini (1 km)
+HALO = 200                      # pixel 5 m di bordo dai blocchi vicini (1 km) per i dati delle celle
+HALO_ARR = 500                  # e per l'arrivo (2,5 km: il 45% delle valanghe del SIVA e' piu' lunga di 1 km; richiesta di Eli 17 dic 2026)
 TFEAT = ['z', 'pend', 'pend_max', 'pend_std', 'pend25', 'pend50', 'fr_28_60', 'esp_sin', 'esp_cos',
         'curv_plan', 'curv_prof', 'tpi100', 'tpi500', 'sopra_1km', 'sotto_500m',
         't5_distacco', 't5_canale', 't5_piede', 't5_salto', 't5_bosco', 't5_pendio_grande', 'quota_bosco',
@@ -46,7 +51,23 @@ TFEAT = ['z', 'pend', 'pend_max', 'pend_std', 'pend25', 'pend50', 'fr_28_60', 'e
 BFEAT = ['bo', 'bo_fitto', 'bo_rado', 'bo_molto_rado', 'bo_sempreverde', 'bo_larice', 'bo_latifoglie', 'bo_arbusti',
          'bo_fuori_carta', 'bo_sempreverde_fitto', 'bo_intorno', 'bo_arbusti_intorno', 'bo_sempreverde_fitto_intorno',
          'quota_bosco_carta']
-FEAT = TFEAT + BFEAT
+# suolo (richiesta di Eli 17 dic 2026, per le valanghe di slittamento: erba liscia e placche di roccia fanno scivolare il
+# manto, massi e cespugli lo ancorano). Si aggiungono alle celle con il sottocomando "suolo":
+#   rugosita' dal DTM 5 m: deviazione standard della quota residua dopo un filtro di 15 e 25 m, variabilita' delle normali
+#   (VRM) su 3x3 e 5x5 pixel, medie sulla cella 25 m (a 5 m i massi piccoli non si vedono);
+#   copertura da ESA WorldCover 2021 (10 m, CC BY 4.0): % di prato (30), suolo nudo e roccia (60), neve e ghiaccio (70),
+#   arbusti (20). La Carta forestale della Regione non ha le classi non forestali (servizio WMS: solo strati forestali).
+RUG = ['rug_std15', 'rug_std25', 'vrm3', 'vrm5']
+WC = ['wc_prato', 'wc_roccia', 'wc_ghiaccio', 'wc_arbusti']
+SFEAT = RUG + WC
+#   verde d'estate da Sentinel-2 L2A (Copernicus, archivio pubblico Earth Search su AWS): mediana dell'NDVI di luglio-agosto
+#   2023 e 2024 senza nuvole, ombre e neve (maschera SCL), 10 m -> cella 25 m: media, quota verde (NDVI >= 0,4: prato),
+#   quota nuda (NDVI < 0,15: roccia, detrito). Sottocomando "verde".
+VFEAT = ['ndvi_estate', 'fr_verde', 'fr_nudo']
+FEAT = TFEAT + BFEAT + SFEAT + VFEAT     # colonne delle celle (colonne())
+MODELLO = TFEAT + BFEAT                  # dati del modello scelto: il suolo non aiuta sulle valli tenute fuori (17 dic 2026)
+ES = 'https://earth-search.aws.element84.com/v1/search'
+WCURL = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{t}_Map.tif'
 BOSCO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bosco10')
 SEMPREV = (8, 9, 10, 14, 18)        # abetine, pino silvestre, peccete, pino montano, rimboschimenti (quasi tutti di conifere)
 LARICE = (3,)                       # lariceti e cembrete: d'inverno il larice e' spoglio, trattiene meno neve
@@ -70,14 +91,14 @@ def z5(MAP, key):
     return z
 
 
-def mosaico(MAP, gx, gy):
-    n = 2000; M = np.full((n + 2 * HALO, n + 2 * HALO), np.nan, np.float32)
+def mosaico(MAP, gx, gy, halo=HALO):
+    n = 2000; M = np.full((n + 2 * halo, n + 2 * halo), np.nan, np.float32)
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
             z = z5(MAP, f'{gx + dx}_{gy + dy}')
             if z is None:
                 continue
-            ox, oy = HALO + dx * n, HALO + dy * n
+            ox, oy = halo + dx * n, halo + dy * n
             x0, y0 = max(0, -ox), max(0, -oy); x1, y1 = min(n, M.shape[1] - ox), min(n, M.shape[0] - oy)
             if x1 > x0 and y1 > y0:
                 blk = M[oy + y0:oy + y1, ox + x0:ox + x1]
@@ -275,8 +296,115 @@ def main_bosco(W):
 
 
 def colonne(d):
-    """dati di una tabella di celle nell'ordine di FEAT (terreno + bosco della carta)"""
-    return np.hstack([d['X'], d['B']]) if 'B' in d else d['X']
+    """dati di una tabella di celle nell'ordine di FEAT (terreno + bosco della carta + suolo)"""
+    return np.hstack([d[k] for k in ('X', 'B', 'S', 'V') if k in d])
+
+
+def worldcover(gx, gy):
+    """% di prato, roccia, ghiaccio, arbusti per cella 25 m del blocco, da ESA WorldCover (letto a finestre dai file COG)"""
+    import rasterio
+    from rasterio.warp import reproject, Resampling, transform_bounds
+    from affine import Affine
+    x0, y1 = OX + gx * 10000, OY - gy * 10000
+    dst = np.zeros((2000, 2000), np.uint8); T = Affine(5, 0, x0, 0, -5, y1)
+    lo0, la0, lo1, la1 = transform_bounds('EPSG:32632', 'EPSG:4326', x0, y1 - 10000, x0 + 10000, y1)
+    for la in range(int(math.floor(la0 / 3) * 3), int(math.floor(la1 / 3) * 3) + 1, 3):
+        for lo in range(int(math.floor(lo0 / 3) * 3), int(math.floor(lo1 / 3) * 3) + 1, 3):
+            t = f"N{la:02d}E{lo:03d}"
+            with rasterio.open(WCURL.format(t=t)) as src:
+                w = src.window(lo0 - .01, la0 - .01, lo1 + .01, la1 + .01).round_offsets().round_lengths()
+                a = src.read(1, window=w, boundless=True, fill_value=0)
+                tmp = np.zeros_like(dst)
+                reproject(a, tmp, src_transform=src.window_transform(w), src_crs=src.crs, dst_transform=T, dst_crs='EPSG:32632',
+                          resampling=Resampling.nearest)
+                dst = np.where(tmp > 0, tmp, dst)
+    q = lambda k: np.round(agg((dst == k).astype(np.float32)) * 100).astype(np.uint8)
+    return {'wc_prato': q(30), 'wc_roccia': q(60), 'wc_ghiaccio': q(70), 'wc_arbusti': q(20), 'wc_bosco': q(10)}
+
+
+def suolo_blocco(args):
+    MAP, W, f = args
+    key = os.path.basename(f)[:-4]; gx, gy = map(int, key.split('_')); d = dict(np.load(f))
+    M = mosaico(MAP, gx, gy); z = np.where(np.isfinite(M), M, np.nanmean(M)).astype(np.float32)
+    F = {}
+    for k, n in (('rug_std15', 3), ('rug_std25', 5)):
+        F[k] = agg(z - ndimage.uniform_filter(z, n), fun='std')
+    gy_, gx_ = np.gradient(z, 5.0); nz = 1 / np.sqrt(1 + gx_ ** 2 + gy_ ** 2); N = (-gx_ * nz, -gy_ * nz, nz)
+    for k, n in (('vrm3', 3), ('vrm5', 5)):
+        F[k] = agg(1 - np.sqrt(sum(ndimage.uniform_filter(c, n) ** 2 for c in N)))
+    h = HALO // 5; c = slice(h, h + 400); F = {k: v[c, c] for k, v in F.items()}
+    cw = os.path.join(W, 'copertura', key + '.npz')
+    if not os.path.exists(cw):
+        os.makedirs(os.path.dirname(cw), exist_ok=True); np.savez_compressed(cw, **worldcover(gx, gy))
+    F.update({k: v.astype(np.float32) for k, v in np.load(cw).items()})
+    r, cc = d['r'].astype(int), d['c'].astype(int)
+    d['S'] = np.column_stack([F[k][r, cc] for k in SFEAT]).astype(np.float32)
+    np.savez_compressed(f, **d)
+    return key, float(np.nanmean(F['rug_std25'])), float(F['wc_roccia'].mean())
+
+
+def verde_blocco(args):
+    """NDVI d'estate a 10 m del blocco (mediana delle scene senza nuvole), salvato in <lavoro>/verde/<blocco>.npz"""
+    import urllib.request, rasterio
+    from rasterio.windows import from_bounds
+    from rasterio.warp import transform_bounds
+    from rasterio.enums import Resampling
+    W, key, ox, oy = args; f = os.path.join(W, 'verde', key + '.npz')
+    if os.path.exists(f): return key, -1
+    gx, gy = map(int, key.split('_')); x0, y1 = ox + gx * 10000, oy - gy * 10000
+    bb = transform_bounds('EPSG:32632', 'EPSG:4326', x0, y1 - 10000, x0 + 10000, y1)
+    items = []
+    for y in (2023, 2024):
+        q = {'collections': ['sentinel-2-l2a'], 'bbox': list(bb), 'datetime': f'{y}-07-01T00:00:00Z/{y}-08-31T23:59:59Z',
+             'query': {'eo:cloud_cover': {'lt': 20}}, 'limit': 100}
+        r = urllib.request.Request(ES, json.dumps(q).encode(), {'Content-Type': 'application/json', 'User-Agent': 'piemonte3d-valanghe/1.0'})
+        items += json.load(urllib.request.urlopen(r, timeout=120))['features']
+    items = sorted(items, key=lambda i: i['properties']['eo:cloud_cover'])[:12]
+    S = []
+    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', GDAL_HTTP_MAX_RETRY='4', GDAL_HTTP_RETRY_DELAY='3'):
+        for it in items:
+            p_ = it['properties']; off = 0 if p_.get('earthsearch:boa_offset_applied') else (1000 if float(p_.get('s2:processing_baseline', '0')) >= 4 else 0)
+            b = {}
+            for a in ('red', 'nir', 'scl'):
+                with rasterio.open(it['assets'][a]['href']) as src:
+                    b[a] = src.read(1, window=from_bounds(x0, y1 - 10000, x0 + 10000, y1, src.transform), out_shape=(1000, 1000),
+                                    boundless=True, fill_value=0, resampling=Resampling.nearest).astype(np.float32)
+            ok = np.isin(b['scl'], (4, 5)) & (b['red'] > 0) & (b['nir'] > 0)          # 4 vegetazione, 5 suolo nudo
+            red, nir = b['red'] - off, b['nir'] - off
+            S.append(np.where(ok, (nir - red) / np.maximum(nir + red, 1), np.nan))
+    nd = np.nanmedian(np.stack(S), 0) if S else np.full((1000, 1000), np.nan)
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    np.savez_compressed(f, ndvi=np.where(np.isfinite(nd), np.round(nd * 100), -128).astype(np.int8), scene=len(items))
+    return key, len(items)
+
+
+def main_verde(MAP, W, fase):
+    """fase scarica: NDVI per blocco; fase celle: aggiunge alle celle la colonna V"""
+    global OX, OY
+    idx, OX, OY = griglia(MAP)
+    fs = sorted(glob.glob(os.path.join(W, 'celle', '*.npz')))
+    if fase == 'scarica':
+        with ProcessPoolExecutor(int(os.environ.get('JOBS', '4'))) as ex:
+            for k, n in ex.map(verde_blocco, [(W, os.path.basename(f)[:-4], OX, OY) for f in fs]):
+                print(k, n, 'scene', flush=True)
+        return
+    for f in fs:
+        key = os.path.basename(f)[:-4]; d = dict(np.load(f)); v = np.load(os.path.join(W, 'verde', key + '.npz'))['ndvi'].astype(np.float32)
+        nd = np.where(v > -128, v / 100, np.nan); nd5 = np.repeat(np.repeat(nd, 2, 0), 2, 1)
+        F = {'ndvi_estate': agg(nd5), 'fr_verde': agg((nd5 >= .4).astype(np.float32)), 'fr_nudo': agg((nd5 < .15).astype(np.float32))}
+        r, c = d['r'].astype(int), d['c'].astype(int)
+        d['V'] = np.nan_to_num(np.column_stack([F[k][r, c] for k in VFEAT]), nan=0).astype(np.float32)
+        np.savez_compressed(f, **d); print(key, f"NDVI medio {np.nanmean(nd):.2f}", flush=True)
+
+
+def main_suolo(MAP, W):
+    """aggiunge alle celle (<lavoro>/celle) rugosita' dal DTM e copertura WorldCover, colonna S"""
+    global OX, OY
+    idx, OX, OY = griglia(MAP)
+    fs = sorted(glob.glob(os.path.join(W, 'celle', '*.npz')))
+    with ProcessPoolExecutor(int(os.environ.get('JOBS', '4')), initializer=_init, initargs=(OX, OY)) as ex:
+        for k, rg, ro in ex.map(suolo_blocco, [(MAP, W, f) for f in fs]):
+            print(k, f'rugosita {rg:.2f} m, roccia {ro:.0f}%', flush=True)
 
 
 # ---------------------------------------------------------------- file per la pagina
@@ -330,7 +458,7 @@ GRUPPI = {'quota': ['z'], 'pendenza': ['pend', 'pend_max', 'pend_std', 'pend25',
           'tipo di bosco (carta)': ['bo_sempreverde', 'bo_larice', 'bo_latifoglie', 'bo_arbusti', 'bo_fuori_carta', 'bo_sempreverde_fitto'],
           'densita del bosco (carta)': ['bo', 'bo_fitto', 'bo_rado', 'bo_molto_rado'],
           'bosco intorno e limite (carta)': ['bo_intorno', 'bo_arbusti_intorno', 'bo_sempreverde_fitto_intorno', 'quota_bosco_carta'],
-          'tutta la carta del bosco': BFEAT}     # per questi anche il quadrato: la probabilita' sale e poi scende
+          'tutta la carta del bosco': BFEAT, 'rugosita (DTM)': RUG, 'copertura (WorldCover)': WC, 'verde Sentinel-2': VFEAT, 'suolo (tutto)': SFEAT + VFEAT}     # per questi anche il quadrato: la probabilita' sale e poi scende
 
 
 def scegli(X, cols, quad):
@@ -348,8 +476,11 @@ def metodi():
     return {
         '0 regola 30-60 gradi (terreno.py)': None,
         '1 solo pendenza': make_pipeline(sq(['pend', 'pend_max', 'pend25', 'fr_28_60']), StandardScaler(), LogisticRegression(max_iter=2000, class_weight='balanced')),
-        '2 regressione logistica': make_pipeline(sq(FEAT), StandardScaler(), LogisticRegression(max_iter=3000, class_weight='balanced', C=0.5)),
-        '2b logistica senza carta del bosco': make_pipeline(sq(TFEAT), StandardScaler(), LogisticRegression(max_iter=3000, class_weight='balanced', C=0.5)),
+        '2 regressione logistica': make_pipeline(sq(MODELLO), StandardScaler(), LogisticRegression(max_iter=3000, class_weight='balanced', C=0.5)),
+        '2+r con rugosita': make_pipeline(sq(MODELLO + RUG), StandardScaler(), LogisticRegression(max_iter=3000, class_weight='balanced', C=0.5)),
+        '2+c con copertura WorldCover': make_pipeline(sq(MODELLO + WC), StandardScaler(), LogisticRegression(max_iter=3000, class_weight='balanced', C=0.5)),
+        '2+v con verde Sentinel-2': make_pipeline(sq(MODELLO + VFEAT), StandardScaler(), LogisticRegression(max_iter=3000, class_weight='balanced', C=0.5)),
+        '2+s con tutto il suolo': make_pipeline(sq(FEAT), StandardScaler(), LogisticRegression(max_iter=3000, class_weight='balanced', C=0.5)),
         '3 modello ad alberi': HistGradientBoostingClassifier(max_iter=400, learning_rate=0.06, max_leaf_nodes=63, min_samples_leaf=200,
                                                               l2_regularization=1.0, random_state=0),
     }
@@ -386,6 +517,7 @@ def main_verifica(W):
     fit = np.concatenate([pos, neg]); yf = (lab[fit] == 1).astype(int)
     righe, modelli = [], {}
     for nome, m in metodi().items():
+        if os.environ.get('RAPIDO') and not nome.startswith('2'): continue      # solo le varianti della logistica
         if m is None:
             sc = X[:, FEAT.index('t5_distacco')]; thr = 0.5                # regola: zona di distacco possibile su meta' cella
         else:
@@ -424,13 +556,16 @@ def main_verifica(W):
         print(f"  {v:14s} " + '   '.join(out))
     np.savez(os.path.join(W, 'punteggi.npz'), **{k.split()[0]: v[1] for k, v in modelli.items()})
     # cosa conta: perdita di AUC sulle valli tenute fuori mescolando un gruppo di dati per volta (logistica)
-    m = modelli['2 regressione logistica'][0]; y = np.nonzero(te & (lab <= 1))[0]
+    y = np.nonzero(te & (lab <= 1))[0]
     y = rng.choice(y, min(len(y), 1_500_000), replace=False); Xt = X[y]; yt = lab[y] == 1
-    base = roc_auc_score(yt, m.predict_proba(Xt)[:, 1]); print(f'\nCosa conta (AUC {base:.3f}; perdita mescolando il gruppo):')
+    print('\nCosa conta (perdita di AUC mescolando il gruppo; per il suolo nel modello con tutto il suolo):')
     for g, cols in GRUPPI.items():
+        m = modelli['2 regressione logistica' if set(cols) <= set(MODELLO) else '2+s con tutto il suolo'][0]
+        base = roc_auc_score(yt, m.predict_proba(Xt)[:, 1])
         Xp = Xt.copy(); perm = rng.permutation(len(Xp)); ix = [FEAT.index(c) for c in cols]; Xp[:, ix] = Xp[perm][:, ix]
         print(f'  {g:30s} {base - roc_auc_score(yt, m.predict_proba(Xp)[:, 1]):.3f}')
-    lr = m.steps[-1][1]; nomi = FEAT + [q + '^2' for q in FEAT if q in QUAD]
+    m = modelli['2 regressione logistica'][0]
+    lr = m.steps[-1][1]; nomi = MODELLO + [q + '^2' for q in MODELLO if q in QUAD]
     print('\nPesi del bosco nella logistica (dati standardizzati):')
     for k, c in zip(nomi, lr.coef_[0]):
         if k.startswith('bo') or 'bosco' in k: print(f'  {k:30s} {c:+.2f}')
@@ -500,7 +635,7 @@ def blocco_stima(args):
     import pickle, __main__
     __main__.scegli = scegli
     m = pickle.load(open(os.path.join(W, 'modelli.pkl'), 'rb'))['2 regressione logistica']
-    gx, gy = map(int, key.split('_')); h = HALO // 5
+    gx, gy = map(int, key.split('_')); h = HALO_ARR // 5
     dist = np.zeros((400 + 2 * h, 400 + 2 * h), np.uint8)
     for dx in (-1, 0, 1):                                              # distacco del blocco e dei vicini (per il bordo)
         for dy in (-1, 0, 1):
@@ -513,8 +648,8 @@ def blocco_stima(args):
             r = d['r'].astype(int) + h + dy * 400; c = d['c'].astype(int) + h + dx * 400
             ok = (r >= 0) & (c >= 0) & (r < dist.shape[0]) & (c < dist.shape[1])
             dist[r[ok], c[ok]] = lv[ok]
-    Z = agg(mosaico(MAP, gx, gy))
-    fr = freno_bosco(bosco10(gx, gy, 100))
+    Z = agg(mosaico(MAP, gx, gy, HALO_ARR))
+    fr = freno_bosco(bosco10(gx, gy, HALO_ARR // 2))
     order = np.argsort(-np.nan_to_num(Z, nan=-1e9), axis=None).astype(np.int64)
     order = order[np.isfinite(Z).ravel()[order]]
     arr = np.zeros(Z.shape, np.uint8)
@@ -590,6 +725,21 @@ def verifica_arrivo(MAP, W, costruzione=False):
         print(f"  arresto vero raggiunto (entro 50 m) dall'arrivo {nm:24s} {res['raggiunto'][L] / res['n'] * 100:4.0f}%   terreno fuori dai perimetri segnato: {fuori[L] / ntot * 100:4.1f}%")
 
 
+def main_confini(W):
+    """celle d'arrivo discordanti fra blocchi vicini (ultima colonna/riga di uno e prima dell'altro) e, per confronto, fra due
+    colonne/righe vicine dentro i blocchi: se il bordo e' troppo stretto l'arrivo si interrompe al confine"""
+    S = {os.path.basename(f)[:-4]: np.load(f)['arr'] for f in glob.glob(os.path.join(W, 'stima', '*.npz'))}
+    co = [0, 0]; ci = [0, 0]
+    def conta(a, b, acc):
+        m = (a > 0) | (b > 0); acc[0] += int((a[m] != b[m]).sum()); acc[1] += int(m.sum())
+    for k, A in S.items():
+        gx, gy = map(int, k.split('_'))
+        if f'{gx + 1}_{gy}' in S: conta(A[:, -1], S[f'{gx + 1}_{gy}'][:, 0], co)    # vicino a est
+        if f'{gx}_{gy + 1}' in S: conta(A[-1, :], S[f'{gx}_{gy + 1}'][0, :], co)    # vicino a sud
+        conta(A[:, 199], A[:, 200], ci); conta(A[199, :], A[200, :], ci)
+    print(f"celle d'arrivo discordanti: al confine fra blocchi {co[0] / co[1] * 100:.1f}% (di {co[1]:,}), fra due colonne interne {ci[0] / ci[1] * 100:.1f}% (di {ci[1]:,})")
+
+
 def _init(ox, oy):
     global OX, OY
     OX, OY = ox, oy
@@ -600,6 +750,12 @@ if __name__ == '__main__':
         main_celle(*sys.argv[2:6])
     elif sys.argv[1] == 'arrivo':
         main_arrivo(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == 'confini':
+        main_confini(sys.argv[2])
+    elif sys.argv[1] == 'verde':
+        main_verde(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif sys.argv[1] == 'suolo':
+        main_suolo(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'bosco':
         main_bosco(sys.argv[2])
     elif sys.argv[1] == 'mappa':
