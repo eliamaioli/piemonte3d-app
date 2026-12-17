@@ -6,7 +6,7 @@ Per ognuna delle 14 microzone del bollettino valanghe del Piemonte (regioni EAWS
    territorio/valanghe_giorni.py sui giorni con valanghe documentate del SIVA e sul meteo CERRA 1985-2020, applicata alle
    previsioni Open-Meteo (stesse variabili giornaliere) nel punto alto di ogni microzona (territorio/valanghe/microzone.json).
    Coefficienti e soglie delle classi in valanghe_modello.json.
-La pagina mette le due cose sul terreno da cui possono partire valanghe (Valanghe potenziali, territorio/valanghe/potenziali/).
+La pagina mette le due cose sul terreno da cui possono partire valanghe (Topografia valanghifera, territorio/valanghe/potenziali/).
 Uscita: valanghe/oggi.json; si riscrive solo se cambia qualcosa (bollettino o previsione)."""
 import os, sys, json, math, datetime
 import numpy as np
