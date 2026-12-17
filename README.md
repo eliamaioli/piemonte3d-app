@@ -17,7 +17,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
-| Valanghe potenziali | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
+| Topografia valanghifera | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
 | Nuvole previste | `arome.py`, `ecmwf.py` | `b.png`, `c.png` | strati di nubi 3D, nebbia sul terreno |
 | Precipitazioni | `arome.py`, `ecmwf.py` + `precip.py` | `p.png` | quantità e tipo lungo il versante |
 | Vento previsto | `arome.py`, `ecmwf.py` | `w.png` | 10 m da vicino, 700 hPa da lontano |
@@ -262,10 +262,10 @@ di 20 x 20 km a 10 m. Il byte della texture tiene la classe (1-3) e il bordo (+4
 Rifare il calcolo: `python3 territorio/valanghe_storico.py <cartella dei dati della mappa con g5/ e t50/> <cartella SIVA> territorio/valanghe`
 (la cartella SIVA si riempie da sola la prima volta).
 
-## Valanghe potenziali (Mappe del territorio > Valanghe potenziali, 17 dic 2026)
+## Topografia valanghifera (Mappe del territorio > Topografia valanghifera, 17 dic 2026)
 
 Stima statistica, non sostituisce il bollettino valanghe: dice dove il terreno è *adatto* alle valanghe, non se oggi c'è pericolo.
-`territorio/valanghe_potenziali.py` impara dal terreno delle valanghe documentate dal SIVA (vedi sopra) e lo cerca altrove.
+(Prima si chiamava "Valanghe potenziali": script e file mantengono quel nome.) `territorio/valanghe_potenziali.py` impara dal terreno delle valanghe documentate dal SIVA (vedi sopra) e lo cerca altrove.
 
 **Come funziona, in parole semplici.** La montagna è divisa in celle di 25 m. Per ogni cella lo script guarda il terreno: quota,
 pendenza (media, massima, quanta parte è tra 28° e 60°), esposizione, forma del versante (concavo, convesso, canale, cresta),

@@ -180,7 +180,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button data-m="photo" aria-pressed="true"><i class="ic photo"></i>Aerea</button>
     <button id="yuOn" aria-pressed="false"><i class="ic yu"></i>Yurta</button>
     <button id="vaOn" aria-pressed="false"><i class="ic va"></i>Valanghe storiche</button>
-    <button id="vpOn" aria-pressed="false"><i class="ic va"></i>Valanghe potenziali</button>
+    <button id="vpOn" aria-pressed="false"><i class="ic va"></i>Topografia valanghifera</button>
     <button id="voOn" aria-pressed="false"><i class="ic va"></i>Bollettino valanghe</button>
     <button id="vmOn" aria-pressed="false"><i class="ic va"></i>Previsione meteo valanghe</button>
   </div>
@@ -1250,7 +1250,7 @@ cvs.addEventListener('touchmove', e => {
       if (VA.on && VA.d) { const i = vaAt(p.X, p.Y); if (i) { vaCard(i); const r = VA.d.valanghe[i - 1]; snx = `<br><b style="color:#cc1220">valanga storica</b>${r[2] ? ': ' + r[2].replace(/[&<>]/g, '') : ''}` + snx; } else $('vacard').hidden = true; }
       if (VO.on && VO.d) snx = voTxt(p.X, p.Y, p.e) + snx;
       if (VP.on && VP.ov) { const b = vpAt(p.X, p.Y), dd = b >> 3 & 3, aa = b >> 5;
-        snx = (dd || aa ? `<br><b style="color:#7a1fb8">valanga potenziale</b>: ${dd ? 'distacco ' + VPD[dd] : 'zona di scorrimento o arresto'}${aa ? ', arrivano ' + VPA[aa] : ''}` : '<br>valanghe potenziali: nessuna stimata qui') + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>' + snx; }
+        snx = (dd || aa ? `<br><b style="color:#7a1fb8">topografia valanghifera</b>: ${dd ? 'distacco ' + VPD[dd] : 'zona di scorrimento o arresto'}${aa ? ', arrivano ' + VPA[aa] : ''}` : '<br>topografia valanghifera: qui niente distacco né arrivo stimati') + '<br><small>Stima statistica, non sostituisce il bollettino valanghe.</small>' + snx; }
       if (BO.on && BO.meta) { const v = boAt(p.X, p.Y);
         if (v !== null) snx = (v ? `<br>bosco: <b>${BCAT[v[0]] || '?'}</b>, ${['densità sconosciuta', 'molto rado', 'rado', 'fitto'][v[1]]}` : '<br>niente bosco') + snx; }
       const fs = ZT.steps[ZT.i]; if (TA.on && TA.meta && fs && !fs.now && fs.tl) snx = `<br>temperatura prevista alle ${String(fs.t.getHours()).padStart(2, '0')}:00 <b>~${fmtC(Math.round(tfAt(fs, p.X, p.Y, p.e)), 0)} °C</b>` + snx;
@@ -1940,7 +1940,7 @@ function vaApply(){
 }
 $('vaOn').onclick = () => { VA.on = !VA.on; vaApply(); };
 $('vaX').onclick = () => { $('vacard').hidden = true; };
-// ---- potential avalanches (Mappe del territorio > Valanghe potenziali): statistical estimate made once by territorio/valanghe_potenziali.py
+// ---- potential avalanches (Mappe del territorio > Topografia valanghifera): statistical estimate made once by territorio/valanghe_potenziali.py
 // (where the terrain looks like the release areas mapped by Arpa, and how far a slide from there can run by the alpha angle).
 // Same atlas as the historical ones, no new sampler: release level in bits 8-16, runout level in bits 32-128.
 const VPU = VAU + 'potenziali/';
@@ -1958,18 +1958,18 @@ function vpAt(X, Y){   // bits of the estimate under the point
 }
 function vpApply(){
   $('vpOn').setAttribute('aria-pressed', VP.on); $('vpbox').hidden = !VP.on; U.uVp.value = VP.on && VP.ov ? 1 : 0;
-  if (VP.on && !VP.ov && !VP.load) { $('vpInfo').textContent = 'Scarico la stima delle valanghe potenziali…';
+  if (VP.on && !VP.ov && !VP.load) { $('vpInfo').textContent = 'Scarico la topografia valanghifera…';
     VP.load = vpLoad().then(() => { const v = VP.d.verifica || {};
       $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove può arrivare una valanga partita da lì, con gli angoli misurati sulle valanghe vere.`
         + (v.ritrovate ? ` Provata su ${v.valli || 'valli'} tenute da parte: ritrova ${Math.round(v.ritrovate / 10)} valanghe note su 10 segnando come distacco il ${Math.round(v.terreno)}% del terreno di montagna.` : '')
         + ` Non dice se oggi c'è pericolo. Tocca la mappa per il livello.<br><b>${VP.d.avviso}</b>`; vpApply(); })
-      .catch(err => { $('vpInfo').textContent = 'Valanghe potenziali non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }
+      .catch(err => { $('vpInfo').textContent = 'Topografia valanghifera non disponibile: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }
   dirty = 3;
 }
 $('vpOn').onclick = () => { VP.on = !VP.on; vpApply(); };
 // ---- avalanches today (Mappe del territorio > Valanghe oggi): the avalanche bulletin of Arpa Piemonte (AINEVA, CAAML) and a
 // weather index of natural avalanche activity per micro-region (meteo-server/valanghe.py, every hour on the meteo branch),
-// drawn only on the terrain where avalanches can start (Valanghe potenziali). No new sampler: the micro-region map (400 m) sits
+// drawn only on the terrain where avalanches can start (Topografia valanghifera). No new sampler: the micro-region map (400 m) sits
 // in the free corner of the avalanche atlas; the bulletin of the chosen day goes in 2 x 15 vec4 uniforms.
 const VO = {on:false, m:'b', d:null, mz:null, mzpx:null, load:null, day:0};   // m: 'b' bulletin layer, 'm' weather model layer (one at a time: same uniforms)
 const VPROB = {new_snow:'neve fresca', wind_slab:'neve ventata', persistent_weak_layers:'strati deboli persistenti', wet_snow:'neve bagnata', gliding_snow:'valanghe di slittamento', cornices:'cornici', no_distinct_avalanche_problem:'nessun problema evidente', favourable_situation:'situazione favorevole'};
@@ -1994,7 +1994,7 @@ function voSet(){   // uniforms of the chosen day: bulletin if there is one, els
   const fo = `<br><b>Stima statistica, non sostituisce il bollettino valanghe.</b> <small>Aggiornato ${d.t ? new Date(d.t).toLocaleString('it-IT', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : ''}. `;
   const v = d.verifica || {};
   $('voInfo').innerHTML = VO.m === 'b' ? (b ? `<b>Bollettino valanghe di Arpa Piemonte per ${voGiorno(g)}</b>: grado più alto ${VGRADO[mx]}. Colore = grado alla quota del punto (sotto o sopra la quota limite della microzona); pieno dove esposizione e quota sono quelle dei problemi indicati.` : `<b>Bollettino per ${voGiorno(g)} non ancora pubblicato</b> (esce verso le 17 del giorno prima).`)
-      + ` Disegnato solo sul terreno da cui possono partire valanghe (Valanghe potenziali). Tocca la mappa per la microzona.<br><small>Fonte: Arpa Piemonte, bollettino valanghe su AINEVA (CC BY 4.0).</small>`
+      + ` Disegnato solo sul terreno da cui possono partire valanghe (Topografia valanghifera). Tocca la mappa per la microzona.<br><small>Fonte: Arpa Piemonte, bollettino valanghe su AINEVA (CC BY 4.0).</small>`
     : `<b>Previsione dal modello meteo per ${voGiorno(g)}</b>: quanto il tempo previsto (neve fresca, vento, pioggia, rialzo termico, neve al suolo) somiglia a quello dei giorni con valanghe spontanee documentate dal 1985 al 2020, per microzona. Non è il bollettino: il catasto contiene soprattutto valanghe grandi o con danni.`
       + (v.auc_inverni_fuori ? ` Provato su inverni tenuti da parte (AUC ${String(v.auc_inverni_fuori).replace('.', ',')}).` : '') + ` Tocca la mappa per la microzona.` + fo + 'Fonti: previsioni Open-Meteo, valanghe Arpa Piemonte - SIVA.</small>';
   if (VO.m === 'b') $('voInfo').innerHTML += fo.replace(/Aggiornato[^<]*/, '') + '</small>';
