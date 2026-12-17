@@ -57,7 +57,7 @@ le cartelle `arome/` ed `ecmwf/`:
   neve asciutta sopra la quota dove il bulbo umido supera -3 °C, neve umida, mista (fiocchi che fondono), pioggia sotto la quota
   di fusione completa; se al suolo c'è uno strato sotto 0 °C sotto uno strato caldo, pioggia che gela o granuli di ghiaccio.
   Graupel: AROME ha il campo graupel, ECMWF no (si usa la parte convettiva, rovesci). La pagina confronta queste quote con la
-  quota vera del terreno, quindi il tipo cambia lungo il versante, e fa cadere fiocchi e gocce che cambiano tipo in aria.
+  quota vera del terreno, quindi il tipo cambia lungo il versante, e fa cadere fiocchi o gocce del tipo che arriva al suolo in quel punto (non cambiano tipo in aria).
   AROME archivia anche, ogni ora (prime 6 ore di ogni corsa), `storico/graupel/` e `storico/precip_tipo/` nel ramo `storico`.
 
 Ogni ora della previsione è una fascia di righe delle immagini. Si pubblica solo quando c'è una corsa nuova.

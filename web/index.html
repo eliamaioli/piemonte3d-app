@@ -194,7 +194,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <p class="hint" id="vaInfo"></p>
   </div>
   <div id="ztbox"><span class="lab">Meteo · adesso e previsioni</span>
-  <div class="mtype" role="group" aria-label="Meteo"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button><button id="prOn" aria-pressed="false"><i class="ic mpr"></i>Precipitazioni</button></div><p class="hint" id="mvHint" hidden>Barra del tempo in basso: a sinistra <b>Adesso</b>, misurato dalle stazioni e dal satellite; scorrendo a destra le <b>previsioni</b> dei modelli (a righe).<span id="mvP" hidden><br>Precipitazioni adesso: non ancora disponibili, scorri a destra per quelle previste.</span></p><div class="tleg" id="prleg" hidden><i style="background:#f4f8ff;height:8px;outline:1px solid #9ab"></i>neve asciutta <i style="background:#5fd0ff;height:8px"></i>neve umida <i style="background:#d64fd6;height:8px"></i>mista <i style="background:#2563eb;height:8px"></i>pioggia <i style="background:#ff2a2a;height:8px"></i>pioggia che gela <i style="background:#ff9a1f;height:8px"></i>granuli di ghiaccio <i style="background:repeating-linear-gradient(90deg,#ffd21f 0 3px,transparent 3px 6px);width:18px;height:8px"></i>graupel · più intenso = più coperto; in aria fiocchi bianchi e gocce azzurre</div>
+  <div class="mtype" role="group" aria-label="Meteo"><button id="taOn" aria-pressed="false"><i class="ic mta"></i>Temperatura</button><button id="wiOn" aria-pressed="false"><i class="ic mwi"></i>Vento</button><button id="clOn" aria-pressed="false"><i class="ic mcl"></i>Nuvole</button><button id="prOn" aria-pressed="false"><i class="ic mpr"></i>Precipitazioni</button></div><p class="hint" id="mvHint" hidden>Barra del tempo in basso: a sinistra <b>Adesso</b>, misurato dalle stazioni e dal satellite; scorrendo a destra le <b>previsioni</b> dei modelli (a righe).<span id="mvP" hidden><br>Precipitazioni adesso: non ancora disponibili, scorri a destra per quelle previste.</span></p><div class="tleg" id="prleg" hidden><i style="background:#f4f8ff;height:8px;outline:1px solid #9ab"></i>neve asciutta <i style="background:#5fd0ff;height:8px"></i>neve umida <i style="background:#d64fd6;height:8px"></i>mista <i style="background:#2563eb;height:8px"></i>pioggia <i style="background:#ff2a2a;height:8px"></i>pioggia che gela <i style="background:#ff9a1f;height:8px"></i>granuli di ghiaccio <i style="background:repeating-linear-gradient(90deg,#ffd21f 0 3px,transparent 3px 6px);width:18px;height:8px"></i>graupel · più intenso = più coperto; in aria fiocchi bianchi o gocce azzurre secondo ciò che arriva al suolo lì sotto</div>
   <p class="hint" id="ztInfo" style="margin-top:4px"></p>
   <div class="tleg" id="taleg" hidden>°C <i style="background:#5a2a9e;height:8px"></i>-15 <i style="background:#2f62d8;height:8px"></i>-10 <i style="background:#4fb2f0;height:8px"></i>-5 <i style="background:#c9f0f5;height:8px"></i>0 <i style="background:#e9f0a0;height:8px"></i>+5 <i style="background:#ffc93a;height:8px"></i>+10 <i style="background:#ff7a1f;height:8px"></i>+15 <i style="background:#d6262a;height:8px"></i>+20 <i style="background:#0d1a59;height:3px"></i>linea 0 °C</div><p class="hint" id="taInfo" hidden></p><div class="tleg" id="wileg" hidden>km/h <i style="background:#d9f2d9;height:8px"></i>calmo &lt;10 <i style="background:#8cd973;height:8px"></i>debole &lt;18 <i style="background:#ffd933;height:8px"></i>moderato 18-36 <i style="background:#ff801a;height:8px"></i>forte 36-54 <i style="background:#d91a1a;height:8px"></i>molto forte 54-92 <i style="background:#8c1a99;height:8px"></i>oltre 92 · scie: dove va il vento</div><p class="hint" id="wiInfo" hidden></p><div class="tleg" id="ncleg" hidden>cima delle nubi <i style="background:#f2f2f2;height:8px;border:1px solid #bbb"></i>basse &lt;2.500 m <i style="background:#a9bccf;height:8px"></i>medie 2.500-6.000 <i style="background:repeating-linear-gradient(45deg,#c9b8e8 0 3px,transparent 3px 6px);height:8px;width:18px"></i>alte, cirri &gt;6.000 · sopra la cima: sole</div><p class="hint" id="ncInfo" hidden></p>
   <span class="lab">Neve</span>
@@ -1641,11 +1641,11 @@ function prTxt(X, Y, e){
   t += `<br><small>neve sopra ${m(s.zw[k])}${s.zd[k] > s.zw[k] + 40 ? ' (asciutta sopra ' + m(s.zd[k]) + ')' : ''} · pioggia sotto ${m(s.zr[k])}${s.zf[k] > 1 ? ' · strato gelido al suolo fino a ' + m(s.zf[k]) : ''}</small>`;
   return t + gtx;
 }
-// falling precipitation in 3D around the view: each particle falls from the cloud top to the ground and takes the type of the air it is in
-// (flakes above the snow line, flakes and drops in the mixed layer, drops below; red drops in a freezing layer near the ground)
+// falling precipitation in 3D around the view: each particle falls from the cloud top to the ground with the type that reaches the ground
+// at that point (flakes where it snows, flakes and drops where it is mixed, drops where it rains, red drops where it freezes on the ground)
 const PP = (() => {
   const N = matchMedia('(pointer:coarse)').matches ? 1400 : 2600;
-  const px = new Float32Array(N), pz = new Float32Array(N), py = new Float32Array(N), gnd = new Float32Array(N), top = new Float32Array(N), ph = new Float32Array(N), cell = new Int32Array(N).fill(-1), wait = new Float32Array(N);
+  const px = new Float32Array(N), pz = new Float32Array(N), py = new Float32Array(N), gnd = new Float32Array(N), top = new Float32Array(N), ph = new Float32Array(N), cell = new Int32Array(N).fill(-1), wait = new Float32Array(N), gty = new Uint8Array(N);
   const pp = new Float32Array(N * 3), pc = new Float32Array(N * 4), lp = new Float32Array(N * 6), lc = new Float32Array(N * 8);
   const gP = new THREE.BufferGeometry(); gP.setAttribute('position', new THREE.BufferAttribute(pp, 3).setUsage(THREE.DynamicDrawUsage)); gP.setAttribute('color', new THREE.BufferAttribute(pc, 4).setUsage(THREE.DynamicDrawUsage));
   const gL = new THREE.BufferGeometry(); gL.setAttribute('position', new THREE.BufferAttribute(lp, 3).setUsage(THREE.DynamicDrawUsage)); gL.setAttribute('color', new THREE.BufferAttribute(lc, 4).setUsage(THREE.DynamicDrawUsage));
@@ -1662,7 +1662,7 @@ const PP = (() => {
       if (k < 0 || S.pr[k] < .1 || Math.random() > Math.min(1, .1 + Math.sqrt(S.pr[k]) / 2.5)) continue;
       const h = hFinest(x, z); if (!h) continue;
       const g = h[0], tp = S.tp[k] > g + 300 ? S.tp[k] : Math.max(S.zd[k], S.zw[k], g) + 1200;
-      px[i] = x; pz[i] = z; gnd[i] = g; top[i] = Math.min(7000, Math.max(g + 400, tp)); ph[i] = Math.random(); cell[i] = k;
+      px[i] = x; pz[i] = z; gnd[i] = g; gty[i] = prType(S, k, g); top[i] = Math.min(7000, Math.max(g + 400, tp)); ph[i] = Math.random(); cell[i] = k;
       py[i] = fill ? g + Math.random() * (top[i] - g) : top[i]; return;
     }
   }
@@ -1678,8 +1678,8 @@ const PP = (() => {
       const o3 = i * 3, o4 = i * 4, o6 = i * 6, o8 = i * 8;
       pc[o4 + 3] = 0; lc[o8 + 3] = lc[o8 + 7] = 0;
       if (cell[i] < 0) { wait[i] -= dt; if (wait[i] <= 0) spawn(i, false); continue; }
-      const k = cell[i]; let ty = prType(S, k, py[i]);
-      const gr = ty <= 3 && py[i] > S.zr[k] && ph[i] * 100 < S.gr[k] && S.gr[k] >= 30, drop = ty >= 4 && ty <= 5 || (ty === 3 && ph[i] < .5);
+      const k = cell[i], ty = gty[i];
+      const gr = ty <= 3 && gnd[i] > S.zr[k] && ph[i] * 100 < S.gr[k] && S.gr[k] >= 30, drop = ty >= 4 && ty <= 5 || (ty === 3 && ph[i] < .5);
       py[i] -= (gr ? 3 : drop && ty === 3 ? 5 : SPD[ty]) * 180 * dt;
       if (py[i] <= gnd[i]) { spawn(i, false); continue; }
       const y = py[i] / 1000 * ex, a = Math.min(1, (py[i] - gnd[i]) / 150, (top[i] - py[i]) / 300);
