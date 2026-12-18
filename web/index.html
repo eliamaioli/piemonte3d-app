@@ -2090,7 +2090,7 @@ function vpApply(){
   $('vpOn').setAttribute('aria-pressed', VP.on); $('vpbox').hidden = !VP.on; U.uVp.value = VP.on && VP.ov ? 1 : 0;
   if (VP.on && !VP.ov && !VP.load) { $('vpInfo').textContent = 'Scarico le possibili valanghe…';
     VP.load = vpLoad().then(() => { const v = VP.d.verifica || {};
-      $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove arrivano le valanghe frequenti partite da lì (angolo misurato sulle valanghe vere); spunta la casella per vedere anche fin dove arrivano quelle rare ed eccezionali, il caso peggiore.`
+      $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove arrivano le valanghe frequenti partite da lì (più lontano dove il terreno le incanala e le lascia correre, come nelle valanghe vere); spunta la casella per vedere anche fin dove arrivano quelle rare ed eccezionali, il caso peggiore.`
         + (v.ritrovate ? ` Provata su ${v.valli || 'valli'} tenute da parte: ritrova ${Math.round(v.ritrovate / 10)} valanghe note su 10 segnando come distacco il ${Math.round(v.terreno)}% del terreno di montagna.` : '')
         + ` Non dice se oggi c'è pericolo. Tocca la mappa per il livello.<br><b>${VP.d.avviso}</b>`; vpApply(); })
       .catch(err => { $('vpInfo').textContent = 'Possibili valanghe non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }

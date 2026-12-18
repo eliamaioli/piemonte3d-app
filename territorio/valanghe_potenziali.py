@@ -7,6 +7,7 @@ Uso, in quest'ordine:
       python3 valanghe_potenziali.py suolo    <dati mappa> <lavoro>
       python3 valanghe_potenziali.py verde    <dati mappa> <lavoro> scarica   (poi: ... verde <dati mappa> <lavoro> celle)
       python3 valanghe_potenziali.py verifica <lavoro>
+      python3 valanghe_potenziali.py taratura <dati mappa> <lavoro>
       python3 valanghe_potenziali.py arrivo   <dati mappa> <lavoro>
       python3 valanghe_potenziali.py mappa    <lavoro>
       python3 valanghe_potenziali.py confini  <lavoro>     (prova: righe blu diverse ai confini dei blocchi)
@@ -14,7 +15,9 @@ Uso, in quest'ordine:
   bosco:    aggiunge alle celle tipo e densita' del bosco dalla Carta forestale (territorio/bosco10)
   verifica: allena i metodi sulle valli di costruzione, li prova sulle valli tenute fuori, stampa i numeri
             (il modello scelto usa terreno + bosco; suolo e verde, se nelle celle, entrano solo nelle varianti di prova)
-  arrivo:   livelli di distacco e arrivo (linea dell'energia con gli angoli alfa delle valanghe vere) in <lavoro>/stima/
+  taratura: per ogni valanga vera l'angolo alfa che le serve per arrivare al suo arresto e il terreno del suo percorso;
+            sulle valli di costruzione lega l'angolo al terreno (modello alfa-beta) -> <lavoro>/alfa_terreno.json
+  arrivo:   livelli di distacco e arrivo (linea dell'energia con l'angolo alfa che il terreno suggerisce) in <lavoro>/stima/
   mappa:    i file per la pagina in territorio/valanghe/potenziali/ (i numeri della verifica da <lavoro>/stima/numeri.json)
 
 Etichette (dalle uscite di territorio/valanghe_storico.py, file territorio/valanghe/):
@@ -429,7 +432,7 @@ def main_mappa(W):
     Image.fromarray(P).save(os.path.join(out, 'p100.png'), optimize=True)
     par = json.load(open(os.path.join(W, 'stima', 'parametri.json')))
     num = json.load(open(os.path.join(W, 'stima', 'numeri.json'))) if os.path.exists(os.path.join(W, 'stima', 'numeri.json')) else {}
-    json.dump({'v': 2, 'p25': {'res': 25, 'w': 400, 'h': 400, 'blocchi': blocchi}, 'alfa': par['alfa'], 'livelli_distacco': par['livelli_distacco'],
+    json.dump({'v': 3, 'p25': {'res': 25, 'w': 400, 'h': 400, 'blocchi': blocchi}, 'alfa_terreno': par['alfa_terreno'], 'livelli_distacco': par['livelli_distacco'],
                'verifica': num, 'avviso': 'Stima statistica, non sostituisce il bollettino valanghe.'},
               open(os.path.join(out, 'potenziali.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('blocchi', len(blocchi))
@@ -584,6 +587,189 @@ LIV_DIST = {3: 0.6, 2: 0.8, 1: 0.9}         # quota di valanghe ritrovate sulle 
 FRENO = {k: float(v) for k, v in zip((3, 2, 1), os.environ.get('FRENO', '0,0,0').split(','))}
 
 
+# Arrivo che dipende dal terreno (richiesta di Eli, 18 dic 2026: "quelle reali da scorrimento si estendono molto di piu' di
+# quelle stimate, deve intuire il comportamento in base alla topografia"). Con un angolo solo per tutte (ALFA) l'errore
+# sull'angolo era di 5,8 gradi; con il terreno del percorso (modello alfa-beta, come in Norvegia e in Svizzera) e' di 3,5:
+#   alfa = a + b * beta + c * TPI + d * ln(L + 25 m)
+#   beta: angolo dal distacco al punto dove, scendendo per la linea di massima pendenza, la pendenza va sotto 10 gradi
+#   L: lunghezza in pianta fino a quel punto; TPI: quota meno la media entro 150 m, in media sul percorso (< 0 = canale)
+# I tre livelli spostano l'angolo dei quantili degli scarti (50, 25, 5%), come prima frequente, raro, eccezionale.
+ALFA_MIN, ALFA_MAX = 12.0, 42.0
+
+
+def tpi150(Z):
+    zf = np.where(np.isfinite(Z), Z, np.nanmean(Z)).astype(np.float32)
+    k = 6; yy, xx = np.mgrid[-k:k + 1, -k:k + 1]; disk = (xx ** 2 + yy ** 2 <= k * k).astype(np.float32); disk /= disk.sum()
+    return (zf - ndimage.convolve(zf, disk, mode='nearest')).astype(np.float32)
+
+
+@numba.njit(cache=True)
+def percorso(z, tpi, i, j, res):
+    """linea di massima pendenza da (i, j) fino al punto beta (primo punto dove la pendenza dei 100 m successivi va sotto
+    10 gradi): restituisce beta (gradi), L (m) e TPI medio del percorso"""
+    Hh, Wd = z.shape
+    di = np.array([-1, -1, -1, 0, 0, 1, 1, 1]); dj = np.array([-1, 0, 1, -1, 1, -1, 0, 1])
+    dd = np.array([1.4142, 1., 1.4142, 1., 1., 1.4142, 1., 1.4142]) * res
+    N = 1500
+    pi = np.zeros(N, np.int64); pj = np.zeros(N, np.int64); L = np.zeros(N); n = 0
+    pi[0] = i; pj[0] = j
+    while n < N - 1:
+        ci = pi[n]; cj = pj[n]; zc = z[ci, cj]; best = -1; gm = 0.
+        for k in range(8):
+            ii = ci + di[k]; jj = cj + dj[k]
+            if ii < 0 or jj < 0 or ii >= Hh or jj >= Wd: continue
+            zn = z[ii, jj]
+            if zn != zn: continue
+            g = (zc - zn) / dd[k]
+            if g > gm: gm = g; best = k
+        if best < 0: break
+        n += 1; pi[n] = ci + di[best]; pj[n] = cj + dj[best]; L[n] = L[n - 1] + dd[best]
+    t10 = math.tan(math.radians(10.))
+    b = n
+    for a in range(n + 1):
+        e = a
+        while e < n and L[e] - L[a] < 100.: e += 1
+        if L[e] - L[a] < 50.: b = a; break
+        if (z[pi[a], pj[a]] - z[pi[e], pj[e]]) / (L[e] - L[a]) < t10:
+            b = a; break
+    s = 0.
+    for a in range(b + 1): s += tpi[pi[a], pj[a]]
+    hb = z[pi[0], pj[0]] - z[pi[b], pj[b]]
+    beta = math.degrees(math.atan2(hb, L[b])) if L[b] > 0 else np.nan
+    return beta, L[b], s / (b + 1)
+
+
+@numba.njit(cache=True)
+def alfa_celle(z, tpi, rel, res, a0, a1, a2, a3, amin, amax):
+    """angolo alfa (gradi, senza lo spostamento del livello) per ogni cella di distacco; 0 fuori dal distacco"""
+    A = np.zeros(z.shape, np.float32)
+    for i in range(z.shape[0]):
+        for j in range(z.shape[1]):
+            if rel[i, j] and z[i, j] == z[i, j]:
+                beta, L, t = percorso(z, tpi, i, j, res)
+                if beta != beta: continue
+                A[i, j] = min(amax, max(amin, a0 + a1 * beta + a2 * t + a3 * math.log(L + 25.)))
+    return A
+
+
+@numba.njit(cache=True)
+def linea_energia_var(z, order, T, res, freno, kf):
+    """come linea_energia, ma ogni cella di distacco (T > 0) ha la sua tan(alfa), che segue la linea fin dove arriva"""
+    H, Wd = z.shape
+    E = np.full((H, Wd), -1e9, np.float32); Tc = np.zeros((H, Wd), np.float32)
+    di = np.array([-1, -1, -1, 0, 0, 1, 1, 1]); dj = np.array([-1, 0, 1, -1, 1, -1, 0, 1])
+    dd = np.array([1.4142, 1., 1.4142, 1., 1., 1.4142, 1., 1.4142]) * res
+    g = np.zeros(8)
+    for k in range(order.size):
+        p = order[k]; i = p // Wd; j = p % Wd; zc = z[i, j]
+        if T[i, j] > 0 and zc >= E[i, j]:
+            E[i, j] = zc; Tc[i, j] = T[i, j]
+        e = E[i, j]
+        if e < zc:
+            continue
+        gm = 0.0
+        for n in range(8):
+            ii = i + di[n]; jj = j + dj[n]; g[n] = 0.0
+            if ii < 0 or jj < 0 or ii >= H or jj >= Wd:
+                continue
+            zn = z[ii, jj]
+            if zn != zn or zn >= zc:
+                continue
+            g[n] = (zc - zn) / dd[n]
+            if g[n] > gm:
+                gm = g[n]
+        if gm <= 0:
+            continue
+        for n in range(8):
+            if g[n] >= 0.7 * gm:
+                ii = i + di[n]; jj = j + dj[n]; v = e - dd[n] * (Tc[i, j] + kf * freno[ii, jj])
+                if v > E[ii, jj]:
+                    E[ii, jj] = v; Tc[ii, jj] = Tc[i, j]
+    return E
+
+
+def blocco_taratura(args):
+    """le valanghe documentate che finiscono nel blocco: angolo alfa che serve dal loro distacco vero al loro punto piu' basso"""
+    MAP, W, key = args
+    gx, gy = map(int, key.split('_')); h = HALO_ARR // 5
+    rr = ((np.arange(400) * 25 + 12.5) / 10).astype(int)
+    big = np.zeros((1200, 1200), np.int32)                             # numeri delle valanghe nei 9 blocchi attorno, a 25 m
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            q = os.path.join(VAL, 'v10', f'{gx + b}_{gy + a}.png')
+            if os.path.exists(q):
+                p = np.asarray(Image.open(q)).astype(np.int32)
+                big[(a + 1) * 400:(a + 2) * 400, (b + 1) * 400:(b + 2) * 400] = (p[..., 1] * 256 + p[..., 2])[rr][:, rr]
+    if not (big[400:800, 400:800] > 0).any():
+        return []
+    meta = json.load(open(os.path.join(VAL, 'valanghe.json'))); VV = meta['valanghe']
+    Z = agg(mosaico(MAP, gx, gy, HALO_ARR)).astype(np.float32); tpi = tpi150(Z)
+    ids = big[400 - h:800 + h, 400 - h:800 + h]; fr = np.zeros(Z.shape, np.float32)
+    out = []
+    for i in np.unique(ids[h:h + 400, h:h + 400]):
+        if i == 0: continue
+        r = VV[i - 1]
+        if r[0] > 2 or r[-1] == 2: continue                           # documentate, con perimetro
+        m = ids == i
+        if m.sum() < 4: continue
+        zz = np.where(m, Z, np.nan)
+        if not np.isfinite(zz).any(): continue
+        zmax, zmin = np.nanmax(zz), np.nanmin(zz); dz = zmax - zmin
+        if dz < 50: continue
+        ti, tj = np.unravel_index(np.nanargmin(zz), Z.shape)
+        if not (h <= ti < h + 400 and h <= tj < h + 400): continue    # contata nel blocco del suo punto piu' basso
+        si, sj = np.unravel_index(np.nanargmax(zz), Z.shape)
+        rel = m & (Z >= zmax - max(0.3 * dz, 50))                      # come l'etichetta "distacco"
+        R, Cc = np.nonzero(m)
+        a0, a1 = max(0, R.min() - 40), min(Z.shape[0], R.max() + 41); b0, b1 = max(0, Cc.min() - 40), min(Z.shape[1], Cc.max() + 41)
+        Zw = Z[a0:a1, b0:b1].copy(); ok = np.isfinite(Zw)
+        order = np.argsort(-np.nan_to_num(Zw, nan=-1e9), axis=None).astype(np.int64); order = order[ok.ravel()[order]]
+        rw = rel[a0:a1, b0:b1]; t_, u_ = ti - a0, tj - b0
+        lo, hi = 0.05, 1.2                                             # tan alfa: ricerca binaria
+        if linea_energia(Zw, order, rw, lo, 25.0, fr[a0:a1, b0:b1], 0.0)[t_, u_] < Zw[t_, u_]: continue
+        for _ in range(14):
+            mid = (lo + hi) / 2
+            if linea_energia(Zw, order, rw, mid, 25.0, fr[a0:a1, b0:b1], 0.0)[t_, u_] >= Zw[t_, u_]: lo = mid
+            else: hi = mid
+        beta, L, t = percorso(Z, tpi, si, sj, 25.0)
+        if beta != beta: continue
+        out.append((int(i), key, math.degrees(math.atan(lo)), beta, L, t, int(r[C_MORF(meta)] or 0)))
+    return out
+
+
+def C_MORF(meta):
+    return meta['campi'].index('morfologia')
+
+
+def main_taratura(MAP, W):
+    global OX, OY
+    idx, OX, OY = griglia(MAP); V = json.load(open(os.path.join(W, 'valli.json')))
+    import multiprocessing
+    R = []
+    with ProcessPoolExecutor(int(os.environ.get('JOBS', '4')), mp_context=multiprocessing.get_context('spawn'), initializer=_init, initargs=(OX, OY)) as ex:
+        for o in ex.map(blocco_taratura, [(MAP, W, g['g']) for g in idx['groups']]):
+            R += o
+    al = np.array([x[2] for x in R]); X = np.array([[1, x[3], x[5], math.log(x[4] + 25)] for x in R])
+    te = np.array([V.get(x[1]) != 'costruzione' for x in R]); tr = ~te
+    w = np.linalg.lstsq(X[tr], al[tr], rcond=None)[0]
+    res = al[tr] - X[tr] @ w; off = {lv: float(np.percentile(res, q)) for lv, q in ((3, 50), (2, 25), (1, 5))}
+    rt = al[te] - X[te] @ w
+    cost = {lv: float(np.percentile(al[tr], q)) for lv, q in ((3, 50), (2, 25), (1, 5))}
+    ver = {'valanghe_costruzione': int(tr.sum()), 'valanghe_verifica': int(te.sum()),
+           'errore_gradi_angolo_unico': round(float(al[te].std()), 2), 'errore_gradi_terreno': round(float(rt.std()), 2),
+           'raggiunte_angolo_unico': {lv: round(float((al[te] >= cost[lv]).mean()), 3) for lv in cost},
+           'raggiunte_terreno': {lv: round(float((rt >= off[lv]).mean()), 3) for lv in off}}
+    forme = {}
+    for f in sorted(set(x[6] for x in R)):
+        mf = np.array([x[6] == f for x in R])[te]
+        forme[f] = {'n': int(mf.sum()), 'angolo_unico': round(float((al[te][mf] >= cost[3]).mean()), 2), 'terreno': round(float((rt[mf] >= off[3]).mean()), 2)}
+    ver['frequente_per_forma'] = forme
+    J = {'coef': [float(v) for v in w], 'termini': ['1', 'beta', 'tpi', 'ln(L+25)'], 'spostamento': off, 'verifica': ver}
+    json.dump(J, open(os.path.join(W, 'alfa_terreno.json'), 'w'), indent=1)
+    np.save(os.path.join(W, 'taratura.npy'), np.array([(x[0], x[2], x[3], x[4], x[5], x[6], te[k]) for k, x in enumerate(R)]))
+    print(json.dumps(J, indent=1))
+
+
 def punteggio(W):
     import pickle, __main__
     __main__.scegli = scegli
@@ -653,8 +839,11 @@ def blocco_stima(args):
     order = np.argsort(-np.nan_to_num(Z, nan=-1e9), axis=None).astype(np.int64)
     order = order[np.isfinite(Z).ravel()[order]]
     arr = np.zeros(Z.shape, np.uint8)
+    J = json.load(open(os.path.join(W, 'alfa_terreno.json'))); Z32 = Z.astype(np.float32)
+    A0 = alfa_celle(Z32, tpi150(Z32), dist >= 2, 25.0, *J['coef'], ALFA_MIN, ALFA_MAX)   # angolo dal terreno di ogni distacco
     for lv in (1, 2, 3):                                               # 3 = frequente sopra 2 = raro sopra 1 = eccezionale
-        E = linea_energia(Z.astype(np.float32), order, dist >= 2, math.tan(math.radians(ALFA[lv])), 25.0, fr, FRENO[lv])
+        T = np.where(A0 > 0, np.tan(np.radians(np.clip(A0 + J['spostamento'][str(lv)], ALFA_MIN, ALFA_MAX))), 0).astype(np.float32)
+        E = linea_energia_var(Z32, order, T, 25.0, fr, FRENO[lv])
         arr[(E >= Z) & np.isfinite(Z)] = lv
     c = slice(h, h + 400)
     np.savez_compressed(os.path.join(W, 'stima', key + '.npz'), dist=dist[c, c], arr=arr[c, c], z=np.nan_to_num(Z[c, c]).astype(np.float32))
@@ -667,7 +856,7 @@ def main_arrivo(MAP, W):
     m, thr = punteggio(W)
     print('soglie del distacco (livello: punteggio):', {k: round(v, 3) for k, v in thr.items()}, flush=True)
     os.makedirs(os.path.join(W, 'stima'), exist_ok=True)
-    json.dump({'soglie': thr, 'alfa': ALFA, 'livelli_distacco': LIV_DIST, 'freno_bosco': FRENO}, open(os.path.join(W, 'stima', 'parametri.json'), 'w'))
+    json.dump({'soglie': thr, 'alfa_terreno': json.load(open(os.path.join(W, 'alfa_terreno.json'))), 'livelli_distacco': LIV_DIST, 'freno_bosco': FRENO}, open(os.path.join(W, 'stima', 'parametri.json'), 'w'))
     import multiprocessing                                             # spawn: con fork i figli si bloccano sui thread di numpy
     with ProcessPoolExecutor(int(os.environ.get('JOBS', '4')), mp_context=multiprocessing.get_context('spawn'), initializer=_init, initargs=(OX, OY)) as ex:
         for k in ex.map(blocco_stima, [(MAP, W, g['g'], thr) for g in idx['groups']]):
@@ -748,6 +937,8 @@ def _init(ox, oy):
 if __name__ == '__main__':
     if sys.argv[1] == 'celle':
         main_celle(*sys.argv[2:6])
+    elif sys.argv[1] == 'taratura':
+        main_taratura(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'arrivo':
         main_arrivo(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == 'confini':

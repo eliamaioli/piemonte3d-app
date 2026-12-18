@@ -294,8 +294,27 @@ dentro l'area che Arpa e la Provincia di Cuneo hanno davvero controllato e lonta
 ogni dato; poi la stima vale solo dove `terreno.py` vede già una possibile zona di distacco (30-60°).
 **Distacco** in 3 livelli: probabile / possibile / poco probabile = le soglie che sulle valli di costruzione ritrovano il 60, 80
 e 90% delle valanghe. **Arrivo**: da ogni cella di distacco almeno possibile si segue la discesa con la linea dell'energia
-(come in `terreno.py`), con l'angolo alfa misurato sulle valanghe vere: 30,6° (metà delle valanghe arriva almeno lì: frequente),
-26,6° (un quarto: raro), 21,9° (una su venti: eccezionale).
+(come in `terreno.py`). L'angolo alfa non è più uno solo per tutta la regione: lo suggerisce il terreno del percorso di ogni
+cella di distacco (vedi sotto, 18 dic 2026), con tre livelli: frequente (metà delle valanghe vere arriva almeno lì), raro (tre su
+quattro), eccezionale (diciannove su venti).
+
+**Arrivo che dipende dal terreno (richiesta di Eli, 18 dic 2026, #60).** Le valanghe vere arrivavano spesso più lontano della
+stima: con l'angolo unico (30,6° / 26,6° / 21,9°) l'arrivo frequente ritrovava solo il 72% degli arresti veri, peggio in pendio
+aperto (71%) e nelle valanghe corte (59%). Ora c'è un passo in più, `taratura`: per ognuna delle 3.944 valanghe documentate si
+cerca l'angolo che, con lo stesso calcolo della linea dell'energia, fa arrivare dal suo distacco vero al suo punto più basso, e
+lo si lega al terreno del percorso (modello alfa-beta, come in Norvegia e in Svizzera), sulle valli di costruzione:
+alfa = a + b·beta + c·TPI + d·ln(L + 25 m), dove beta è l'angolo dal distacco al punto in cui, scendendo per la linea di massima
+pendenza, la pendenza va sotto i 10°; L la lunghezza fino a lì; TPI quanto il percorso sta sotto i dintorni entro 150 m (canale) o
+sopra (dosso). Il beta conta più di tutto (alfa ≈ 0,85·beta). I livelli spostano l'angolo dei quantili degli scarti (0 / −2,0 /
+−6,1°). Coefficienti e verifica in `<lavoro>/alfa_terreno.json` (e in `potenziali.json`, campo `alfa_terreno`). Sulle valli
+tenute fuori l'errore sull'angolo scende da 5,8° a 3,5°. Arrivo, stesse 1.684 valanghe: arresto vero dentro l'arrivo frequente /
+raro / eccezionale nell'84 / 92 / 96% dei casi (prima 72 / 88 / 95%), con il 48,6 / 53,3 / 58,3% del terreno fuori dai perimetri
+(prima 43,7 / 50,3 / 55,9%). Arrivo frequente per forma: canalone 88% (prima 84%), impluvio 86% (77%), pendio aperto 80% (71%);
+valanghe sotto i 500 m 68% (59%). A parità di terreno segnato il guadagno è piccolo (con l'angolo unico, per
+segnare il 48,6% si ritroverebbe circa l'84%); il cambio vero è che le linee si allungano dove il terreno lascia correre la
+valanga (beta basso, percorsi lunghi e incanalati) e restano corte sui pendii che finiscono subito in piano. Provata anche la
+variante con un angolo solo per ogni zona di distacco (dalla sua cella più alta): 79 / 87 / 94% con il 45,9 / 50,0 / 56,4%, non
+tenuta.
 
 **Ricalcolo con tutte le valanghe documentate (17 dic 2026, sera, #54).** Rifatto con le valanghe storiche complete (le 111
 che mancavano, i 55 siti AFRA e i 145 perimetri dell'archivio di Cuneo; le segnalazioni senza perimetro non sono etichette).
