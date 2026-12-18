@@ -153,6 +153,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .mb #hdfb{display:none}
 #vacard{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--pan);border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -4px 18px #0003;padding:10px 14px calc(12px + env(safe-area-inset-bottom));font-size:14px;max-height:55vh;overflow:auto;box-sizing:border-box}
 #vacard h3{margin:0 34px 2px 0;font-size:16px;line-height:1.25}#vacard .x{position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;background:none;font-size:24px;color:var(--mut)}#vacard .st{color:var(--mut);margin:0 0 6px}#vacard table{border-collapse:collapse;font-size:13px;margin:2px 0 6px}#vacard td{padding:1px 10px 1px 0;vertical-align:top}#vacard td:first-child{color:var(--mut);white-space:nowrap}#vacard ul{margin:2px 0 6px;padding-left:18px;font-size:13px}#vacard li small{display:block;color:var(--mut)}#vacard .fo{font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:5px;margin-top:4px}
+#vacard .vk{border-collapse:collapse;margin:2px 0 6px}#vacard .vk td{padding:3px 10px 3px 0;vertical-align:top}#vacard .vk td:first-child{color:var(--mut);white-space:nowrap}#vacard details{margin-top:4px}#vacard summary{color:var(--mut);cursor:pointer;padding:4px 0}
 @media(min-width:700px){#vacard{left:auto;right:14px;bottom:14px;width:390px;border:1px solid var(--line);border-radius:14px}}
 .ic.va{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Crect width='60' height='40' fill='%23e3e8ee'/%3E%3Cpath d='M0 40 L22 6 L34 22 L42 14 L60 40Z' fill='%23aab4bf'/%3E%3Cpath d='M20 10 L26 10 L31 40 L17 40Z' fill='%23cc1220' fill-opacity='.45' stroke='%23cc1220' stroke-width='2'/%3E%3C/svg%3E") center/cover}
 #hdq{display:flex;align-items:center;gap:7px;min-height:40px;border:0;border-radius:10px;padding:0 12px 0 7px;font-weight:600}
@@ -2037,18 +2038,25 @@ function vaCard(i){
   const dir = a => a == null ? '?' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8];
   const fo = f('fonte') || 0, evl = () => ev.length ? `<b>Eventi noti: ${ev.length}</b><ul>` + ev.slice().reverse().map(e => `<li>${vaData(e[0])}${e[1].length ? ' · ' + esc(e[1].join(', ').toLowerCase()) : ''}${e[2] ? `<small>${esc(e[2])}</small>` : ''}</li>`).join('') + '</ul>' : '';
   if (fo === 2) {   // historical report without a perimeter: a 50 m circle on the place
-    $('vaC').innerHTML = `<h3>Valanga segnalata${luogo ? ' a ' + esc(luogo) : ''}</h3><p class="st">${esc(d.fonti[2])}</p>` + evl() + '<div class="fo">Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</div>';
+    $('vaC').innerHTML = `<h3>Valanga segnalata${luogo ? ' a ' + esc(luogo) : ''}</h3><table class="vk"><tr><td>rilevata</td><td>da testimonianza, senza perimetro: il cerchio segna solo il luogo</td></tr>${ev.length ? `<tr><td>quando</td><td>${ev.map(e => vaData(e[0]) + (e[1].length ? ' · ' + esc(e[1].join(', ').toLowerCase()) : '')).join('<br>')}</td></tr>` : ''}</table><div class="fo">Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</div>`;
     $('vacard').hidden = false; $('vacard').scrollTop = 0; return;
   }
-  let h = `<h3>${esc(f('nome') || (f('classe') === 3 ? 'Valanga vista da foto aerea' : 'Valanga senza nome'))}</h3><p class="st">${f('codice') ? 'sito SIVA ' + esc(f('codice')) + ' · ' : ''}${esc(fo === 1 ? d.fonti[1] : d.classi[f('classe')])}${luogo ? ' · ' + esc(luogo) : ''}</p><table>`
+  // in view only what Eli asked (18 dic 2026): how exceptional it is and whether it was surveyed or taken from images; the rest in "Dettagli"
+  const fq = f('frequenza') || '', ecc = /^annuale/.test(fq) ? 'frequente: una o più volte l\'anno' : /^periodica/.test(fq) ? 'periodica: ogni 2-30 anni' : /^eccezionale/.test(fq) ? '<b>eccezionale</b>: oltre 30 anni' : /^storica/.test(fq) ? '<b>storica</b>: circa ogni 100 anni' : 'non indicata da Arpa';
+  const ril = fo === 1 ? 'da carta d\'archivio (Provincia di Cuneo)' : f('classe') === 1 ? '<b>misurata</b>: rilevata sul terreno o da testimonianze' : f('classe') === 2 ? 'da <b>immagine</b> (foto aerea) e archivio' : 'solo da <b>immagine</b> (foto aerea)';
+  const ul = ev.length ? ev[ev.length - 1] : null;
+  let h = `<h3>${esc(f('nome') || (f('classe') === 3 ? 'Valanga vista da foto aerea' : 'Valanga senza nome'))}</h3>${luogo ? `<p class="st">${esc(luogo)}</p>` : ''}<table class="vk">`
+    + `<tr><td>eccezionalità</td><td>${ecc}</td></tr><tr><td>rilevata</td><td>${ril}</td></tr>`
+    + (ul ? `<tr><td>ultimo evento</td><td>${vaData(ul[0])}${ev.length > 1 ? ` <small>(${ev.length} in archivio)</small>` : ''}</td></tr>` : '') + '</table>'
+    + `<details><summary>Dettagli</summary><p class="st">${f('codice') ? 'sito SIVA ' + esc(f('codice')) + ' · ' : ''}${esc(fo === 1 ? d.fonti[1] : d.classi[f('classe')])}</p><table>`
     + `<tr><td>distacco</td><td>fino a <b>${vaNum(f('q_max'))} m</b>, pendenza media ${f('pend_distacco') == null ? '?' : Math.round(f('pend_distacco'))}°, esposizione ${dir(f('esposizione'))}</td></tr>`
     + `<tr><td>arresto</td><td>fino a <b>${vaNum(f('q_min'))} m</b></td></tr>`
     + `<tr><td>dislivello</td><td>${vaNum(f('dislivello'))} m · lunghezza in pianta ${vaNum(f('lunghezza'))} m · ${f('ha') == null ? '?' : f('ha').toLocaleString('it-IT')} ha</td></tr>`
     + `<tr><td>angolo alfa</td><td>${f('alfa') == null ? '?' : f('alfa').toLocaleString('it-IT')}° <small>(dal punto più alto al punto di arresto)</small></td></tr>`
     + `<tr><td>forma</td><td>${esc(d.morfologia[f('morfologia')])}</td></tr>`
     + (f('frequenza') ? `<tr><td>frequenza</td><td>${esc(f('frequenza'))} <small>(Arpa)</small></td></tr>` : '') + '</table>';
-  h += ev.length ? evl() : (f('classe') === 3 || fo === 1 ? '' : '<p class="st">Nessun evento con data nell\'archivio.</p>');
-  h += `<div class="fo">Quote, pendenze e lunghezze calcolate dal DTM della Regione (5 m${f('dtm5') < .99 ? ', 50 m dove manca' : ''}). Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</div>`;
+  h += (ev.length ? evl() : (f('classe') === 3 || fo === 1 ? '' : '<p class="st">Nessun evento con data nell\'archivio.</p>')) + `<p class="st"><small>Quote, pendenze e lunghezze calcolate dal DTM della Regione (5 m${f('dtm5') < .99 ? ', 50 m dove manca' : ''}).</small></p></details>`;
+  h += '<div class="fo">Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</div>';
   $('vaC').innerHTML = h; $('vacard').hidden = false; $('vacard').scrollTop = 0;
 }
 function vaApply(){
