@@ -1,0 +1,1 @@
+{"t":"2026-12-23T16:00","run":"2026-12-23T12:00:00Z","lead_h":4,"grid":{"x0":313250,"y0":5146100,"res":2500,"w":84,"h":108,"rows_from":"north","crs":"EPSG:32632"},"src":"AROME 0.025","format":"meteo-server/precip.py"}
