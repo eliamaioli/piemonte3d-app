@@ -281,18 +281,27 @@ const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, powerPref
 // Risoluzione: ridotta mentre la mappa si muove (RES.mov scende da sola se il telefono non sta dietro), piena da ferma.
 // La tela resta sempre a piena risoluzione: in movimento si disegna in una parte di RT e si ingrandisce, perché ridimensionare la tela blocca il telefono.
 // RES.q > 1 = maglie più larghe in movimento, quando abbassare la risoluzione non basta.
-const RES = {full:Math.min(devicePixelRatio, 3), max:Math.min(devicePixelRatio, 1.5), mov:Math.min(devicePixelRatio, 1.5), q:1, cur:0, cb:[]};
+const RES = {full:Math.min(devicePixelRatio, 3), max:Math.min(devicePixelRatio, 1.5), mov:Math.min(devicePixelRatio, 1.5), q:1, cur:0, cb:[], top:9, hold:0};
 renderer.setPixelRatio(RES.full);
-function setRes(r){ if (Math.abs(r - RES.cur) < .01) return; RES.cur = r; U.uDP.value = 1.5 / r; for (const f of RES.cb) f(); }
-let RT = null; const UPM = new THREE.ShaderMaterial({uniforms:{t:{value:null}, s:{value:new THREE.Vector4()}}, depthTest:false, depthWrite:false, blending:THREE.NoBlending,
-  vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:'uniform sampler2D t;uniform vec4 s;varying vec2 v;void main(){gl_FragColor=texture2D(t,min(v*s.xy,s.zw));}'});
+function setRes(r){ if (Math.abs(r - RES.cur) < .01) return; XF = r >= RES.full - .01 && RES.cur && RT ? {} : null; RES.cur = r; U.uDP.value = 1.5 / r; for (const f of RES.cb) f(); }
+let RT = null, RF = null, XF = null; const UPM = new THREE.ShaderMaterial({uniforms:{t:{value:null}, s:{value:new THREE.Vector4()}, f:{value:null}, k:{value:0}}, depthTest:false, depthWrite:false, blending:THREE.NoBlending,
+  vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:'uniform sampler2D t;uniform sampler2D f;uniform vec4 s;uniform float k;varying vec2 v;void main(){gl_FragColor=k<1.?texture2D(t,min(v*s.xy,s.zw)):vec4(0.);if(k>0.)gl_FragColor=mix(gl_FragColor,texture2D(f,v),k);}'});
 const UPS = new THREE.Scene(), UPC = new THREE.Camera(); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1,-1,0, 3,-1,0, -1,3,0]), 3)); const m = new THREE.Mesh(g, UPM); m.frustumCulled = false; UPS.add(m); }
+function freeDepth(){ const gl = renderer.getContext(); if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_STENCIL_ATTACHMENT]); }   // la profondità non serve più: non va salvata in memoria
+function drawMix(now){   // 180 ms dalla vista ridotta a quella piena: la nitidezza cresce, non scatta
+  XF.k = (XF.k || .06) + Math.min(24, now - (XF.t || now)) / 180; XF.t = now; const k = Math.min(1, XF.k); UPM.uniforms.f.value = RF.texture; UPM.uniforms.k.value = k;
+  renderer.setRenderTarget(null); renderer.render(UPS, UPC); if (k >= 1) { XF = null; UPM.uniforms.f.value = null; }
+}
 function drawScene(){
-  if (RES.cur >= RES.full - .01) { renderer.render(scene, cam); return; }
+  if (RES.cur >= RES.full - .01) {
+    if (!XF) { if (RF) { RF.dispose(); RF = null; } renderer.render(scene, cam); return; }
+    const c = renderer.domElement; if (!RF || RF.width !== c.width || RF.height !== c.height) { if (RF) RF.dispose(); RF = new THREE.WebGLRenderTarget(c.width, c.height, {depthBuffer:true, stencilBuffer:true, generateMipmaps:false}); }
+    renderer.setRenderTarget(RF); renderer.render(scene, cam); freeDepth(); return;   // l'immagine piena si disegna una volta sola, poi drawMix la sfuma sopra quella ridotta
+  }
   const W = stage.clientWidth, H = stage.clientHeight, mw = Math.ceil(W * RES.max), mh = Math.ceil(H * RES.max), w = Math.min(mw, Math.round(W * RES.cur)), h = Math.min(mh, Math.round(H * RES.cur));
   if (!RT || RT.width !== mw || RT.height !== mh) { if (RT) RT.dispose(); RT = new THREE.WebGLRenderTarget(mw, mh, {depthBuffer:true, stencilBuffer:true, generateMipmaps:false}); }   // con lo stencil la profondità ha 24 bit invece di 16
   RT.viewport.set(0, 0, w, h); renderer.setRenderTarget(RT); renderer.render(scene, cam);
-  const gl = renderer.getContext(); if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_STENCIL_ATTACHMENT]);   // la profondità non serve più: non va salvata in memoria
+  freeDepth(); UPM.uniforms.k.value = 0; UPM.uniforms.f.value = null;
   UPM.uniforms.t.value = RT.texture; UPM.uniforms.s.value.set(w / mw, h / mh, (w - .5) / mw, (h - .5) / mh);
   renderer.setRenderTarget(null); renderer.render(UPS, UPC);
 }
@@ -308,6 +317,10 @@ const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1
 
 // ---- shader colouring: bands, palettes, contour lines, holes under finer tiles
 const HEAD = `uniform float uDP;
+#if defined(SFUMA)&&!defined(STRATI)
+uniform float uFa;uniform sampler2D uFm[4];uniform vec4 uFo[4],uFr[4];
+#define SOTTO(i) if(vW.x>=uFr[i].x&&vW.y>=uFr[i].y&&vW.x<=uFr[i].z&&vW.y<=uFr[i].w)fc=textureGrad(uFm[i],(vW-uFo[i].xy)*uFo[i].zw,gx*uFo[i].zw,gy*uFo[i].zw).rgb;
+#endif
 #define FC (gl_FragCoord*uDP)
 uniform sampler2D uFD;uniform float uFog;
 float fgh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -338,6 +351,9 @@ vec3 hyps(float t){vec3 c=mix(vec3(.18,.43,.25),vec3(.47,.63,.33),smoothstep(0.,
 const FRAG = `
 #ifdef BUCHI
 for(int i=0;i<${MAXH};i++){if(i>=uNH)break;vec4 r=uHoles[i];if(vW.x>r.x&&vW.x<r.z&&vW.y>r.y&&vW.y<r.w)discard;}
+#endif
+#if defined(SFUMA)&&!defined(STRATI)
+if(uFa<1.){vec2 gx=dFdx(vW),gy=dFdy(vW);vec3 fc=diffuseColor.rgb;SOTTO(0)SOTTO(1)SOTTO(2)SOTTO(3)diffuseColor.rgb=mix(fc,diffuseColor.rgb,uFa);}   // il riquadro nuovo parte dalle foto che copre
 #endif
 vec3 cc;
 if(vH<uThr){cc=vec3(.78,.79,.76);}else{float h=vH;if(uStep>0.)h=(floor(vH/uStep)+.5)*uStep;float t=clamp((h-uThr)/(uZmax-uThr),0.,1.);cc=uPal>.5?turbo(t*.9+.05):hyps(t);}
@@ -423,9 +439,10 @@ function keepShaders(){
 function mkMat(h, tex, uv, ox, oz, r){
   const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE, side:THREE.DoubleSide});   // due facce: il rovescio chiude le fessure tra riquadri di dettaglio diverso
   const sv = uv.sv || uv.s, uUO = {value:new THREE.Vector4(ox - uv.ou * r / uv.s, oz - uv.ov * r / sv, uv.s / r, sv / r)};
-  m.defines = strati ? {STRATI:1} : {}; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
+  m.defines = strati ? {STRATI:1} : {}; if (renderer.capabilities.isWebGL2) m.defines.SFUMA = 1; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
+  const fd = m.userData.fd = {uFa:{value:1}, uFm:{value:[WHITE, WHITE, WHITE, WHITE]}, uFo:{value:[0, 0, 0, 0].map(() => new THREE.Vector4())}, uFr:{value:[0, 0, 0, 0].map(() => new THREE.Vector4(1, 1, 0, 0))}, uUO};
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, {uHoles:h.arr, uNH:h.n, uUO});
+    Object.assign(s.uniforms, U, fd, {uHoles:h.arr, uNH:h.n});
     s.vertexShader = 'uniform vec4 uUO;attribute float aS;varying float vS;varying float vH;varying vec2 vW;varying float vNy;varying vec2 vNxz;\n' + s.vertexShader
       .replace('#include <uv_vertex>', 'vW=(modelMatrix*vec4(position,1.0)).xz;vUv=(vW-uUO.xy)*uUO.zw;')
       .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=(viewMatrix*vec4(normal,0.)).xyz;')
@@ -434,6 +451,20 @@ function mkMat(h, tex, uv, ox, oz, r){
       .replace('#include <output_fragment>', 'float shL=dot(outgoingLight,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),1e-3);float shF=mix(mix(1.,shL*1.08,uRel),shL,uMix);outgoingLight=diffuseColor.rgb*shF;\n#include <output_fragment>');
   };
   return m;
+}
+// comparsa graduale: il riquadro nuovo mostra all'inizio la foto meno dettagliata che sostituisce e in 350 ms passa alla sua
+const fades = [];
+function fadeIn(v){
+  if (strati || v.mat.map === WHITE || !renderer.capabilities.isWebGL2) return; const r = v.rect, l = [ov];   // sotto: la panoramica e fino a 3 riquadri da 50 m, che non combaciano con quelli da 5 m
+  if (v.H === H2) for (const e of L1.values()) if (e.v && l.length < 4 && e.v.rect[0] < r[2] && e.v.rect[2] > r[0] && e.v.rect[1] < r[3] && e.v.rect[3] > r[1]) l.push(e.v);
+  const f = v.mat.userData.fd, o = l.filter(q => q && q !== v && q.mat.map !== WHITE); if (!o.length) return;
+  o.forEach((q, i) => { f.uFm.value[i] = q.mat.map; f.uFo.value[i].copy(q.mat.userData.fd.uUO.value); f.uFr.value[i].fromArray(q.rect); }); f.uFa.value = 0; fades.push({v, o, t:0});
+}
+function fadeStep(now){
+  for (let i = fades.length - 1; i >= 0; i--) {
+    const q = fades[i], f = q.v.mat.userData.fd; q.k = (q.k || 0) + Math.min(34, now - (q.t || now)) / 350; q.t = now;   // il tempo avanza al massimo di 34 ms per immagine: se una arriva tardi non si salta
+    const k = q.o.some(x => x.gone) || q.v.gone || strati ? 1 : Math.min(1, q.k); f.uFa.value = k * k * (3 - 2 * k); if (k >= 1) { f.uFa.value = 1; f.uFm.value.fill(WHITE); f.uFr.value.forEach(r => r.set(1, 1, 0, 0)); fades.splice(i, 1); }
+  }
 }
 const H0 = holesU(), H1 = holesU();
 const H2 = holesU();
@@ -449,8 +480,8 @@ async function loadTex(url, crop){
       if (d) {
         const t = new THREE.Texture(); t.flipY = false; t.image = {width: d.W, height: d.H};
         const glt = GL.createTexture(), strips = [];
-        for (let y = 0; y < d.H; y += 256) strips.push([y, Math.min(256, d.H - y)]);
-        await new Promise(res => upq.push({glt, px: d.px, strips, W: d.W, H: d.H, levels: Math.floor(Math.log2(Math.max(d.W, d.H))) + 1, i: -1, res}));
+        [d.px, ...d.mips].forEach((a, l) => { const w = Math.max(1, d.W >> l), h = Math.max(1, d.H >> l), n = Math.max(1, Math.floor(262144 / w)), px = l ? new Uint8Array(a.buffer) : a; for (let y = 0; y < h; y += n) strips.push([y, Math.min(n, h - y), l, w, px]); });   // strisce da 1 MB
+        await new Promise(res => upq.push({glt, px: true, strips, W: d.W, H: d.H, levels: Math.floor(Math.log2(Math.max(d.W, d.H))) + 1, i: -1, res}));
         const pp = renderer.properties.get(t); pp.__webglTexture = glt; pp.__webglInit = true; pp.__version = 0;
         t.addEventListener('dispose', () => { GL.deleteTexture(glt); renderer.properties.remove(t); });
         return t;
@@ -475,10 +506,10 @@ async function loadTex(url, crop){
     return t;
   } catch (e) { return null; }
 }
-function pumpUploads(){
+function pumpUploads(ms){
   if (!upq.length) return;
   const t0 = performance.now();
-  while (upq.length && performance.now() - t0 < 8) {
+  while (upq.length && performance.now() - t0 < ms) {
     const u = upq[0];
     GL.bindTexture(GL.TEXTURE_2D, u.glt);
     if (u.i < 0) {
@@ -488,12 +519,12 @@ function pumpUploads(){
       if (ANI) GL.texParameterf(GL.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, renderer.capabilities.getMaxAnisotropy());
       u.i = 0;
     } else if (u.i < u.strips.length) {
-      const [y, b] = u.strips[u.i++];
+      const [y, b, l, w, px] = u.strips[u.i]; u.strips[u.i++] = null;
       GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL, false); GL.pixelStorei(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); GL.pixelStorei(GL.UNPACK_COLORSPACE_CONVERSION_WEBGL, GL.NONE); GL.pixelStorei(GL.UNPACK_ALIGNMENT, 4);
       GL.pixelStorei(GL.UNPACK_ROW_LENGTH, 0); GL.pixelStorei(GL.UNPACK_SKIP_ROWS, 0); GL.pixelStorei(GL.UNPACK_SKIP_PIXELS, 0);
-      if (u.px) GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, u.W, b, GL.RGBA, GL.UNSIGNED_BYTE, u.px, y * u.W * 4);
+      if (u.px) GL.texSubImage2D(GL.TEXTURE_2D, l, 0, y, w, b, GL.RGBA, GL.UNSIGNED_BYTE, px, y * w * 4);
       else { GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, GL.RGBA, GL.UNSIGNED_BYTE, b); b.close && b.close(); }
-    } else { GL.generateMipmap(GL.TEXTURE_2D); u.px = null; upq.shift(); u.res(); }
+    } else { if (!u.px) GL.generateMipmap(GL.TEXTURE_2D); upq.shift(); u.res(); }
   }
   renderer.resetState();
 }
@@ -576,7 +607,7 @@ function mkTile(t, res, H, tex, uvo, d, order){   // d = {ck: blocchi di cutGrid
   });
   return {grp, mat, ck, H, up:0, on:false, z:d.z, bs:d.b, w, h, r, ox, oz, rect:[ox + .5*r, oz + .5*r, ox + (w - .5) * r, oz + (h - .5) * r]};
 }
-function freeTile(v){ scene.remove(v.grp); for (const c of v.ck) { c.m.geometry.index = null; c.m.geometry.dispose(); c.ix = null; } v.mat.dispose(); }
+function freeTile(v){ v.gone = true; scene.remove(v.grp); for (const c of v.ck) { c.m.geometry.index = null; c.m.geometry.dispose(); c.ix = null; } v.mat.dispose(); }
 // scelta dei blocchi prima di ogni immagine; i riquadri nuovi passano alla scheda grafica pochi blocchi per volta (warm)
 const warm = [], frs = new THREE.Frustum(), prM = new THREE.Matrix4(), LODQ = {err:1.1, cell:9, tri:0};
 function drawRangeFor(c, on, l){ const g = c.m.geometry; c.m.visible = on; if (!on) return; if (c.l !== l) { c.l = l; g.setIndex(chunkIdx(c, l)); g.setDrawRange(0, Infinity); } }
@@ -598,7 +629,7 @@ function lodMesh(q){
     }
   };
   tile(ov); for (const e of L1.values()) tile(e.v); for (const e of L2.values()) tile(e.v); LODQ.tri = tri;
-  let n = 10; while (n > 0 && warm.length) {
+  let n = performance.now() - lastMove < 200 ? 4 : 12; while (n > 0 && warm.length) {
     const w = warm[0]; if (w.dead()) { warm.shift(); continue; }
     while (n > 0 && w.v.up < w.v.ck.length) { w.v.ck[w.v.up++].m.visible = true; n--; }
     if (w.v.up >= w.v.ck.length) { if (n > 0) { warm.shift(); w.v.on = true; w.done(); } break; }
@@ -661,8 +692,13 @@ onmessage = async ev => {
       const bmp = await createImageBitmap(new Blob([m.buf]), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
       const cr = m.crop || [0, 0, bmp.width, bmp.height], W = cr[2], H = cr[3], oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently: true});
       c2.drawImage(bmp, cr[0], cr[1], W, H, 0, 0, W, H); bmp.close && bmp.close();
-      const px = c2.getImageData(0, 0, W, H).data;
-      postMessage({id: m.id, px, W, H}, [px.buffer]);
+      const px = c2.getImageData(0, 0, W, H).data, mips = [], tr = [px.buffer];   // anche le copie ridotte (mipmap) si fanno qui: sulla scheda grafica bloccavano la mappa
+      for (let w = W, h = H, s = new Int32Array(px.buffer), l = 0; w > 1 || h > 1; l++) {
+        const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), d = new Int32Array(w2 * h2), dx = w > 1 ? 1 : 0, dy = h > 1 ? w : 0;
+        for (let y = 0, o = 0; y < h2; y++) for (let x = 0, i = (dy ? 2 * y : 0) * w; x < w2; x++, i += 2) { const a = s[i], b = s[i + dx], c = s[i + dy], e = s[i + dx + dy], p = (a | b) - (((a ^ b) & -16843010) >>> 1), q = (c & e) + (((c ^ e) & -16843010) >>> 1); d[o++] = l & 1 ? (p & q) + (((p ^ q) & -16843010) >>> 1) : (p | q) - (((p ^ q) & -16843010) >>> 1); }
+        mips.push(d); tr.push(d.buffer); s = d; w = w2; h = h2;
+      }
+      postMessage({id: m.id, px, mips, W, H}, tr);
     } catch (e) { postMessage({id: m.id, err: String(e)}); }
     return;
   }
@@ -676,10 +712,10 @@ onmessage = async ev => {
     postMessage({id: m.id, z, b, ck, w: cw, h: ch}, tr);
   } catch (e) { postMessage({id: m.id, err: String(e)}); }
 };`;
-let WK = null; const wjobs = new Map(); let wseq = 0; const wseen = [[], [], []];
+let WK = null; const wjobs = new Map(); let wseq = 0; const wseen = [[], [], [], []]; let wimg = 0;
 try {
   const u = URL.createObjectURL(new Blob([WSRC], {type: 'text/javascript'}));
-  WK = [new Worker(u), new Worker(u), new Worker(u)];
+  WK = [new Worker(u), new Worker(u), new Worker(u), new Worker(u)];
   WK.forEach(w => {
     w.onmessage = ev => { const j = wjobs.get(ev.data.id); if (!j) return; wjobs.delete(ev.data.id); ev.data.err ? j.rej(new Error(ev.data.err)) : j.res(ev.data); };
     w.onerror = () => { WK = null; for (const j of wjobs.values()) j.rej(new Error('worker')); wjobs.clear(); };
@@ -695,7 +731,7 @@ function wbuild(key, msg){
 function wbuild0(key, msg){
   if (!WK) return Promise.reject(new Error('noworker'));
   let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
-  const wi = msg.img ? 2 : Math.abs(h) % 2;
+  const wi = msg.img ? 2 + (wimg++ & 1) : Math.abs(h) % 2;   // due per le quote, due per le foto
   return (async () => {
     msg.url = new URL(msg.url, location.href).href;
     const seen = wseen[wi];
@@ -767,6 +803,7 @@ function pump(){
       if (job.e.dead) { if (tex && !tex.userData.shared) tex.dispose(); return; }
       const e = job.e, v = e.nv = mkTile(e.t, job.res, job.H, tex, d.uvo, d, job.res === 5 ? -3 : -2); scene.add(v.grp);
       warm.push({v, dead:() => e.dead || e.nv !== v, done:() => {
+        if (![...job.L.values()].some(o => o !== e && o.stale && o.v && o.t.f === e.t.f)) fadeIn(v);   // se cambia solo la foto (HD) non si riparte da quella sfocata
         e.v = v; e.nv = null;
         for (const [k2, e2] of job.L) if (e2 !== e && e2.stale && e2.t.f === e.t.f) rmEntry(job.L, k2, e2);
         holes(); status(); poke();
@@ -965,30 +1002,35 @@ new ResizeObserver(resize).observe(stage);
 let dirty = 3, dirtyNm = true, lastMove = 0, tapTip = false; const camP = new THREE.Vector3(), camQ = new THREE.Quaternion();
 const poke = () => { dirty = 3; dirtyNm = true; };
 ['input', 'click', 'change'].forEach(t => document.addEventListener(t, poke, true)); addEventListener('resize', poke);
-let resT = 0, resN = 0, resS = 0;
-function resAuto(now){   // ogni 12 immagini in movimento: sotto le 40 al secondo cala la risoluzione e poi il dettaglio delle maglie; se avanza tempo risalgono
-  if (!resT) { resT = now; resN = resS = 0; return; }
-  const dt = now - resT; resT = now; if (dt > 250) return; resS += dt; if (++resN < 12) return;
-  const m = resS / resN, lo = Math.min(1, RES.full); resN = resS = 0;
-  if (m > 25) { if (RES.mov > lo) RES.mov = Math.max(lo, RES.mov * .88); else RES.q = Math.min(3, RES.q * 1.25); }
-  else if (m < 15) { if (RES.q > 1) RES.q = Math.max(1, RES.q / 1.1); else RES.mov = Math.min(RES.max, RES.mov * 1.05); }
+let resT = 0, resN = 0, resS = 0, readyT = 0;
+let resL = 0;   // quante immagini in ritardo (oltre 22 ms) nelle ultime 12
+function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo cala la risoluzione (e poi il dettaglio delle maglie), se avanza tempo risalgono. Dopo un calo non si riprova per un minuto.
+  if (!resT) { resT = now; resN = resS = resL = 0; return; }
+  const dt = now - resT; resT = now; if (dt > 250) return; resS += dt; if (dt > 22) resL++; if (++resN < 12) return;
+  const m = resS / resN, late = resL, lo = Math.min(1, RES.full); resN = resS = resL = 0;
+  if (late >= 4 && RES.mov > lo) { RES.mov = Math.max(lo, RES.mov * .9); RES.top = RES.mov; RES.hold = now + 6e4; }
+  else if (m > 25) RES.q = Math.min(3, RES.q * 1.25);
+  else if (late <= 1) { if (RES.q > 1) RES.q = Math.max(1, RES.q / 1.1); else RES.mov = Math.min(now > RES.hold ? RES.max : RES.top, RES.mov * 1.05); }
 }
 (function loop(now){
   requestAnimationFrame(loop);
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
-  flingStep(now || 0); ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
+  window.gestOk && gestStep(now || 0); flingStep(now || 0); ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
   let anim = false;   // vento e precipitazioni animati: si disegna di continuo, quindi alla risoluzione da movimento
   if (window.WPtick && WPtick(now || 0)) anim = true;
   if (window.PPtick && PPtick(now || 0)) anim = true;
   if (anim || warm.length) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
-  if ((now || 0) - lastMove > 150) { pumpUploads(); if (ready.length) { ready.shift()(); poke(); } }
+  // foto e riquadri nuovi passano alla scheda grafica anche in movimento, ma a piccole dosi; da ferma più in fretta
+  const calm = (now || 0) - lastMove > 150; if (calm || RES.q <= 1) { pumpUploads(calm ? 8 : 1.5); if (ready.length && (calm || now - readyT > 120)) { readyT = now; ready.shift()(); dirty = Math.max(dirty, 1); } }
+  fadeStep(now || 0); if (fades.length) dirty = Math.max(dirty, 1);
   const mov = (now || 0) - lastMove < 200 || !!fly;
   if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
-  const lo = mov || anim || warm.length || upq.length || ready.length, rs = lo ? RES.mov : RES.full;
+  const lo = mov || anim || warm.length || upq.length || ready.length || fades.length, rs = lo ? RES.mov : RES.full;
   if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
   if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
+  if (XF && RF) drawMix(now || 0);
 })();
 
 // ---- controls
@@ -1087,7 +1129,7 @@ function onPlane(x, y, out){   // punto sotto il dito sul piano orizzontale del 
 }
 function moveMap(dx, dz){ cam.position.x += dx; cam.position.z += dz; ctl.target.x += dx; ctl.target.z += dz; }
 function overGround(){ const h = hFinest(cam.position.x, cam.position.z); if (!h) return; const u = h[0] / 1000 * st.ex + .04 - cam.position.y; if (u > 0) { cam.position.y += u; ctl.target.y += u; } }   // mai dentro la montagna
-function startOne(q){ const p = gPoint(q.clientX, q.clientY); tg = {n:1, x:q.clientX, y0:q.clientY, y:p ? p.y : ctl.target.y, far:3 * (p ? p.distanceTo(cam.position) : cam.position.distanceTo(ctl.target)), go:false, v:[], t:performance.now(), min:5}; }
+function startOne(q){ const p = gPoint(q.clientX, q.clientY); tg = {n:1, x:q.clientX, y0:q.clientY, y:p ? p.y : ctl.target.y, far:3 * (p ? p.distanceTo(cam.position) : cam.position.distanceTo(ctl.target)), go:false, t:performance.now(), min:5, h:[]}; tg.sm = tg.raw = [{clientX:q.clientX, clientY:q.clientY}]; }
 const two = ts => { const a = ts[0], b = ts[1]; return {ax:a.clientX, ay:a.clientY, bx:b.clientX, by:b.clientY, d:Math.max(20, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)), a:Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX)}; };
 const angD = a => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
 function base(c){   // da qui si misurano zoom, rotazione e inclinazione
@@ -1102,15 +1144,16 @@ function gStart(c, s, f){
 }
 cvs.addEventListener('touchstart', e => {
   e.preventDefault(); fly = null; fling = null;
-  if (e.touches.length === 1) { recenter(); startOne(e.touches[0]); } else if (!tg || tg.n !== 2) tg = {n:2, mode:null, s:two(e.touches)};
+  if (e.touches.length === 1) { recenter(); startOne(e.touches[0]); } else if (!tg || tg.n !== 2 || tg.end) startTwo(e.touches);
 }, {passive:false});
 const tEnd = e => {
-  const n = e.touches.length;
-  if (n >= 2) { tg = {n:2, mode:null, s:two(e.touches)}; return; }
-  if (n === 1) { startOne(e.touches[0]); tg.after = true; tg.min = 24; return; }   // le due dita non si alzano insieme: quella rimasta non deve spostare la mappa
-  if (tg && tg.n === 1 && tg.go && !tg.after && e.type === 'touchend') {   // scia: velocità degli ultimi 100 ms, si spegne col tempo e non col numero di immagini
-    const now = performance.now(), v = tg.v.filter(q => now - q[0] < 100); let x = 0, z = 0; for (const q of v.slice(1)) { x += q[1]; z += q[2]; }
-    const T = v.length > 1 ? v[v.length - 1][0] - v[0][0] : 0; if (T > 4) fling = {x:x / T, z:z / T, t:now, d:cam.position.distanceTo(ctl.target)};
+  const n = e.touches.length; if (!tg) return; if (tg.end) { tg.rest = n ? pts(e.touches) : null; return; }
+  if (n >= 2) { startTwo(e.touches); return; }
+  if (tg.n === 2) { if (!tg.mode) { gApply(tg.raw); tg.sm = tg.raw; }   // gesto finito prima dell'immagine successiva: si decide ora
+    if (tg.mode) { tg.end = true; tg.vel = e.type === 'touchend' ? speed() : [[0, 0], [0, 0]]; tg.rest = n ? pts(e.touches) : null; return; } if (n) { startLast(e.touches[0]); return; } }
+  if (tg.n === 1 && tg.go && !tg.after && e.type === 'touchend') {   // scia: velocità del dito al rilascio più il tratto che mancava, si spegne col tempo e non col numero di immagini
+    const [v] = speed(), q = tg.sm[0], r = tg.raw[0], X = 20; onPlane(q.clientX, q.clientY, gA); onPlane(q.clientX + v[0] * X, q.clientY + v[1] * X, gB);
+    const x = (gA.x - gB.x) / X, z = (gA.z - gB.z) / X; onPlane(r.clientX, r.clientY, gB); fling = {x:x + (gA.x - gB.x) / 260, z:z + (gA.z - gB.z) / 260, t:performance.now(), d:cam.position.distanceTo(ctl.target)};
   }
   tg = null; if (!fling) recenter();
 };
@@ -1120,16 +1163,33 @@ function flingStep(now){
   const k = 260 * (1 - Math.exp(-dt / 260)); moveMap(fling.x * k, fling.z * k); overGround(); const f = Math.exp(-dt / 260); fling.x *= f; fling.z *= f;
   if (Math.hypot(fling.x, fling.z) < fling.d * 3e-5) { fling = null; recenter(); }
 }
+// Le dita danno solo la posizione; la mappa le segue a ogni immagine con un ritardo minimo (SEGUE ms) che toglie tremolii e gradini.
+const SEGUE = 32; const pts = l => [...l].map(q => ({clientX:q.clientX, clientY:q.clientY, id:q.identifier}));
 cvs.addEventListener('touchmove', e => {
-  if (!tg) return; e.preventDefault();
+  if (!tg) return; e.preventDefault(); if (tg.end) { tg.rest = e.touches.length ? pts(e.touches) : null; return; }
+  if (e.touches.length < tg.n) return; tg.raw = pts(e.touches).slice(0, tg.n); tg.h.push([performance.now(), tg.raw]); if (tg.h.length > 40) tg.h.shift();
+}, {passive:false});
+function speed(){   // velocità di ogni dito (px/ms) negli ultimi 80 ms; zero se si è fermato prima di staccarsi
+  const now = performance.now(), h = tg.h.filter(q => now - q[0] < 80), a = h[0], b = h[h.length - 1]; if (h.length < 2 || b[0] - a[0] < 8) return tg.sm.map(() => [0, 0]);
+  return b[1].map((q, i) => [(q.clientX - a[1][i].clientX) / (b[0] - a[0]), (q.clientY - a[1][i].clientY) / (b[0] - a[0])]);
+}
+function gestStep(now){
+  if (!tg || !tg.raw) return; const dt = Math.min(100, Math.max(0, now - (tg.last || now - 16))); tg.last = now;
+  if (tg.end) { const f = Math.exp(-dt / 90), k = 90 * (1 - f); tg.raw = tg.raw.map((q, i) => ({clientX:q.clientX + tg.vel[i][0] * k, clientY:q.clientY + tg.vel[i][1] * k})); tg.vel.forEach(v => { v[0] *= f; v[1] *= f; }); }   // dopo il rilascio il gesto si spegne dolcemente
+  const a = 1 - Math.exp(-dt / SEGUE); let far = 0;
+  tg.sm = tg.sm.map((q, i) => { const p = tg.raw[i], x = p.clientX - q.clientX, y = p.clientY - q.clientY; far = Math.max(far, Math.abs(x), Math.abs(y)); return {clientX:q.clientX + x * a, clientY:q.clientY + y * a}; });
+  if (far > .02 || (tg.t0 && now - tg.t0 < 500)) gApply(tg.sm);
+  if (tg.end && far < .15 && now - tg.t0 > 300 && Math.max(...tg.vel.map(v => Math.hypot(v[0], v[1]))) < .012) { const r = tg.rest; tg = null; recenter(); if (r && r.length) { r.length > 1 ? startTwo(r) : startLast(r[0]); } }
+}
+const startTwo = l => { const q = pts(l).slice(0, 2); tg = {n:2, mode:null, s:two(q), sm:q, raw:q, h:[]}; };
+const startLast = q => { startOne(q); tg.after = true; tg.min = 24; };   // le due dita non si alzano insieme: quella rimasta non deve spostare la mappa
+function gApply(T){
   if (tg.n === 1) {
-    const q = e.touches[0], x = q.clientX, y = q.clientY;
+    const q = T[0], x = q.clientX, y = q.clientY;
     if (!tg.go) { const m = Math.hypot(x - tg.x, y - tg.y0); if (m < tg.min || m < 20 && performance.now() - tg.t < 60) return; tg.go = true; const f = tg.min / m; tg.x += (x - tg.x) * f; tg.y0 += (y - tg.y0) * f; }   // si parte dal punto esatto dei 5 px; nei primi 60 ms si aspetta l'eventuale secondo dito
-    onPlane(tg.x, tg.y0, gA); onPlane(x, y, gB); const dx = gA.x - gB.x, dz = gA.z - gB.z; moveMap(dx, dz); overGround();
-    tg.x = x; tg.y0 = y; tg.v.push([performance.now(), dx, dz]); if (tg.v.length > 40) tg.v.shift(); return;
+    onPlane(tg.x, tg.y0, gA); onPlane(x, y, gB); const dx = gA.x - gB.x, dz = gA.z - gB.z; moveMap(dx, dz); overGround(); tg.x = x; tg.y0 = y; return;
   }
-  if (e.touches.length < 2) return;
-  let c = two(e.touches); const s = tg.s, now = performance.now();
+  let c = two(T); const s = tg.s, now = performance.now();
   const y1 = c.ay - s.ay, y2 = c.by - s.by, lo = y1 * y2 > 0 ? Math.min(Math.abs(y1), Math.abs(y2)) : 0, hi = Math.max(Math.abs(y1), Math.abs(y2));   // lo: quanto le dita sono salite o scese insieme
   const rel = Math.max(Math.abs(c.d - s.d), Math.abs(angD(c.a - s.a)) * s.d);   // quanto si sono mosse una rispetto all'altra
   if (!tg.mode) {   // che gesto è. Le dita vere non partono mai insieme: se una è quasi ferma e l'altra sale o scende, si aspetta al massimo un decimo di secondo prima di decidere
@@ -1152,7 +1212,9 @@ cvs.addEventListener('touchmove', e => {
     cam.position.copy(tg.cam).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p); ctl.target.copy(tg.tar).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p);
   }
   const y0 = cam.position.y; cam.position.y += tg.up; ctl.target.y += tg.up; overGround(); tg.up = cam.position.y - y0;   // se il terreno alza la camera, non riscende a ogni gobba durante il gesto
-}, {passive:false});
+}
+
+window.gestOk = true;
 
 // ---- tap a trail: highlight the whole route and show its elevation profile (from the high end down)
 {
