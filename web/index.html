@@ -192,6 +192,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button id="yuOn" aria-pressed="false"><i class="ic yu"></i>Yurta</button>
     <button id="vlOn" aria-pressed="false"><i class="ic va"></i>Valanghe</button>
   </div>
+  <div class="row"><button id="cvOn" aria-pressed="false">Curve di livello</button></div>
   <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) <i style="background:#8c9e99"></i>alberi fuori carta, tipo non indicato · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
   <div class="tleg" id="sleg" hidden><span id="slegP" hidden><i style="background:#0d6bff"></i>piano </span><i style="background:#a8d96b"></i>10-20° <i style="background:#409e40"></i>20-27° <i style="background:#ffeb00"></i>27-30° <i style="background:#ff8c00"></i>30-35° <i style="background:#e6140d"></i>35-40° <i style="background:#9926b3"></i>40-45° <i style="background:#40404d"></i>oltre 45°</div>
@@ -267,7 +268,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
+const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.5}, uDP:{value:1}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:0}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -276,8 +277,11 @@ let HI5 = new Set();
 const L1 = new Map(), L2 = new Map();
 
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, logarithmicDepthBuffer:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, powerPreference:'high-performance'});
+// Risoluzione: ridotta mentre la mappa si muove (RES.mov, scende da sola se il telefono non sta dietro), piena da ferma
+const RES = {full:Math.min(devicePixelRatio, 3), mov:Math.min(devicePixelRatio, 1.5), cur:0, cb:[]};
+function setRes(r){ if (Math.abs(r - RES.cur) < .01) return; RES.cur = r; renderer.setPixelRatio(r); U.uDP.value = 1.5 / r; for (const f of RES.cb) f(); }
+setRes(RES.mov);
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(45, 1, 0.003, 3000);
@@ -288,7 +292,9 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1, -0.8); scene.add(sun);
 
 // ---- shader colouring: bands, palettes, contour lines, holes under finer tiles
-const HEAD = `uniform sampler2D uFD;uniform float uFog;
+const HEAD = `uniform float uDP;
+#define FC (gl_FragCoord*uDP)
+uniform sampler2D uFD;uniform float uFog;
 float fgh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fgv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fgh(i),fgh(i+vec2(1,0)),f.x),mix(fgh(i+vec2(0,1)),fgh(i+vec2(1,1)),f.x),f.y);}
 float fgb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*fgv(p);p*=2.03;a*=.5;}return v;}
@@ -314,7 +320,10 @@ uniform float uRel,uSat,uMix,uBright,uFlat,uFT,uThr,uZmax,uStep,uPal,uCont,uCI,u
 vec3 turbo(float x){x=clamp(x,0.,1.);const vec4 kR=vec4(.13572138,4.6153926,-42.66032258,132.13108234);const vec4 kG=vec4(.09140261,2.19418839,4.84296658,-14.18503333);const vec4 kB=vec4(.1066733,12.64194608,-60.58204836,110.36276771);const vec2 kR2=vec2(-152.94239396,59.28637943);const vec2 kG2=vec2(4.27729857,2.82956604);const vec2 kB2=vec2(-89.90310912,27.34824973);vec4 v4=vec4(1.,x,x*x,x*x*x);vec2 v2=v4.zw*v4.z;return vec3(dot(v4,kR)+dot(v2,kR2),dot(v4,kG)+dot(v2,kG2),dot(v4,kB)+dot(v2,kB2));}
 vec3 hyps(float t){vec3 c=mix(vec3(.18,.43,.25),vec3(.47,.63,.33),smoothstep(0.,.14,t));c=mix(c,vec3(.84,.8,.5),smoothstep(.14,.28,t));c=mix(c,vec3(.8,.59,.32),smoothstep(.28,.42,t));c=mix(c,vec3(.63,.38,.24),smoothstep(.42,.56,t));c=mix(c,vec3(.5,.38,.36),smoothstep(.56,.7,t));c=mix(c,vec3(.73,.71,.7),smoothstep(.7,.84,t));return mix(c,vec3(1.),smoothstep(.84,1.,t));}
 `;
-const FRAG = `for(int i=0;i<${MAXH};i++){if(i>=uNH)break;vec4 r=uHoles[i];if(vW.x>r.x&&vW.x<r.z&&vW.y>r.y&&vW.y<r.w)discard;}
+const FRAG = `
+#ifdef BUCHI
+for(int i=0;i<${MAXH};i++){if(i>=uNH)break;vec4 r=uHoles[i];if(vW.x>r.x&&vW.x<r.z&&vW.y>r.y&&vW.y<r.w)discard;}
+#endif
 vec3 cc;
 if(vH<uThr){cc=vec3(.78,.79,.76);}else{float h=vH;if(uStep>0.)h=(floor(vH/uStep)+.5)*uStep;float t=clamp((h-uThr)/(uZmax-uThr),0.,1.);cc=uPal>.5?turbo(t*.9+.05):hyps(t);}
 vec3 pc=diffuseColor.rgb;
@@ -324,9 +333,9 @@ if(uSlope>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));vec4 sc=(uFlat>.5&&sd*10.
 if(uAsp>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));if(sd>5.){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;int k=int(mod(floor((az+22.5)/45.),8.));
 vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?vec3(.78,.89,.23):k==4?vec3(1.,.23,.18):k==5?vec3(1.,.54,.12):k==6?vec3(1.,.82,.12):vec3(.61,.35,1.);cc=mix(cc,ac,.62*smoothstep(5.,9.,sd));}}
 if(uBos>.5){vec2 bq=vec2((vW.x-uBNG.x)/uBNG.z,(vW.y-uBNG.y)/uBNG.w);float v=(uBn>.5&&bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.)?floor(texture2D(uBN,bq).r*255.+.5):floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
-if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=c==19.?vec3(.55,.62,.6):(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(gl_FragCoord.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((gl_FragCoord.x-gl_FragCoord.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
-float vv=uVa>.5||uVp>.5||uVo>.5?vav(vW):0.;if(uVo>.5){vec2 o=vec2((vW.x-uVG.x)/uVG.z,(vW.y-uVG.y)/uVG.w);float z=o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.?floor(texture2D(uVA,uVR.xy+o*uVR.zw).r*255.+.5):0.;float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(z>.5&&(d>.5||a>.5)){vec4 B=vec4(0.),P=vec4(0.);for(int i=1;i<15;i++){if(abs(float(i)-z)<.5){B=uVB[i];P=uVP[i];}}float k=0.;if(vNy<.996){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;k=exp2(mod(floor((az+22.5)/45.),8.));}float g=vH<B.z?B.x:B.y;bool pr=k>.5&&(vpr(P.x,k,vH)||vpr(P.y,k,vH)||vpr(P.z,k,vH)||vpr(P.w,k,vH));vec3 c=g<1.5?vec3(.8,1.,.4):g<2.5?vec3(1.,1.,0.):g<3.5?vec3(1.,.6,0.):g<4.5?vec3(1.,0.,0.):vec3(.63,0.,0.);if(g>.5){if(d>.5){float al=pr?.62:.2;if(P.x==0.)al=.3+.06*g;cc=mix(cc,c,al);}else if(a>=(g>3.5?1.:g>2.5?2.:3.)&&mod(gl_FragCoord.x-gl_FragCoord.y,6.)<1.5)cc=mix(cc,c,.7);}}}   // avalanche bulletin: danger per micro-region on the potential release terrain, see meteo-server/valanghe.py
-if(uVp>.5){float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(d>.5)cc=mix(cc,vec3(.55,.12,.8),.07+.11*d);else if(a>=uVpA&&mod(gl_FragCoord.x+gl_FragCoord.y,a>2.5?4.:a>1.5?6.:9.)<1.5)cc=mix(cc,vec3(.1,.3,.9),.75);}   // potential avalanches: release 1-3 (bits 8-16), runout 1-3 (bits 32-128)
+if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=c==19.?vec3(.55,.62,.6):(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(FC.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((FC.x-FC.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
+float vv=uVa>.5||uVp>.5||uVo>.5?vav(vW):0.;if(uVo>.5){vec2 o=vec2((vW.x-uVG.x)/uVG.z,(vW.y-uVG.y)/uVG.w);float z=o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.?floor(texture2D(uVA,uVR.xy+o*uVR.zw).r*255.+.5):0.;float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(z>.5&&(d>.5||a>.5)){vec4 B=vec4(0.),P=vec4(0.);for(int i=1;i<15;i++){if(abs(float(i)-z)<.5){B=uVB[i];P=uVP[i];}}float k=0.;if(vNy<.996){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;k=exp2(mod(floor((az+22.5)/45.),8.));}float g=vH<B.z?B.x:B.y;bool pr=k>.5&&(vpr(P.x,k,vH)||vpr(P.y,k,vH)||vpr(P.z,k,vH)||vpr(P.w,k,vH));vec3 c=g<1.5?vec3(.8,1.,.4):g<2.5?vec3(1.,1.,0.):g<3.5?vec3(1.,.6,0.):g<4.5?vec3(1.,0.,0.):vec3(.63,0.,0.);if(g>.5){if(d>.5){float al=pr?.62:.2;if(P.x==0.)al=.3+.06*g;cc=mix(cc,c,al);}else if(a>=(g>3.5?1.:g>2.5?2.:3.)&&mod(FC.x-FC.y,6.)<1.5)cc=mix(cc,c,.7);}}}   // avalanche bulletin: danger per micro-region on the potential release terrain, see meteo-server/valanghe.py
+if(uVp>.5){float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(d>.5)cc=mix(cc,vec3(.55,.12,.8),.07+.11*d);else if(a>=uVpA&&mod(FC.x+FC.y,a>2.5?4.:a>1.5?6.:9.)<1.5)cc=mix(cc,vec3(.1,.3,.9),.75);}   // potential avalanches: release 1-3 (bits 8-16), runout 1-3 (bits 32-128)
 if(uVa>.5){float v=vv,c=mod(v,4.);if(c>.5){vec3 k=c<1.5?vec3(.8,.07,.13):c<2.5?vec3(.93,.42,.08):vec3(.96,.78,.18);cc=mix(cc,k,bit(v,4.)>.5?.95:c<2.5?.38:.26);}}   // historical avalanches: class 1-3, +4 border
 if(uTmp>.5){vec2 tq=vec2((vW.x-uTG.x)/uTG.z,(vW.y-uTG.y)/uTG.w);float ta;
 if(uTF>.5)ta=tfc(tq,vH);   // forecast: 12 heights per 2,5 km cell (arome.py temp_levels), corrected with the stations at the start
@@ -338,10 +347,10 @@ float hs=max(0.,uSP.x*(ze-uSP.y)/1000.)*f*clamp(1.-(sd-38.)/22.,.15,1.);
 vec4 sv=texture2D(uSN,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(sv.g>.5){float fr=sv.r/sv.g;hs=fr<.2?0.:max(hs,3.)*clamp(fr/.8,0.,1.);}
 if(hs>=1.){vec3 c=mix(vec3(.88,.94,1.),vec3(.63,.8,1.),smoothstep(1.,10.,hs));c=mix(c,vec3(.31,.59,.94),smoothstep(10.,25.,hs));c=mix(c,vec3(.16,.31,.78),smoothstep(25.,50.,hs));c=mix(c,vec3(.43,.2,.75),smoothstep(50.,100.,hs));c=mix(c,vec3(.78,.16,.59),smoothstep(100.,200.,hs));
 cc=mix(cc,c,.5+.3*smoothstep(1.,40.,hs));
-if(uWet>.5&&texture2D(uRG,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).g*255.>2.5){float hl=step(.5,fract((gl_FragCoord.x-gl_FragCoord.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow (rigelo.py state 3): teal hatching
+if(uWet>.5&&texture2D(uRG,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).g*255.>2.5){float hl=step(.5,fract((FC.x-FC.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow (rigelo.py state 3): teal hatching
 if(uNc>.5){vec4 nv=texture2D(uNT,vec2((vW.x-uNG.x)/uNG.z,(vW.y-uNG.y)/uNG.w));   // clouds now (Meteosat): R = cloud fraction, G = top height / 12750 m
 if(nv.r>.05){float tp=nv.g/max(nv.r,.01)*12750.;float above=tp>1.?smoothstep(tp-60.,tp+60.,vH):0.;   // slopes above the cloud top stay in the sun
-vec3 c=tp<1.?vec3(.82,.84,.88):tp<2500.?vec3(.95):tp<6000.?vec3(.66,.74,.81):vec3(.79,.72,.91);float a=tp>6000.?.35+.3*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/9.)):.62;
+vec3 c=tp<1.?vec3(.82,.84,.88):tp<2500.?vec3(.95):tp<6000.?vec3(.66,.74,.81):vec3(.79,.72,.91);float a=tp>6000.?.35+.3*step(.5,fract((FC.x+FC.y)/9.)):.62;
 cc=mix(cc,c,a*nv.r*(1.-above));}}
 if(uWind>.5){vec4 wv=texture2D(uWV,vec2((vW.x-uWG.x)/uWG.z,(vW.y-uWG.y)/uWG.w));float s=length((wv.rg*255.-128.)/uWSc)*3.6;   // wind now: see meteo-server/vento.py
 cc=mix(cc,wcol(s),.3+.3*smoothstep(5.,30.,s));
@@ -356,7 +365,7 @@ if(uRg>.5){vec2 p=vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)*uRGs-.5,f=fract(p)
 vec4 c=mix(mix(rgc(b),rgc(b+vec2(e.x,0.)),f.x),mix(rgc(b+vec2(0.,e.y)),rgc(b+e),f.x),f.y);cc=cc*(1.-c.a)+c.rgb;}
 if(uTv>.5){vec3 tv=texture2D(uTV,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).rgb*255.;   // wind-blown snow 72 h (cm): see meteo-server/trasporto.py
 if(tv.r>tv.g)cc=mix(cc,vcol(tv.r),smoothstep(1.,3.,tv.r)*(.45+.35*smoothstep(3.,20.,tv.r)));else cc=mix(cc,vec3(.23,.48,.84),smoothstep(1.,3.,tv.g)*(.2+.4*smoothstep(3.,20.,tv.g)));}
-if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q),1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
+if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q)/uDP,1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
 if(uCl>.5){vec4 cl=mt(vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w),1.);if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
 if(ct>cb+1.){cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-200.,ct+200.,vH));}   // only the shadow, fading gradually with height: the cloud itself is the 3D volume (no flat band along a contour)
@@ -373,18 +382,25 @@ if(r>=.1){float zw=p.g*5100.,zr=p.b*5100.,zd=p.a*5100.,zf=p2.r*5100.,tm=p2.g*25.
 vec3 c=vec3(.15,.39,.92);c=mix(c,vec3(.84,.31,.84),smoothstep(zr-fw,zr+fw,vH));c=mix(c,vec3(.37,.82,1.),smoothstep(zw-fw,zw+fw,vH));c=mix(c,vec3(.97,.98,1.),smoothstep(zd-fw,zd+fw,vH));
 if(zf>1.&&vH<zf)c=(zf-vH)*tm*.5>1400.?vec3(1.,.6,.12):vec3(1.,.16,.16);
 float a=.38+.4*smoothstep(.1,6.,r);
-if(gr>=30.&&vH>zr&&step(.72,fract(gl_FragCoord.x/7.))*step(.72,fract(gl_FragCoord.y/7.))>.5){c=vec3(1.,.82,.12);a=.95;}
+if(gr>=30.&&vH>zr&&step(.72,fract(FC.x/7.))*step(.72,fract(FC.y/7.))>.5){c=vec3(1.,.82,.12);a=.95;}
 cc=mix(cc,c,a);}}}
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
 const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uVA.value = NOZT;
-function mkMat(h, tex){
-  const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE});
+// uv: {ou, ov, s, sv} = posizione nella foto del primo campione del riquadro e passo per campione; ox, oz, r = riquadro sulla mappa (km)
+function mkMat(h, tex, uv, ox, oz, r){
+  const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE, side:THREE.DoubleSide});   // due facce: il rovescio chiude le fessure tra riquadri di dettaglio diverso
+  const sv = uv.sv || uv.s, uUO = {value:new THREE.Vector4(ox - uv.ou * r / uv.s, oz - uv.ov * r / sv, uv.s / r, sv / r)};
+  if (h !== H2) m.defines = {BUCHI:1};   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, {uHoles:h.arr, uNH:h.n});
-    s.vertexShader = 'attribute float aS;varying float vS;varying float vH;varying vec2 vW;varying float vNy;varying vec2 vNxz;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS;vNy=normal.y;vNxz=normal.xz;vH=position.y*1000.0;vW=(modelMatrix*vec4(position,1.0)).xz;');
-    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG).replace('#include <output_fragment>', 'float shL=dot(outgoingLight,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),1e-3);float shF=mix(mix(1.,shL*1.08,uRel),shL,uMix);outgoingLight=diffuseColor.rgb*shF;\n#include <output_fragment>');
+    Object.assign(s.uniforms, U, {uHoles:h.arr, uNH:h.n, uUO});
+    s.vertexShader = 'uniform vec4 uUO;attribute float aS;varying float vS;varying float vH;varying vec2 vW;varying float vNy;varying vec2 vNxz;\n' + s.vertexShader
+      .replace('#include <uv_vertex>', 'vW=(modelMatrix*vec4(position,1.0)).xz;vUv=(vW-uUO.xy)*uUO.zw;')
+      .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=(viewMatrix*vec4(normal,0.)).xyz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS;vNy=normal.y;vNxz=normal.xz;vH=position.y*0.5;');
+    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG).replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')
+      .replace('#include <output_fragment>', 'float shL=dot(outgoingLight,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),1e-3);float shF=mix(mix(1.,shL*1.08,uRel),shL,uMix);outgoingLight=diffuseColor.rgb*shF;\n#include <output_fragment>');
   };
   return m;
 }
@@ -460,44 +476,102 @@ async function loadPNG(url){
   bmp.close && bmp.close();
   return {z, b};
 }
-const sharedIdx = {};
-function gridIndex(w, h, z){
-  let any = false; for (let i = 0; i < z.length; i++) if (z[i] !== z[i]) { any = true; break; }
-  const key = w + 'x' + h;
-  if (!any && sharedIdx[key]) return sharedIdx[key];
-  const a = new Uint32Array((w - 1) * (h - 1) * 6); let n = 0;
-  for (let j = 0; j < h - 1; j++) for (let k = 0; k < w - 1; k++) {
-    const p = j*w + k, q = p + 1, r = p + w, s = r + 1;
-    if (any && (z[p] !== z[p] || z[q] !== z[q] || z[r] !== z[r] || z[s] !== z[s])) continue;
-    a[n++] = p; a[n++] = r; a[n++] = q; a[n++] = q; a[n++] = r; a[n++] = s;
+// ---- terreno a blocchi: ogni riquadro è diviso in blocchi di CH x CH celle; a ogni immagine ogni blocco si disegna con la maglia
+// più larga che non si nota (errore di quota sullo schermo), quelli fuori vista o coperti da un riquadro più fine non si disegnano.
+// I bordi dei blocchi hanno una "gonna" verso il basso che chiude le fessure.
+const CH = 128, LV = [1, 2, 4, 8, 16, 32];
+// gira anche nei worker: G = {W, H, z, b} griglia intera, x0,y0,cw,ch = parte da usare, r = passo (km), sk = gonna (m), hb = canale B = pendenza
+function cutGrid(G, x0, y0, cw, ch, r, sk, hb, CH, LV){
+  const out = [], Z = G.z, W = G.W, H = G.H, sk2 = Math.round(sk * 2);
+  for (let j0 = 0; j0 < ch - 1; j0 += CH) for (let i0 = 0; i0 < cw - 1; i0 += CH) {
+    const nw = Math.min(CH, cw - 1 - i0) + 1, nh = Math.min(CH, ch - 1 - j0) + 1, n = nw * nh, m = n + 2 * (nw + nh);
+    const p = new Uint16Array(m * 4), q = new Int8Array(m * 4); let nan = 0, lo = 1e9, hi = -1e9;
+    for (let j = 0, i = 0; j < nh; j++) for (let k = 0; k < nw; k++, i++) {
+      const X = x0 + i0 + k, Y = y0 + j0 + j, o = Y * W + X, zi = Z[o], ok = zi === zi, e = ok ? zi : 0;
+      if (!ok) nan++; else { if (e < lo) lo = e; if (e > hi) hi = e; }
+      const xa = X > 0 ? 1 : 0, xb = X < W - 1 ? 1 : 0, ya = Y > 0 ? W : 0, yb = Y < H - 1 ? W : 0;
+      let a = Z[o - xa], b = Z[o + xb], c = Z[o - ya], d = Z[o + yb]; if (a !== a) a = e; if (b !== b) b = e; if (c !== c) c = e; if (d !== d) d = e;
+      const dx = (b - a) / 1000 / ((xa + xb) * r), dz = (d - c) / 1000 / (((ya ? 1 : 0) + (yb ? 1 : 0)) * r), L = Math.sqrt(dx * dx + 1 + dz * dz);
+      p[i*4] = k; p[i*4+1] = e * 2; p[i*4+2] = j; p[i*4+3] = hb ? G.b[o] : 255;
+      q[i*4] = Math.round(-dx / L * 127); q[i*4+1] = Math.round(127 / L); q[i*4+2] = Math.round(-dz / L * 127);
+    }
+    if (nan === n) continue;
+    // gonna: sopra, sotto, sinistra, destra
+    let s = n; const add = i => { p[s*4] = p[i*4]; p[s*4+1] = Math.max(0, p[i*4+1] - sk2); p[s*4+2] = p[i*4+2]; p[s*4+3] = p[i*4+3]; q[s*4] = q[i*4]; q[s*4+1] = q[i*4+1]; q[s*4+2] = q[i*4+2]; s++; };
+    for (let k = 0; k < nw; k++) add(k); for (let k = 0; k < nw; k++) add((nh - 1) * nw + k);
+    for (let j = 0; j < nh; j++) add(j * nw); for (let j = 0; j < nh; j++) add(j * nw + nw - 1);
+    // errore massimo di quota (m) di ogni maglia più larga
+    const err = [0];
+    for (let l = 1; l < LV.length; l++) {
+      const S = LV[l], t = S > 8 ? 2 : 1; let mx = 0;
+      for (let j = 0; j < nh - 1; j += S) for (let k = 0; k < nw - 1; k += S) {
+        const kb = Math.min(nw - 1, k + S), jb = Math.min(nh - 1, j + S), a = p[(j*nw+k)*4+1], b = p[(j*nw+kb)*4+1], c = p[(jb*nw+k)*4+1], d = p[(jb*nw+kb)*4+1];
+        for (let y = j; y <= jb; y += t) { const v = (y - j) / (jb - j), A = a + (c - a) * v, B = b + (d - b) * v, w = (B - A) / (kb - k);
+          for (let x = k; x <= kb; x += t) { const f = Math.abs(p[(y*nw+x)*4+1] - A - w * (x - k)); if (f > mx) mx = f; } }
+      }
+      err.push(Math.max(mx / 2, err[l - 1]));
+    }
+    out.push({i0, j0, nw, nh, p, q, err, lo, hi, nan});
   }
-  const attr = new THREE.BufferAttribute(any ? a.slice(0, n) : a, 1);
-  if (!any) sharedIdx[key] = attr;
-  return attr;
+  return out;
 }
-function build(t, zb, res, H, tex, uvo){
-  const mat = mkMat(H, tex);
-  const z = zb.z, bs = res === 5 ? zb.b : new Uint8Array(t.w * t.h).fill(255);
-  const w = t.w, h = t.h, r = res / 1000, n = w * h;
-  const ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-  for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) {
-    const e = z[i] === z[i] ? z[i] / 1000 : 0;
-    pos[i*3] = ox + (k + .5) * r; pos[i*3+1] = e; pos[i*3+2] = oz + (j + .5) * r;
-    const g = (kk, jj) => { kk = Math.min(w-1, Math.max(0, kk)); jj = Math.min(h-1, Math.max(0, jj)); const v = z[jj*w+kk]; return v === v ? v / 1000 : e; };
-    const dx = (g(k+1, j) - g(k-1, j)) / (2*r), dz = (g(k, j+1) - g(k, j-1)) / (2*r), L = Math.hypot(dx, 1, dz);
-    nor[i*3] = -dx / L; nor[i*3+1] = 1 / L; nor[i*3+2] = -dz / L;
+const idxC = new Map();
+function chunkIdx(c, l){   // triangoli del blocco alla maglia LV[l]: in comune tra i blocchi uguali, propri se mancano dei dati
+  const key = c.nw + 'x' + c.nh + ':' + l, own = c.nan ? (c.ix || (c.ix = {})) : null, got = own ? own[l] : idxC.get(key); if (got) return got;
+  const S = LV[l], w = c.nw, h = c.nh, n = w * h, ax = m => { const a = []; for (let i = 0; i < m - 1; i += S) a.push(i); a.push(m - 1); return a; }, xs = ax(w), ys = ax(h), I = [];
+  const ok = c.nan ? i => c.p1[i] : null, ed = (a, b, sa, sb) => { if (!ok || (ok(a) && ok(b))) I.push(a, sa, b, b, sa, sb); };
+  for (let j = 0; j < ys.length - 1; j++) for (let k = 0; k < xs.length - 1; k++) {
+    const p = ys[j] * w + xs[k], q = ys[j] * w + xs[k+1], r = ys[j+1] * w + xs[k], s = ys[j+1] * w + xs[k+1];
+    if (ok && !(ok(p) && ok(q) && ok(r) && ok(s))) continue;
+    I.push(p, r, q, q, r, s);
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geo.setAttribute('aS', new THREE.BufferAttribute(bs, 1));
-  const uv = new Float32Array(n * 2);
-  for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) { uv[i*2] = uvo ? uvo.ou + (k + .5) * uvo.s : (k + .5) / w; uv[i*2+1] = uvo ? uvo.ov + (j + .5) * uvo.s : (j + .5) / h; }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(gridIndex(w, h, z));
-  const mesh = new THREE.Mesh(geo, mat); mesh.scale.y = st.ex; mesh.frustumCulled = true;
-  return {mesh, z, bs, w, h, r, ox, oz, rect:[ox + .5*r, oz + .5*r, ox + (w - .5) * r, oz + (h - .5) * r]};
+  for (let k = 0; k < xs.length - 1; k++) { const a = xs[k], b = xs[k+1], u = (h - 1) * w; ed(a, b, n + a, n + b); ed(u + a, u + b, n + w + a, n + w + b); }
+  for (let j = 0; j < ys.length - 1; j++) { const a = ys[j], b = ys[j+1]; ed(a * w, b * w, n + 2*w + a, n + 2*w + b); ed(a * w + w - 1, b * w + w - 1, n + 2*w + h + a, n + 2*w + h + b); }
+  const at = new THREE.BufferAttribute(new Uint16Array(I), 1); if (own) own[l] = at; else idxC.set(key, at); return at;
+}
+function mkTile(t, res, H, tex, uvo, d, order){   // d = {ck: blocchi di cutGrid, z, b, w, h}
+  const r = res / 1000, ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000, w = d.w, h = d.h;
+  const mat = mkMat(H, tex, uvo || {ou:.5 / w, ov:.5 / h, s:1 / w, sv:1 / h}, ox + .5 * r, oz + .5 * r, r), grp = new THREE.Group(); grp.matrixAutoUpdate = false;
+  const free = function(){ this.array = null; };   // dopo il passaggio alla scheda grafica la copia in memoria non serve
+  const ck = d.ck.map(c => {
+    if (c.nan) { c.p1 = new Uint8Array(c.nw * c.nh); for (let i = 0; i < c.p1.length; i++) c.p1[i] = c.p[i*4+1] ? 1 : 0; }
+    const g = new THREE.BufferGeometry(), ib = new THREE.InterleavedBuffer(c.p, 4), na = new THREE.BufferAttribute(c.q, 4, true); ib.onUpload(free); na.onUpload(free);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('aS', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('normal', na);
+    g.setDrawRange(0, 0); g.setIndex(chunkIdx(c, LV.length - 1)); g.boundingSphere = new THREE.Sphere();
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; m.renderOrder = order;
+    const X0 = ox + (c.i0 + .5) * r, Z0 = oz + (c.j0 + .5) * r;
+    m.position.set(X0, 0, Z0); m.scale.set(r, .0005 * st.ex, r); m.updateMatrix(); m.matrixAutoUpdate = false; grp.add(m);
+    c.p = c.q = null; return Object.assign(c, {m, l:-1, up:false, box:new THREE.Box3(new THREE.Vector3(X0, c.lo / 1000 * st.ex, Z0), new THREE.Vector3(X0 + (c.nw - 1) * r, c.hi / 1000 * st.ex, Z0 + (c.nh - 1) * r))});
+  });
+  return {grp, mat, ck, H, up:0, on:false, z:d.z, bs:d.b, w, h, r, ox, oz, rect:[ox + .5*r, oz + .5*r, ox + (w - .5) * r, oz + (h - .5) * r]};
+}
+function freeTile(v){ scene.remove(v.grp); for (const c of v.ck) { c.m.geometry.index = null; c.m.geometry.dispose(); c.ix = null; } v.mat.dispose(); }
+// scelta dei blocchi prima di ogni immagine; i riquadri nuovi passano alla scheda grafica pochi blocchi per volta (warm)
+const warm = [], frs = new THREE.Frustum(), prM = new THREE.Matrix4(), LODQ = {err:1.1, cell:9, tri:0};
+function drawRangeFor(c, on, l){ const g = c.m.geometry; c.m.visible = on; if (!on) return; if (c.l !== l) { c.l = l; g.setIndex(chunkIdx(c, l)); g.setDrawRange(0, Infinity); } }
+function lodMesh(){
+  // vicino/lontano della camera seguono la distanza dal terreno: basta la profondità normale, molto più leggera di quella logaritmica
+  const D = cam.position.distanceTo(ctl.target), hb = hFinest(cam.position.x, cam.position.z), cl = hb ? cam.position.y - hb[0] / 1000 * st.ex : D;
+  const nr = Math.min(5, Math.max(.002, Math.min(D * .15, Math.max(cl, 0) * .25)));
+  if (nr < cam.near * .8 || nr > cam.near * 1.3 || cam.far < D + 350 || cam.far > D + 700) { cam.near = nr; cam.far = D + 500; cam.updateProjectionMatrix(); }
+  cam.updateMatrixWorld(); frs.setFromProjectionMatrix(prM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  const k = 1.5 * stage.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360)), cellMax = U.uSlope.value || U.uAsp.value ? 2.5 : LODQ.cell, P = cam.position; let tri = 0;
+  const tile = v => {
+    if (!v || !v.on) return; const nH = v.H.n.value, HR = v.H.arr.value;
+    for (const c of v.ck) {
+      const b = c.box; let on = frs.intersectsBox(b);
+      for (let i = 0; on && i < nH; i++) { const q = HR[i]; if (b.min.x >= q.x && b.max.x <= q.z && b.min.z >= q.y && b.max.z <= q.w) on = false; }
+      let l = 0;
+      if (on) { const f = k / Math.max(b.distanceToPoint(P), .001), top = c.nan ? 2 : LV.length - 1; while (l < top && c.err[l + 1] / 1000 * f < LODQ.err && LV[l + 1] * v.r * f < cellMax) l++; tri += chunkIdx(c, l).count / 3; }
+      drawRangeFor(c, on, l);
+    }
+  };
+  tile(ov); for (const e of L1.values()) tile(e.v); for (const e of L2.values()) tile(e.v); LODQ.tri = tri;
+  let n = 10; while (n > 0 && warm.length) {
+    const w = warm[0]; if (w.dead()) { warm.shift(); continue; }
+    while (n > 0 && w.v.up < w.v.ck.length) { w.v.ck[w.v.up++].m.visible = true; n--; }
+    if (w.v.up >= w.v.ck.length) { if (n > 0) { warm.shift(); w.v.on = true; w.done(); } break; }
+  }
 }
 function hAt(v, x, zc){
   const fx = (x - v.ox) / v.r - .5, fz = (zc - v.oz) / v.r - .5, k = Math.floor(fx), j = Math.floor(fz);
@@ -521,16 +595,22 @@ function want(list, res, x, z, R, cap){
   return list.map(t => ({t, d:rdist(sceneRect(t, res), x, z)})).filter(o => o.d <= R).sort((a, b) => a.d - b.d).slice(0, cap).map(o => o.t);
 }
 function sync(L, wanted, res, H, dir, odir){
-  const keep = new Set(wanted.map(t => dir + t.f + (t.step === 2 ? '@2' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''))), wantF = new Set(wanted.map(t => t.f));
+  const keep = new Set(wanted.map(t => dir + t.f + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''))), wantF = new Set(wanted.map(t => t.f));
   for (const [k, e] of L) if (keep.has(k)) e.stale = false;
   for (const [k, e] of L) if (!keep.has(k)) { if (e.v && wantF.has(e.t.f) && !e.stale) { e.stale = true; continue; } if (e.stale && wantF.has(e.t.f)) continue; rmEntry(L, k, e); }
-  wanted.forEach(t => { const k = dir + t.f + (t.step === 2 ? '@2' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''); if (!L.has(k)) { const e = {t}; L.set(k, e); queue.push({e, k, L, res, H, dir, odir}); } });
+  wanted.forEach(t => { const k = dir + t.f + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''); if (!L.has(k)) { const e = {t}; L.set(k, e); queue.push({e, k, L, res, H, dir, odir}); } });
   pump();
 }
-function rmEntry(L, k, e){ { if (e.trails) { scene.remove(e.trails); e.trails.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); e.trails = null; } if (e.v) { scene.remove(e.v.mesh); if (Object.values(sharedIdx).includes(e.v.mesh.geometry.index)) e.v.mesh.geometry.index = null; e.v.mesh.geometry.dispose(); const mp = e.v.mesh.material.map; if (mp !== WHITE && (!mp.userData.shared || mp.userData.orphan) && ![...L2.values()].some(o => o !== e && o.v && o.v.mesh.material.map === mp) && ![...gtc.values()].some(c => c.tex === mp)) mp.dispose(); e.v.mesh.material.dispose(); } e.dead = true; L.delete(k); }
+function rmEntry(L, k, e){
+  if (e.trails) { scene.remove(e.trails); e.trails.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); e.trails = null; }
+  for (const v of [e.v, e.nv]) if (v) {
+    const mp = v.mat.map; freeTile(v);
+    if (mp !== WHITE && (!mp.userData.shared || mp.userData.orphan) && ![...L2.values()].some(o => o !== e && [o.v, o.nv].some(q => q && q.mat.map === mp)) && ![...gtc.values()].some(c => c.tex === mp)) mp.dispose();
+  }
+  e.dead = true; e.v = e.nv = null; L.delete(k);
 }
 // ---- background workers: decode heightmaps and build mesh arrays off the main thread
-const WSRC = `
+const WSRC = cutGrid.toString() + `
 const cache = new Map();
 async function grid(url, buf){
   if (cache.has(url)) { const c = cache.get(url); cache.delete(url); cache.set(url, c); return c; }
@@ -561,35 +641,8 @@ onmessage = async ev => {
     const z = new Float32Array(cw * ch), b = new Uint8Array(cw * ch);
     for (let j = 0; j < ch; j++) { const o = (y0 + j) * g.W + x0; z.set(g.z.subarray(o, o + cw), j * cw); if (m.bs) b.set(g.b.subarray(o, o + cw), j * cw); }
     if (!m.bs) b.fill(255);
-    const s = m.step, w = Math.floor((cw - 1) / s) + 1, h = Math.floor((ch - 1) / s) + 1, n = w * h, r = m.r;
-    const pos = new Float32Array(n * 3), nor = new Int8Array(n * 3), uv = new Float32Array(n * 2), bs = new Uint8Array(n);
-    let nan = false;
-    for (let jj = 0, i = 0; jj < h; jj++) for (let kk = 0; kk < w; kk++, i++) {
-      const k = kk * s, j = jj * s, zi = z[j * cw + k];
-      if (zi !== zi) nan = true;
-      const e = zi === zi ? zi / 1000 : 0;
-      pos[i*3] = m.ox + (k + .5) * r; pos[i*3+1] = e; pos[i*3+2] = m.oz + (j + .5) * r;
-      const ka = Math.max(0, k - s), kb = Math.min(cw - 1, k + s), ja = Math.max(0, j - s), jb = Math.min(ch - 1, j + s);
-      let a1 = z[j*cw+ka], a2 = z[j*cw+kb], a3 = z[ja*cw+k], a4 = z[jb*cw+k];
-      a1 = a1 === a1 ? a1 / 1000 : e; a2 = a2 === a2 ? a2 / 1000 : e; a3 = a3 === a3 ? a3 / 1000 : e; a4 = a4 === a4 ? a4 / 1000 : e;
-      const dx = (a2 - a1) / (((kb - ka) || 1) * r), dz = (a4 - a3) / (((jb - ja) || 1) * r), L = Math.hypot(dx, 1, dz);
-      nor[i*3] = Math.round(-dx / L * 127); nor[i*3+1] = Math.round(127 / L); nor[i*3+2] = Math.round(-dz / L * 127);
-      bs[i] = b[j * cw + k];
-      uv[i*2] = m.uvo ? m.uvo.ou + (k + .5) * m.uvo.s : (k + .5) / cw; uv[i*2+1] = m.uvo ? m.uvo.ov + (j + .5) * (m.uvo.sv || m.uvo.s) : (j + .5) / ch;
-    }
-    let idx = null;
-    if (nan) {
-      const a = new Uint32Array((w - 1) * (h - 1) * 6); let c = 0;
-      for (let j = 0; j < h - 1; j++) for (let k = 0; k < w - 1; k++) {
-        const p = j*w + k, q = p + 1, rr = p + w, t = rr + 1, P = (i) => { const kk = i % w, jj = (i - kk) / w; return z[jj*s*cw + kk*s]; };
-        const vp = P(p), vq = P(q), vr = P(rr), vt = P(t);
-        if (vp !== vp || vq !== vq || vr !== vr || vt !== vt) continue;
-        a[c++] = p; a[c++] = rr; a[c++] = q; a[c++] = q; a[c++] = rr; a[c++] = t;
-      }
-      idx = a.slice(0, c);
-    }
-    const tr = [z.buffer, b.buffer, pos.buffer, nor.buffer, uv.buffer, bs.buffer]; if (idx) tr.push(idx.buffer);
-    postMessage({id: m.id, z, b, pos, nor, uv, bs, idx, w, h, cw, ch}, tr);
+    const ck = cutGrid(g, x0, y0, cw, ch, m.r, m.sk, m.bs, m.CH, m.LV), tr = [z.buffer, b.buffer]; for (const c of ck) tr.push(c.p.buffer, c.q.buffer);
+    postMessage({id: m.id, z, b, ck, w: cw, h: ch}, tr);
   } catch (e) { postMessage({id: m.id, err: String(e)}); }
 };`;
 let WK = null; const wjobs = new Map(); let wseq = 0; const wseen = [[], [], []];
@@ -623,19 +676,6 @@ function wbuild0(key, msg){
     return new Promise((res, rej) => { const id = ++wseq; wjobs.set(id, {res, rej}); msg.id = id; if (!WK) return rej(new Error('noworker')); WK[wi].postMessage(msg, msg.buf ? [msg.buf] : []); });
   })();
 }
-const EMPTYZ = new Float32Array(0);
-function buildFrom(t, d, res, H, tex){
-  const mat = mkMat(H, tex), geo = new THREE.BufferGeometry(), r = res / 1000;
-  const ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000;
-  geo.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3, true));
-  geo.setAttribute('aS', new THREE.BufferAttribute(d.bs, 1));
-  geo.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
-  geo.setIndex(d.idx ? new THREE.BufferAttribute(d.idx, 1) : gridIndex(d.w, d.h, EMPTYZ));
-  const mesh = new THREE.Mesh(geo, mat); mesh.scale.y = st.ex;
-  const w = d.cw, h = d.ch;
-  return {mesh, z: d.z, bs: d.b, w, h, r, ox, oz, rect:[ox + .5*r, oz + .5*r, ox + (w - .5) * r, oz + (h - .5) * r]};
-}
 // group photo textures (5 m blocks), shared by the 4 sub-tiles of a block
 const gtc = new Map();
 function groupTex(g){
@@ -646,30 +686,31 @@ function groupTex(g){
     const [old, oc] = gtc.entries().next().value;
     if ([...L2.values()].some(e => e.t.g === old && !e.v)) break;
     gtc.delete(old);
-    if (oc.tex && ![...L2.values()].some(e => e.t.g === old && e.v && e.v.mesh.material.map === oc.tex)) oc.tex.dispose(); else if (oc.tex) oc.tex.userData.orphan = true;
+    if (oc.tex && ![...L2.values()].some(e => e.t.g === old && [e.v, e.nv].some(q => q && q.mat.map === oc.tex))) oc.tex.dispose(); else if (oc.tex) oc.tex.userData.orphan = true;
   }
   return c.p;
 }
 async function jobW(job){
-  const t = job.e.t, ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000;
+  const t = job.e.t;
   if (job.res === 5) {
     const hd = !!t.hd && HI5.has(t.f), G = 2001, q = t.q, qo = q ? [q[0] * 500, q[1] * 500] : [0, 0], cs = q ? 501 : 1001;
     const c0x = t.sx * 1000 + qo[0], c0y = t.sy * 1000 + qo[1];
     let uvo = hd ? null : {ou: c0x / G, ov: c0y / G, s: 1 / G}, hcrop = null;
     if (hd && q) { const HW = 4096, f = HW / 1001, X0 = Math.floor(qo[0] * f), Y0 = Math.floor(qo[1] * f), Wq = Math.min(HW - X0, Math.ceil(501 * f) + 2), Hq = Math.min(HW - Y0, Math.ceil(501 * f) + 2);
       hcrop = [X0, Y0, Wq, Hq]; uvo = {ou: (qo[0] * f - X0) / Wq, ov: (qo[1] * f - Y0) / Hq, s: f / Wq, sv: f / Hq}; }
-    const [d, tex] = await Promise.all([wbuild(t.g, {url: 'g5/' + t.g + '.png', crop: [c0x, c0y, cs, cs], step: t.step, ox, oz, r: .005, uvo, bs: true}),
+    const [d, tex] = await Promise.all([wbuild(t.g, {url: 'g5/' + t.g + '.png', crop: [c0x, c0y, cs, cs], r: .005, sk: 40, bs: true, CH, LV}),
       hd ? loadTex('hi5/' + t.f.replace(':', '_') + '.jpg', hcrop).then(x => x || groupTex(t.g)) : groupTex(t.g)]);
-    const useUV = hd && tex && !tex.userData.shared;
-    if (hd && !useUV) { // HD photo missing: rebuild uv for the block photo
-      for (let i = 0, n = d.w * d.h; i < n; i++) { const k = (i % d.w) * t.step, j = Math.floor(i / d.w) * t.step; d.uv[i*2] = (c0x + k + .5) / G; d.uv[i*2+1] = (c0y + j + .5) / G; }
-    }
+    if (!uvo || (hd && (!tex || tex.userData.shared))) uvo = {ou: c0x / G, ov: c0y / G, s: 1 / G};   // manca la foto HD: si usa quella del blocco
+    uvo = {ou: uvo.ou + .5 * uvo.s, ov: uvo.ov + .5 * (uvo.sv || uvo.s), s: uvo.s, sv: uvo.sv || uvo.s};
+    d.uvo = uvo;
     return [d, tex];
   }
-  const [d, tex] = await Promise.all([wbuild(t.f, {url: job.dir + t.f + '.png', crop: null, step: 1, ox, oz, r: job.res / 1000, uvo: null, bs: false}),
+  const [d, tex] = await Promise.all([wbuild(t.f, {url: job.dir + t.f + '.png', crop: null, r: job.res / 1000, sk: 150, bs: false, CH, LV}),
     loadTex(job.odir + t.f + '.jpg')]);
   return [d, tex];
 }
+// linee e celle appoggiate al terreno: un poco più vicine alla camera (3 m + 0,3% della distanza), così non affondano
+const PIUVICINO = 'float dv=length(mvPosition.xyz);mvPosition.xyz*=1.-min(.5,(.003+.003*dv)/max(dv,1e-4));gl_Position=projectionMatrix*mvPosition;';
 async function loadTrails(e){
   try {
     const d = await fetch('trails/' + e.t.f + '.json').then(r => r.json()); if (e.dead) return;
@@ -680,7 +721,7 @@ async function loadTrails(e){
       list.forEach((a, li) => { let x = 0, y = 0; for (let i = 0; i < a.length; i += 3) { x += a[i]; y += a[i+1]; pos[v*3] = ox + x / 1000; pos[v*3+1] = a[i+2] / 1000; pos[v*3+2] = oz - y / 1000; if (i) { idx.push(v - 1, v); segR.push(rr[li] ?? -1); } v++; } });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
       const m = new THREE.LineBasicMaterial({color: TCOL[cls] || 0xd2302a, transparent: true, opacity: cls === 'U' ? .7 : .95});
-      m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z -= 0.0008 * gl_Position.w;'); };
+      m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + PIUVICINO); };
       const ln = new THREE.LineSegments(g, m); ln.userData = {pos, idx, segR: Int32Array.from(segR)}; ln.scale.y = st.ex; ln.renderOrder = 2; grp.add(ln);
     }
     e.trn = (d.n || []).map(q => ['ref', q[1], 0, 0, q[4] + 8, 7.3, 'ref', (q[2] - cx) / 1000, -(q[3] - cy) / 1000, q[0]]);
@@ -688,27 +729,34 @@ async function loadTrails(e){
   } catch (err) {}
 }
 function pump(){
-  if (queue.length > 1) { const tg = ctl.target; const pr = j => rdist(sceneRect(j.e.t, j.res), tg.x, tg.z) - (j.res === 5 && j.e.t.step === 1 ? 1.5 : 0); queue.sort((a, b) => pr(a) - pr(b)); }
+  if (queue.length > 1) { const tg = ctl.target; const pr = j => rdist(sceneRect(j.e.t, j.res), tg.x, tg.z); queue.sort((a, b) => pr(a) - pr(b)); }
   while (busy < 3 && queue.length) {
     const job = queue.shift(); if (job.e.dead) continue; busy++;
     jobW(job).then(([d, tex]) => { ready.push(() => {
       if (job.e.dead) { if (tex && !tex.userData.shared) tex.dispose(); return; }
-      job.e.v = buildFrom(job.e.t, d, job.res, job.H, tex); scene.add(job.e.v.mesh);
-      for (const [k2, e2] of job.L) if (e2 !== job.e && e2.stale && e2.t.f === job.e.t.f) rmEntry(job.L, k2, e2);
-      holes();
+      const e = job.e, v = e.nv = mkTile(e.t, job.res, job.H, tex, d.uvo, d, job.res === 5 ? -3 : -2); scene.add(v.grp);
+      warm.push({v, dead:() => e.dead || e.nv !== v, done:() => {
+        e.v = v; e.nv = null;
+        for (const [k2, e2] of job.L) if (e2 !== e && e2.stale && e2.t.f === e.t.f) rmEntry(job.L, k2, e2);
+        holes(); status(); poke();
+      }});
       status(); }); }).catch(() => {}).finally(() => { busy--; pump(); status(); });
   }
   status();
 }
-function setH(H, list){ list.slice(0, MAXH).forEach((rc, i) => H.arr.value[i].set(rc[0], rc[1], rc[2], rc[3])); H.n.value = Math.min(list.length, MAXH); }
+// il riquadro meno dettagliato passa di mg km sotto il bordo di quello più fine (solo dove il vicino non è già coperto): così non restano fessure
+function setH(H, list, mg){
+  const cov = (x, z, me) => list.some(q => q !== me && x > q[0] && x < q[2] && z > q[1] && z < q[3]), e = .02;
+  list.slice(0, MAXH).forEach((rc, i) => { const mx = (rc[0] + rc[2]) / 2, mz = (rc[1] + rc[3]) / 2, s = (x, z) => cov(x, z, rc) ? 0 : mg;
+    H.arr.value[i].set(rc[0] + s(rc[0] - e, mz), rc[1] + s(mx, rc[1] - e), rc[2] - s(rc[2] + e, mz), rc[3] - s(mx, rc[3] + e)); }); H.n.value = Math.min(list.length, MAXH); }
 function holes(){
   const r2 = [...L2.values()].filter(e => e.v).map(e => e.v.rect), r1 = [...L1.values()].filter(e => e.v).map(e => e.v.rect);
-  setH(H1, r2); setH(H0, [...r2, ...r1]);
+  setH(H1, r2, .05); setH(H0, [...r2, ...r1], .2);
 }
 let lastStatus = '';
 function status(){
   const n2 = [...L2.values()].filter(e => e.v).length, n1 = [...L1.values()].filter(e => e.v).length;
-  const txt = n2 ? '5 m' : n1 ? '50 m' : '250 m', wait = queue.length + busy + ready.length;
+  const txt = n2 ? '5 m' : n1 ? '50 m' : '250 m', wait = queue.length + busy + ready.length + warm.length;
   const html = `Dettaglio attuale: <span>${txt}</span>${wait ? ' · carico ' + wait + ' riquadri…' : ''}`; if (html !== lastStatus) { lastStatus = html; $('lod').innerHTML = html; }
 }
 let lastLod = 0;
@@ -735,15 +783,15 @@ function lod(now){
   sync(L1, (d < 90 ? want(idx50, 50, t.x, t.z, d * .8 + 8, 5) : []), 50, H1, 't50/', 'o50/');
   const w5 = d < 16 ? want(idx5, 5, t.x, t.z, d * .55 + 2, 4) : [];
   const L2w = [], seen = new Set(); let nhd = 0;
-  w5.forEach((tt, i) => {
+  w5.forEach(tt => {
     if (d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
       const qs = [];
-      for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) { const qt = Object.assign(Object.create(tt), {q: [qx, qy], x0: tt.x0 + qx * 2500, y0: tt.y0 - qy * 2500, w: 501, h: 501, step: 1}); qt.dd = rdist(sceneRect(qt, 5), t.x, t.z); qs.push(qt); }
+      for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) { const qt = Object.assign(Object.create(tt), {q: [qx, qy], x0: tt.x0 + qx * 2500, y0: tt.y0 - qy * 2500, w: 501, h: 501}); qt.dd = rdist(sceneRect(qt, 5), t.x, t.z); qs.push(qt); }
       qs.sort((a, b) => a.dd - b.dd).forEach(qt => { const k = tt.f + '#' + qt.q.join(''), inV = qt.dd < d * .8 + .2;
         if (HDQ.ask && inV && nhd < 4) HDQ.sel.add(k);
         if (HDQ.sel.has(k) && !inV) HDQ.sel.delete(k);
         qt.hd = HDQ.sel.has(k) && nhd < 4; if (qt.hd) { nhd++; seen.add(k); } L2w.push(qt); });
-    } else L2w.push(Object.assign(Object.create(tt), {step: (i < 1 && d < 7) ? 1 : 2}));
+    } else L2w.push(tt);
   });
   for (const k of HDQ.sel) if (!seen.has(k)) HDQ.sel.delete(k);   // zoomed out or moved away: back to the normal photo
   HDQ.ask = false; HDQ.d = d; hdqShow();
@@ -886,16 +934,27 @@ new ResizeObserver(resize).observe(stage);
 let dirty = 3, dirtyNm = true, lastMove = 0, tapTip = false; const camP = new THREE.Vector3(), camQ = new THREE.Quaternion();
 const poke = () => { dirty = 3; dirtyNm = true; };
 ['input', 'click', 'change'].forEach(t => document.addEventListener(t, poke, true)); addEventListener('resize', poke);
+let resT = 0, resN = 0, resS = 0;
+function resAuto(now){   // ogni 24 immagini in movimento: sotto i 40 al secondo cala la risoluzione, se avanza tempo risale
+  if (!resT) { resT = now; resN = resS = 0; return; }
+  const dt = now - resT; resT = now; if (dt > 250) return; resS += dt; if (++resN < 24) return;
+  const m = resS / resN; resN = resS = 0; if (m > 25) RES.mov = Math.max(Math.min(1, RES.full), RES.mov * .87); else if (m < 14) RES.mov = Math.min(1.5, RES.full, RES.mov * 1.08);
+}
 (function loop(now){
   requestAnimationFrame(loop);
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
   ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
-  if (window.WPtick && WPtick(now || 0)) dirty = Math.max(dirty, 1);
-  if (window.PPtick && PPtick(now || 0)) dirty = Math.max(dirty, 1);
+  let anim = false;   // vento e precipitazioni animati: si disegna di continuo, quindi alla risoluzione da movimento
+  if (window.WPtick && WPtick(now || 0)) anim = true;
+  if (window.PPtick && PPtick(now || 0)) anim = true;
+  if (anim || warm.length) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
   if ((now || 0) - lastMove > 150) { pumpUploads(); if (ready.length) { ready.shift()(); poke(); } }
-  if (dirty > 0) { window.routeTick && routeTick(); window.deckFollow && deckFollow(); renderer.render(scene, cam); placeMe(); moveNames(); compass(); dirty--; }
+  const mov = (now || 0) - lastMove < 200 || !!fly;
+  if (mov) resAuto(now); else resT = 0;
+  const rs = mov || anim || warm.length || upq.length || ready.length ? RES.mov : RES.full; if (rs !== RES.cur) { setRes(rs); dirty = Math.max(dirty, 1); }
+  if (dirty > 0) { lodMesh(); window.routeTick && routeTick(); window.deckFollow && deckFollow(); renderer.render(scene, cam); placeMe(); moveNames(); compass(); dirty--; }
 })();
 
 // ---- controls
@@ -928,6 +987,10 @@ function setMode(m){
 }
 // a second tap on the map that is on switches it off: back to the aerial photo (the base map)
 document.querySelectorAll('.mtype button[data-m]').forEach(b => b.onclick = () => setMode(b.getAttribute('aria-pressed') === 'true' && b.dataset.m !== 'photo' ? 'photo' : b.dataset.m));
+// curve di livello: a tasto, spente di partenza; la scelta resta
+function cvSet(on){ U.uCont.value = on ? 1 : 0; $('cvOn').setAttribute('aria-pressed', on); dirty = 3; }
+$('cvOn').onclick = () => { const on = !U.uCont.value; cvSet(on); try { localStorage.setItem('curve', on ? 1 : 0); } catch (e) {} };
+try { cvSet(localStorage.getItem('curve') === '1'); } catch (e) {}
 $('ft').addEventListener('input', e => { U.uFT.value = +e.target.value * 10; $('ftv').textContent = (+e.target.value).toLocaleString('it-IT') + '°'; });
 [['nmPeak','peak'],['nmPlace','place'],['nmHut','hut'],['nmWater','water']].forEach(([id, k]) => { $(id).onclick = () => { st.nm[k] = !st.nm[k]; $(id).setAttribute('aria-pressed', st.nm[k]); lastNm = 0; }; });
 $('trl').onclick = () => { st.trl = !st.trl; $('trl').setAttribute('aria-pressed', st.trl); $('trleg').hidden = !st.trl; if (!st.trl && $('prof').style.display === 'block') $('prof').querySelector('.x').click(); for (const e of L1.values()) if (e.trails) e.trails.visible = st.trl; lastNm = 0; };
@@ -1386,7 +1449,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
   };
   cv3.addEventListener('pointerup', tapUp);
   window.reTap = (x, y) => { down = {x, y, t: performance.now()}; nptr = 1; window.lastTap = null; tapUp({clientX:x, clientY:y}); };
-  window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2, cv3.height / 2); LM.uniforms.uEx.value = st.ex; };
+  window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2 * U.uDP.value, cv3.height / 2 * U.uDP.value); LM.uniforms.uEx.value = st.ex; };
 }
 
 // HD photos missing (hi5.zip not there at the first start): offer to install them, only if the app finds hi5.zip in Download
@@ -1790,6 +1853,7 @@ const PP = (() => {
   const pts = new THREE.Points(gP, new THREE.PointsMaterial({size:3 * renderer.getPixelRatio(), sizeAttenuation:false, map:new THREE.CanvasTexture(dc), vertexColors:true, transparent:true, depthWrite:false}));
   const lns = new THREE.LineSegments(gL, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false}));
   for (const o of [pts, lns]) { o.frustumCulled = false; o.renderOrder = 4; o.visible = false; scene.add(o); }
+  RES.cb.push(() => { pts.material.size = 3 * RES.cur; });
   let last = 0, R = 0, cxv = 0, czv = 0, S = null;
   const SPD = [0, 1, 1.5, 3, 7, 7, 5];                      // fall speed (m/s) of each type; drawn 180 times faster
   function spawn(i, fill){
@@ -1941,7 +2005,7 @@ function yuBuild(){
   YU.pts = new THREE.Points(g, m); YU.pts.scale.y = st.ex; YU.pts.renderOrder = 6; YU.pts.frustumCulled = false; scene.add(YU.pts);
   const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(cp, 3)); g2.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g2.setIndex(new THREE.BufferAttribute(ci, 1));
   const m2 = new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false});
-  m2.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z -= 0.001 * gl_Position.w;'); };
+  m2.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + PIUVICINO); };
   YU.cells = new THREE.Mesh(g2, m2); YU.cells.scale.y = st.ex; YU.cells.renderOrder = 5; YU.cells.frustumCulled = false; scene.add(YU.cells);
   yuLod(); yuText(); dirty = 3;
 }
@@ -1975,7 +2039,7 @@ $('yuOn').onclick = () => { YU.on = !YU.on; yuApply(); };
 [['yuS', v => v.toLocaleString('it-IT') + '°'], ['yuB', v => v + ' m'], ['yuT', v => v + ' m'], ['yuA', v => YAA[v].toLocaleString('it-IT') + ' m²']].forEach(([id, fmt]) => {
   $(id).addEventListener('input', e => { $(id + 'v').textContent = fmt(+e.target.value); });
   $(id).addEventListener('change', () => { if (YU.on && YU.d) yuBuild(); }); });
-setInterval(yuLod, 300);
+setInterval(yuLod, 300); RES.cb.push(yuLod);
 // ---- historical avalanches (Mappe del territorio > Valanghe storiche): perimeters of the SIVA by Arpa Piemonte (CC BY 4.0),
 // made once by territorio/valanghe_storico.py with the numbers measured on the DTM. One sampler only (phones allow 16):
 // an atlas with the whole area at 100 m on the left and, close up (< 15 km), a 20 x 20 km window of 10 m tiles on the right.
@@ -2692,7 +2756,7 @@ legend();
     // hi.json comes with the map data even without the HD photos: keep HD only if a photo is really there
     if (HI5.size) { const f = [...HI5][0].replace(':', '_'); const ok = await fetch('hi5/' + f + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI5 = new Set(); }
     window.hdStato && hdStato(); hdqShow();
-    ov = build(meta, z, meta.res, H0, otex); scene.add(ov.mesh);
+    ov = mkTile(meta, meta.res, H0, otex, null, {ck:cutGrid({W:meta.w, H:meta.h, z:z.z, b:z.b}, 0, 0, meta.w, meta.h, meta.res / 1000, 600, false, CH, LV), z:z.z, b:new Uint8Array(meta.w * meta.h).fill(255), w:meta.w, h:meta.h}, -1); ov.on = true; scene.add(ov.grp);
     { const [t0, p0] = homeView(); ctl.target.copy(t0); cam.position.copy(p0); ctl.update(); }
     $('load').style.display = 'none';
     ztCheck();

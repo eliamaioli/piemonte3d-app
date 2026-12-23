@@ -464,3 +464,12 @@ modifica Java, che spetta a Eli (vedi Issue #52).
   di "Mappe del territorio". Controllata nel browser headless: tutte le schede danno le stesse immagini e gli stessi valori al tocco.
 - Calcolo orario: `scarica.py` al posto di 6 copie della funzione di scaricamento; tolto il trasloco dell'archivio dal ramo
   `meteo` (servito una volta, 14 dic) da `storico.py`; import e variabili inutilizzati.
+
+## Motore 3D della pagina (terreno)
+
+- Riquadri: panoramica 250 m, 50 m, 5 m (`sync`/`lod`). `cutGrid` (nei worker) divide ogni riquadro in blocchi di 128 celle e calcola l'errore di quota di ogni maglia più larga (2, 4... 32 celle).
+- `lodMesh`, prima di ogni immagine: salta i blocchi fuori vista o coperti da un riquadro più fine e per gli altri sceglie la maglia più larga con errore sotto ~1 pixel (`LODQ`). Con Pendenze ed Esposizione le maglie restano più fitte.
+- Fessure: ogni blocco ha una "gonna" verso il basso e il riquadro meno dettagliato passa un poco sotto il bordo di quello più fine (`setH`).
+- Profondità normale (non logaritmica): `cam.near` segue la distanza dal terreno. Le linee sul terreno si avvicinano un poco alla camera (`PIUVICINO`).
+- Risoluzione (`RES`): da movimento al massimo 1,5, scende fino a 1 se le immagini al secondo calano; piena quando la mappa è ferma.
+- Le curve di livello sono a tasto (`#cvOn`), spente di partenza. Ombre del rilievo: `uRel` 0,5.
