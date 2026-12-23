@@ -1087,12 +1087,18 @@ function onPlane(x, y, out){   // punto sotto il dito sul piano orizzontale del 
 }
 function moveMap(dx, dz){ cam.position.x += dx; cam.position.z += dz; ctl.target.x += dx; ctl.target.z += dz; }
 function overGround(){ const h = hFinest(cam.position.x, cam.position.z); if (!h) return; const u = h[0] / 1000 * st.ex + .04 - cam.position.y; if (u > 0) { cam.position.y += u; ctl.target.y += u; } }   // mai dentro la montagna
-function startOne(q){ const p = gPoint(q.clientX, q.clientY); tg = {n:1, x:q.clientX, y0:q.clientY, y:p ? p.y : ctl.target.y, far:3 * (p ? p.distanceTo(cam.position) : cam.position.distanceTo(ctl.target)), go:false, v:[]}; }
+function startOne(q){ const p = gPoint(q.clientX, q.clientY); tg = {n:1, x:q.clientX, y0:q.clientY, y:p ? p.y : ctl.target.y, far:3 * (p ? p.distanceTo(cam.position) : cam.position.distanceTo(ctl.target)), go:false, v:[], t:performance.now(), min:5}; }
 const two = ts => { const a = ts[0], b = ts[1]; return {ax:a.clientX, ay:a.clientY, bx:b.clientX, by:b.clientY, d:Math.max(20, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)), a:Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX)}; };
 const angD = a => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
 function base(c){   // da qui si misurano zoom, rotazione e inclinazione
   recenter(); tg.c = c; tg.tw = 0; tg.la = c.a; tg.rot = 0; tg.cam = cam.position.clone(); tg.tar = ctl.target.clone();
-  tg.p = gPoint((c.ax + c.bx) / 2, (c.ay + c.by) / 2) || tg.tar.clone();
+  tg.p = gPoint((c.ax + c.bx) / 2, (c.ay + c.by) / 2) || tg.tar.clone(); tg.up = 0;
+  const h = hFinest(cam.position.x, cam.position.z); tg.piv = Math.min(cam.position.distanceTo(ctl.target), h ? Math.max(.25, 3 * (cam.position.y - h[0] / 1000 * st.ex)) : 1e9);
+}
+// il gesto si misura da dove le dita hanno superato gli 8 px, così il risultato non dipende dal momento in cui è stato riconosciuto; la parte già fatta si recupera in modo graduale
+function gStart(c, s, f){
+  const mix = (a, b) => ({clientX:a[0] + (b[0] - a[0]) * f, clientY:a[1] + (b[1] - a[1]) * f}), b = two([mix([s.ax, s.ay], [c.ax, c.ay]), mix([s.bx, s.by], [c.bx, c.by])]);
+  base(b); tg.off = [c.ax - b.ax, c.ay - b.ay, c.bx - b.bx, c.by - b.by]; tg.t0 = performance.now();
 }
 cvs.addEventListener('touchstart', e => {
   e.preventDefault(); fly = null; fling = null;
@@ -1101,7 +1107,7 @@ cvs.addEventListener('touchstart', e => {
 const tEnd = e => {
   const n = e.touches.length;
   if (n >= 2) { tg = {n:2, mode:null, s:two(e.touches)}; return; }
-  if (n === 1) { startOne(e.touches[0]); tg.after = true; return; }
+  if (n === 1) { startOne(e.touches[0]); tg.after = true; tg.min = 24; return; }   // le due dita non si alzano insieme: quella rimasta non deve spostare la mappa
   if (tg && tg.n === 1 && tg.go && !tg.after && e.type === 'touchend') {   // scia: velocità degli ultimi 100 ms, si spegne col tempo e non col numero di immagini
     const now = performance.now(), v = tg.v.filter(q => now - q[0] < 100); let x = 0, z = 0; for (const q of v.slice(1)) { x += q[1]; z += q[2]; }
     const T = v.length > 1 ? v[v.length - 1][0] - v[0][0] : 0; if (T > 4) fling = {x:x / T, z:z / T, t:now, d:cam.position.distanceTo(ctl.target)};
@@ -1118,29 +1124,34 @@ cvs.addEventListener('touchmove', e => {
   if (!tg) return; e.preventDefault();
   if (tg.n === 1) {
     const q = e.touches[0], x = q.clientX, y = q.clientY;
-    if (!tg.go) { const m = Math.hypot(x - tg.x, y - tg.y0); if (m < 5) return; tg.go = true; tg.x += (x - tg.x) * 5 / m; tg.y0 += (y - tg.y0) * 5 / m; }   // si parte dal punto esatto dei 5 px, non dall'immagine dopo
+    if (!tg.go) { const m = Math.hypot(x - tg.x, y - tg.y0); if (m < tg.min || m < 20 && performance.now() - tg.t < 60) return; tg.go = true; const f = tg.min / m; tg.x += (x - tg.x) * f; tg.y0 += (y - tg.y0) * f; }   // si parte dal punto esatto dei 5 px; nei primi 60 ms si aspetta l'eventuale secondo dito
     onPlane(tg.x, tg.y0, gA); onPlane(x, y, gB); const dx = gA.x - gB.x, dz = gA.z - gB.z; moveMap(dx, dz); overGround();
     tg.x = x; tg.y0 = y; tg.v.push([performance.now(), dx, dz]); if (tg.v.length > 40) tg.v.shift(); return;
   }
   if (e.touches.length < 2) return;
-  const c = two(e.touches), s = tg.s;
-  if (!tg.mode) {   // che gesto è: si confronta quanto ha camminato ogni dito (in pixel) per ciascun gesto
-    const y1 = c.ay - s.ay, y2 = c.by - s.by, tilt = y1 * y2 > 0 ? Math.min(Math.abs(y1), Math.abs(y2)) : 0, zoom = Math.abs(c.d - s.d) / 2, rot = Math.abs(angD(c.a - s.a)) * s.d / 2;
-    const m = Math.max(tilt, zoom, rot), f = 6 / m, mix = (a, b) => ({clientX:a[0] + (b[0] - a[0]) * f, clientY:a[1] + (b[1] - a[1]) * f}); if (m < 6) return;
-    tg.mode = tilt > zoom && tilt > rot ? 'tilt' : 'pinch'; tg.free = rot > zoom;
-    base(two([mix([s.ax, s.ay], [c.ax, c.ay]), mix([s.bx, s.by], [c.bx, c.by])]));   // si misura dal punto esatto dei 6 px: il risultato non dipende da quante immagini al secondo fa il telefono. free: si è iniziato girando, la rotazione parte subito
+  let c = two(e.touches); const s = tg.s, now = performance.now();
+  const y1 = c.ay - s.ay, y2 = c.by - s.by, lo = y1 * y2 > 0 ? Math.min(Math.abs(y1), Math.abs(y2)) : 0, hi = Math.max(Math.abs(y1), Math.abs(y2));   // lo: quanto le dita sono salite o scese insieme
+  const rel = Math.max(Math.abs(c.d - s.d), Math.abs(angD(c.a - s.a)) * s.d);   // quanto si sono mosse una rispetto all'altra
+  if (!tg.mode) {   // che gesto è. Le dita vere non partono mai insieme: se una è quasi ferma e l'altra sale o scende, si aspetta al massimo un decimo di secondo prima di decidere
+    const m1 = Math.hypot(c.ax - s.ax, y1), m2 = Math.hypot(c.bx - s.bx, y2), m = Math.max(m1, m2); if (m < 8) return;
+    if (!tg.t) tg.t = now; if (lo < .35 * hi && hi > .8 * m && m < 40 && now - tg.t < 130 && Math.abs(c.d - s.d) < .75 * m) return;
+    tg.mode = lo > .35 * hi && Math.abs(y1 + y2) > Math.abs(c.ax - s.ax + c.bx - s.bx) ? 'tilt' : 'pinch'; tg.free = Math.abs(angD(c.a - s.a)) * s.d > Math.abs(c.d - s.d);
+    gStart(c, s, 8 / m);   // free: si è iniziato girando, la rotazione parte subito
   }
+  if (tg.mode === 'pinch' && lo > 14 && lo > .5 * hi && rel < .6 * lo) { tg.mode = 'tilt'; gStart(c, s, 8 / hi); }   // era un'inclinazione partita storta
+  { const k = Math.exp((tg.t0 - now) / 70), o = tg.off; c = two([{clientX:c.ax - o[0] * k, clientY:c.ay - o[1] * k}, {clientX:c.bx - o[2] * k, clientY:c.by - o[3] * k}]); }
   const b = tg.c;
   if (tg.mode === 'tilt') {
-    off.copy(tg.cam).sub(tg.tar); sph.setFromVector3(off); sph.phi = Math.min(ctl.maxPolarAngle, Math.max(.0001, sph.phi - ((c.ay + c.by) - (b.ay + b.by)) / 2 * .006));
-    off.setFromSpherical(sph); cam.position.copy(tg.tar).add(off); ctl.target.copy(tg.tar);
+    off.copy(tg.cam).sub(tg.tar); sph.setFromVector3(off); const p0 = sph.phi, L = sph.radius; sph.phi = Math.min(ctl.maxPolarAngle, Math.max(.0001, p0 - ((c.ay + c.by) - (b.ay + b.by)) / 2 * .006));
+    off.setFromSpherical(sph).multiplyScalar(1 / L); gV.copy(tg.cam).sub(tg.tar).multiplyScalar(1 / L);   // perno sul terreno al centro dello schermo, ma mai molto lontano: verso l'orizzonte la camera non deve fare grandi salti
+    gA.copy(tg.cam).addScaledVector(gV, -tg.piv); cam.position.copy(gA).addScaledVector(off, tg.piv); ctl.target.copy(cam.position).addScaledVector(off, -L);
   } else {
     tg.tw += angD(c.a - tg.la); tg.la = c.a;   // giri interi compresi
     if (!tg.free && Math.abs(tg.tw) > .14) { tg.free = true; tg.rot = Math.sign(tg.tw) * .14; }   // sotto 8° è solo zoom: niente rotazioni involontarie
     const L = tg.cam.distanceTo(tg.tar), k = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, L * b.d / c.d)) / L, th = tg.free ? tg.tw - tg.rot : 0;
     cam.position.copy(tg.cam).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p); ctl.target.copy(tg.tar).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p);
   }
-  overGround();
+  const y0 = cam.position.y; cam.position.y += tg.up; ctl.target.y += tg.up; overGround(); tg.up = cam.position.y - y0;   // se il terreno alza la camera, non riscende a ogni gobba durante il gesto
 }, {passive:false});
 
 // ---- tap a trail: highlight the whole route and show its elevation profile (from the high end down)
