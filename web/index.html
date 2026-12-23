@@ -229,7 +229,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <div id="hdbox" hidden><span class="lab">Foto ad alta definizione</span>
   <div class="row"><button id="hdbtn">Installa foto HD (hi5.zip)</button></div><div id="hdmsg" style="font-size:13px;color:var(--mut)"></div></div>
-  <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
+  <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom sul punto tra le dita, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
   <p style="font-size:11px;color:var(--mut);margin:14px 0 0">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME (Licence Ouverte 2.0) ed ECMWF (CC BY 4.0) · misure ARPA Piemonte · satelliti Copernicus Sentinel (ESA) · nuvole Meteosat © EUMETSAT</p>
   <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:8px 0 4px"></p>
 </div>
@@ -278,9 +278,24 @@ const L1 = new Map(), L2 = new Map();
 
 const stage = $('stage');
 const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, powerPreference:'high-performance'});
-// Risoluzione: ridotta mentre la mappa si muove (RES.mov, scende da sola se il telefono non sta dietro), piena da ferma
-const RES = {full:Math.min(devicePixelRatio, 3), mov:Math.min(devicePixelRatio, 1.5), cur:0, cb:[]};
-function setRes(r){ if (Math.abs(r - RES.cur) < .01) return; RES.cur = r; renderer.setPixelRatio(r); U.uDP.value = 1.5 / r; for (const f of RES.cb) f(); }
+// Risoluzione: ridotta mentre la mappa si muove (RES.mov scende da sola se il telefono non sta dietro), piena da ferma.
+// La tela resta sempre a piena risoluzione: in movimento si disegna in una parte di RT e si ingrandisce, perché ridimensionare la tela blocca il telefono.
+// RES.q > 1 = maglie più larghe in movimento, quando abbassare la risoluzione non basta.
+const RES = {full:Math.min(devicePixelRatio, 3), max:Math.min(devicePixelRatio, 1.5), mov:Math.min(devicePixelRatio, 1.5), q:1, cur:0, cb:[]};
+renderer.setPixelRatio(RES.full);
+function setRes(r){ if (Math.abs(r - RES.cur) < .01) return; RES.cur = r; U.uDP.value = 1.5 / r; for (const f of RES.cb) f(); }
+let RT = null; const UPM = new THREE.ShaderMaterial({uniforms:{t:{value:null}, s:{value:new THREE.Vector4()}}, depthTest:false, depthWrite:false, blending:THREE.NoBlending,
+  vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:'uniform sampler2D t;uniform vec4 s;varying vec2 v;void main(){gl_FragColor=texture2D(t,min(v*s.xy,s.zw));}'});
+const UPS = new THREE.Scene(), UPC = new THREE.Camera(); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1,-1,0, 3,-1,0, -1,3,0]), 3)); const m = new THREE.Mesh(g, UPM); m.frustumCulled = false; UPS.add(m); }
+function drawScene(){
+  if (RES.cur >= RES.full - .01) { renderer.render(scene, cam); return; }
+  const W = stage.clientWidth, H = stage.clientHeight, mw = Math.ceil(W * RES.max), mh = Math.ceil(H * RES.max), w = Math.min(mw, Math.round(W * RES.cur)), h = Math.min(mh, Math.round(H * RES.cur));
+  if (!RT || RT.width !== mw || RT.height !== mh) { if (RT) RT.dispose(); RT = new THREE.WebGLRenderTarget(mw, mh, {depthBuffer:true, stencilBuffer:true, generateMipmaps:false}); }   // con lo stencil la profondità ha 24 bit invece di 16
+  RT.viewport.set(0, 0, w, h); renderer.setRenderTarget(RT); renderer.render(scene, cam);
+  const gl = renderer.getContext(); if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_STENCIL_ATTACHMENT]);   // la profondità non serve più: non va salvata in memoria
+  UPM.uniforms.t.value = RT.texture; UPM.uniforms.s.value.set(w / mw, h / mh, (w - .5) / mw, (h - .5) / mh);
+  renderer.setRenderTarget(null); renderer.render(UPS, UPC);
+}
 setRes(RES.mov);
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -332,6 +347,7 @@ cc=mix(pc,cc,uMix);
 if(uSlope>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));vec4 sc=(uFlat>.5&&sd*10.<=uFT+.5)?vec4(.05,.42,1.,.85):sd<10.?vec4(0.):sd<20.?vec4(.66,.85,.42,.5):sd<27.?vec4(.25,.62,.25,.55):sd<30.?vec4(1.,.92,0.,.7):sd<35.?vec4(1.,.55,0.,.72):sd<40.?vec4(.9,.08,.05,.72):sd<45.?vec4(.6,.15,.7,.75):vec4(.25,.25,.3,.75);cc=mix(cc,sc.rgb,sc.a);}
 if(uAsp>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));if(sd>5.){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;int k=int(mod(floor((az+22.5)/45.),8.));
 vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?vec3(.78,.89,.23):k==4?vec3(1.,.23,.18):k==5?vec3(1.,.54,.12):k==6?vec3(1.,.82,.12):vec3(.61,.35,1.);cc=mix(cc,ac,.62*smoothstep(5.,9.,sd));}}
+#ifdef STRATI
 if(uBos>.5){vec2 bq=vec2((vW.x-uBNG.x)/uBNG.z,(vW.y-uBNG.y)/uBNG.w);float v=(uBn>.5&&bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.)?floor(texture2D(uBN,bq).r*255.+.5):floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
 if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=c==19.?vec3(.55,.62,.6):(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(FC.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((FC.x-FC.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
 float vv=uVa>.5||uVp>.5||uVo>.5?vav(vW):0.;if(uVo>.5){vec2 o=vec2((vW.x-uVG.x)/uVG.z,(vW.y-uVG.y)/uVG.w);float z=o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.?floor(texture2D(uVA,uVR.xy+o*uVR.zw).r*255.+.5):0.;float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(z>.5&&(d>.5||a>.5)){vec4 B=vec4(0.),P=vec4(0.);for(int i=1;i<15;i++){if(abs(float(i)-z)<.5){B=uVB[i];P=uVP[i];}}float k=0.;if(vNy<.996){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;k=exp2(mod(floor((az+22.5)/45.),8.));}float g=vH<B.z?B.x:B.y;bool pr=k>.5&&(vpr(P.x,k,vH)||vpr(P.y,k,vH)||vpr(P.z,k,vH)||vpr(P.w,k,vH));vec3 c=g<1.5?vec3(.8,1.,.4):g<2.5?vec3(1.,1.,0.):g<3.5?vec3(1.,.6,0.):g<4.5?vec3(1.,0.,0.):vec3(.63,0.,0.);if(g>.5){if(d>.5){float al=pr?.62:.2;if(P.x==0.)al=.3+.06*g;cc=mix(cc,c,al);}else if(a>=(g>3.5?1.:g>2.5?2.:3.)&&mod(FC.x-FC.y,6.)<1.5)cc=mix(cc,c,.7);}}}   // avalanche bulletin: danger per micro-region on the potential release terrain, see meteo-server/valanghe.py
@@ -365,8 +381,10 @@ if(uRg>.5){vec2 p=vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)*uRGs-.5,f=fract(p)
 vec4 c=mix(mix(rgc(b),rgc(b+vec2(e.x,0.)),f.x),mix(rgc(b+vec2(0.,e.y)),rgc(b+e),f.x),f.y);cc=cc*(1.-c.a)+c.rgb;}
 if(uTv>.5){vec3 tv=texture2D(uTV,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).rgb*255.;   // wind-blown snow 72 h (cm): see meteo-server/trasporto.py
 if(tv.r>tv.g)cc=mix(cc,vcol(tv.r),smoothstep(1.,3.,tv.r)*(.45+.35*smoothstep(3.,20.,tv.r)));else cc=mix(cc,vec3(.23,.48,.84),smoothstep(1.,3.,tv.g)*(.2+.4*smoothstep(3.,20.,tv.g)));}
+#endif
 if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q)/uDP,1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
+#ifdef STRATI
 if(uCl>.5){vec4 cl=mt(vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w),1.);if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
 if(ct>cb+1.){cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-200.,ct+200.,vH));}   // only the shadow, fading gradually with height: the cloud itself is the 3D volume (no flat band along a contour)
 else cc*=1.-.18*cv;}}
@@ -384,15 +402,28 @@ if(zf>1.&&vH<zf)c=(zf-vH)*tm*.5>1400.?vec3(1.,.6,.12):vec3(1.,.16,.16);
 float a=.38+.4*smoothstep(.1,6.,r);
 if(gr>=30.&&vH>zr&&step(.72,fract(FC.x/7.))*step(.72,fract(FC.y/7.))>.5){c=vec3(1.,.82,.12);a=.95;}
 cc=mix(cc,c,a);}}}
+#endif
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
 const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uVA.value = NOZT;
+// Senza strati accesi (meteo, neve, bosco, valanghe) il terreno usa uno shader corto; STRK sono gli interruttori che chiedono quello completo
+const STRK = ['uBos', 'uCl', 'uFog', 'uHf', 'uNc', 'uNs', 'uPr', 'uRg', 'uSd', 'uSnow', 'uTF', 'uTmp', 'uTv', 'uVa', 'uVo', 'uVp', 'uWet', 'uWind']; let strati = false, keepT = 0; const keepQ = [];
+function stratiCheck(){
+  const on = STRK.some(k => U[k].value > 0); if (on === strati) return; strati = on;
+  const f = m => { if (on) m.defines.STRATI = 1; else delete m.defines.STRATI; m.needsUpdate = true; };
+  if (ov) f(ov.mat); for (const L of [L1, L2]) for (const e of L.values()) for (const v of [e.v, e.nv]) if (v) f(v.mat);
+}
+// tiene pronte le quattro varianti dello shader, così accendere una scheda non blocca la mappa per ricompilarle
+function keepShaders(){
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true)); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(3), 1)); g.setDrawRange(0, 0);
+  for (const [H, s] of [[H2, false], [H1, false], [H1, true], [H2, true]]) keepQ.push(() => { const o = strati; strati = s; const m = new THREE.Mesh(g, mkMat(H, null, {ou:0, ov:0, s:1}, 0, 0, 1)); strati = o; m.frustumCulled = false; scene.add(m); dirty = Math.max(dirty, 1); });
+}
 // uv: {ou, ov, s, sv} = posizione nella foto del primo campione del riquadro e passo per campione; ox, oz, r = riquadro sulla mappa (km)
 function mkMat(h, tex, uv, ox, oz, r){
   const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE, side:THREE.DoubleSide});   // due facce: il rovescio chiude le fessure tra riquadri di dettaglio diverso
   const sv = uv.sv || uv.s, uUO = {value:new THREE.Vector4(ox - uv.ou * r / uv.s, oz - uv.ov * r / sv, uv.s / r, sv / r)};
-  if (h !== H2) m.defines = {BUCHI:1};   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
+  m.defines = strati ? {STRATI:1} : {}; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, {uHoles:h.arr, uNH:h.n, uUO});
     s.vertexShader = 'uniform vec4 uUO;attribute float aS;varying float vS;varying float vH;varying vec2 vW;varying float vNy;varying vec2 vNxz;\n' + s.vertexShader
@@ -520,7 +551,7 @@ function chunkIdx(c, l){   // triangoli del blocco alla maglia LV[l]: in comune 
   const key = c.nw + 'x' + c.nh + ':' + l, own = c.nan ? (c.ix || (c.ix = {})) : null, got = own ? own[l] : idxC.get(key); if (got) return got;
   const S = LV[l], w = c.nw, h = c.nh, n = w * h, ax = m => { const a = []; for (let i = 0; i < m - 1; i += S) a.push(i); a.push(m - 1); return a; }, xs = ax(w), ys = ax(h), I = [];
   const ok = c.nan ? i => c.p1[i] : null, ed = (a, b, sa, sb) => { if (!ok || (ok(a) && ok(b))) I.push(a, sa, b, b, sa, sb); };
-  for (let j = 0; j < ys.length - 1; j++) for (let k = 0; k < xs.length - 1; k++) {
+  for (let k0 = 0; k0 < xs.length - 1; k0 += 12) for (let j = 0; j < ys.length - 1; j++) for (let k = k0; k < Math.min(k0 + 12, xs.length - 1); k++) {   // a strisce di 12 celle: la scheda grafica riusa i vertici appena calcolati
     const p = ys[j] * w + xs[k], q = ys[j] * w + xs[k+1], r = ys[j+1] * w + xs[k], s = ys[j+1] * w + xs[k+1];
     if (ok && !(ok(p) && ok(q) && ok(r) && ok(s))) continue;
     I.push(p, r, q, q, r, s);
@@ -549,20 +580,20 @@ function freeTile(v){ scene.remove(v.grp); for (const c of v.ck) { c.m.geometry.
 // scelta dei blocchi prima di ogni immagine; i riquadri nuovi passano alla scheda grafica pochi blocchi per volta (warm)
 const warm = [], frs = new THREE.Frustum(), prM = new THREE.Matrix4(), LODQ = {err:1.1, cell:9, tri:0};
 function drawRangeFor(c, on, l){ const g = c.m.geometry; c.m.visible = on; if (!on) return; if (c.l !== l) { c.l = l; g.setIndex(chunkIdx(c, l)); g.setDrawRange(0, Infinity); } }
-function lodMesh(){
+function lodMesh(q){
   // vicino/lontano della camera seguono la distanza dal terreno: basta la profondità normale, molto più leggera di quella logaritmica
   const D = cam.position.distanceTo(ctl.target), hb = hFinest(cam.position.x, cam.position.z), cl = hb ? cam.position.y - hb[0] / 1000 * st.ex : D;
   const nr = Math.min(5, Math.max(.002, Math.min(D * .15, Math.max(cl, 0) * .25)));
   if (nr < cam.near * .8 || nr > cam.near * 1.3 || cam.far < D + 350 || cam.far > D + 700) { cam.near = nr; cam.far = D + 500; cam.updateProjectionMatrix(); }
   cam.updateMatrixWorld(); frs.setFromProjectionMatrix(prM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-  const k = 1.5 * stage.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360)), cellMax = U.uSlope.value || U.uAsp.value ? 2.5 : LODQ.cell, P = cam.position; let tri = 0;
+  const k = 1.5 * stage.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360)), cellMax = U.uSlope.value || U.uAsp.value ? 2.5 : LODQ.cell * q, errMax = LODQ.err * q, P = cam.position; let tri = 0;
   const tile = v => {
     if (!v || !v.on) return; const nH = v.H.n.value, HR = v.H.arr.value;
     for (const c of v.ck) {
       const b = c.box; let on = frs.intersectsBox(b);
       for (let i = 0; on && i < nH; i++) { const q = HR[i]; if (b.min.x >= q.x && b.max.x <= q.z && b.min.z >= q.y && b.max.z <= q.w) on = false; }
       let l = 0;
-      if (on) { const f = k / Math.max(b.distanceToPoint(P), .001), top = c.nan ? 2 : LV.length - 1; while (l < top && c.err[l + 1] / 1000 * f < LODQ.err && LV[l + 1] * v.r * f < cellMax) l++; tri += chunkIdx(c, l).count / 3; }
+      if (on) { const f = k / Math.max(b.distanceToPoint(P), .001), top = c.nan ? 2 : LV.length - 1; while (l < top && c.err[l + 1] / 1000 * f < errMax && LV[l + 1] * v.r * f < cellMax) l++; tri += chunkIdx(c, l).count / 3; }
       drawRangeFor(c, on, l);
     }
   };
@@ -935,16 +966,18 @@ let dirty = 3, dirtyNm = true, lastMove = 0, tapTip = false; const camP = new TH
 const poke = () => { dirty = 3; dirtyNm = true; };
 ['input', 'click', 'change'].forEach(t => document.addEventListener(t, poke, true)); addEventListener('resize', poke);
 let resT = 0, resN = 0, resS = 0;
-function resAuto(now){   // ogni 24 immagini in movimento: sotto i 40 al secondo cala la risoluzione, se avanza tempo risale
+function resAuto(now){   // ogni 12 immagini in movimento: sotto le 40 al secondo cala la risoluzione e poi il dettaglio delle maglie; se avanza tempo risalgono
   if (!resT) { resT = now; resN = resS = 0; return; }
-  const dt = now - resT; resT = now; if (dt > 250) return; resS += dt; if (++resN < 24) return;
-  const m = resS / resN; resN = resS = 0; if (m > 25) RES.mov = Math.max(Math.min(1, RES.full), RES.mov * .87); else if (m < 14) RES.mov = Math.min(1.5, RES.full, RES.mov * 1.08);
+  const dt = now - resT; resT = now; if (dt > 250) return; resS += dt; if (++resN < 12) return;
+  const m = resS / resN, lo = Math.min(1, RES.full); resN = resS = 0;
+  if (m > 25) { if (RES.mov > lo) RES.mov = Math.max(lo, RES.mov * .88); else RES.q = Math.min(3, RES.q * 1.25); }
+  else if (m < 15) { if (RES.q > 1) RES.q = Math.max(1, RES.q / 1.1); else RES.mov = Math.min(RES.max, RES.mov * 1.05); }
 }
 (function loop(now){
   requestAnimationFrame(loop);
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
-  ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
+  flingStep(now || 0); ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
   let anim = false;   // vento e precipitazioni animati: si disegna di continuo, quindi alla risoluzione da movimento
   if (window.WPtick && WPtick(now || 0)) anim = true;
   if (window.PPtick && PPtick(now || 0)) anim = true;
@@ -952,9 +985,10 @@ function resAuto(now){   // ogni 24 immagini in movimento: sotto i 40 al secondo
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
   if ((now || 0) - lastMove > 150) { pumpUploads(); if (ready.length) { ready.shift()(); poke(); } }
   const mov = (now || 0) - lastMove < 200 || !!fly;
-  if (mov) resAuto(now); else resT = 0;
-  const rs = mov || anim || warm.length || upq.length || ready.length ? RES.mov : RES.full; if (rs !== RES.cur) { setRes(rs); dirty = Math.max(dirty, 1); }
-  if (dirty > 0) { lodMesh(); window.routeTick && routeTick(); window.deckFollow && deckFollow(); renderer.render(scene, cam); placeMe(); moveNames(); compass(); dirty--; }
+  if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
+  const lo = mov || anim || warm.length || upq.length || ready.length, rs = lo ? RES.mov : RES.full;
+  if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
+  if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
 })();
 
 // ---- controls
@@ -996,7 +1030,6 @@ $('ft').addEventListener('input', e => { U.uFT.value = +e.target.value * 10; $('
 $('trl').onclick = () => { st.trl = !st.trl; $('trl').setAttribute('aria-pressed', st.trl); $('trleg').hidden = !st.trl; if (!st.trl && $('prof').style.display === 'block') $('prof').querySelector('.x').click(); for (const e of L1.values()) if (e.trails) e.trails.visible = st.trl; lastNm = 0; };
 const sph = new THREE.Spherical(), off = new THREE.Vector3();
 function orbit(fn){ off.copy(cam.position).sub(ctl.target); sph.setFromVector3(off); fn(sph); sph.phi = Math.min(ctl.maxPolarAngle, Math.max(0.0001, sph.phi)); off.setFromSpherical(sph); cam.position.copy(ctl.target).add(off); ctl.update(); }
-let tiltDrag = false;
 $('cmp').onclick = () => { fly = null; orbit(q => { q.theta = 0; }); };
 {
   const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -1036,44 +1069,78 @@ $('cmp').onclick = () => { fly = null; orbit(q => { q.theta = 0; }); };
   $('sq').addEventListener('keydown', e => { if (e.key === 'Enter') { const f = $('sres').querySelector('button:not([disabled])'); if (f) f.click(); } });
   renderer.domElement.addEventListener('touchstart', () => { $('sres').style.display = 'none'; $('sq').blur(); }, {passive: true});
 }
-// ---- gestures: 2 fingers = pinch zoom, twist rotate, up/down together tilt; 3 fingers up/down = tilt
-function dolly(f){ off.copy(cam.position).sub(ctl.target); const L = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, off.length() * f)); off.setLength(L); cam.position.copy(ctl.target).add(off); ctl.update(); }
-let tg = null;
-function tstate(ts){
-  const p = [...ts].map(t => [t.clientX, t.clientY]), n = p.length;
-  const my = p.reduce((a, q) => a + q[1], 0) / n;
-  return n >= 2 ? {n, my, d:Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), a:Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])} : {n, my};
+// ---- gesti con le dita. Regola: lo stesso movimento dà sempre lo stesso effetto, a qualunque quota, distanza e velocità delle immagini.
+// Un dito: il punto toccato resta sotto il dito (con una breve scia al rilascio). Due dita: allargare/stringere = zoom sul punto tra le dita,
+// girare = rotazione attorno a quel punto, su/giù insieme = inclinazione. Zoom, rotazione e inclinazione si misurano dall'inizio del gesto.
+const cvs = renderer.domElement; let tg = null; var fling = null;   // var: il ciclo di disegno parte prima di questa riga
+ctl.touches.ONE = -1;   // il tocco è gestito qui; OrbitControls resta per mouse e touchpad
+const gRay = new THREE.Raycaster(), gN = new THREE.Vector2(), gV = new THREE.Vector3(), gA = new THREE.Vector3(), gB = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function gPoint(x, y){ const p = pick({clientX:x, clientY:y}); return p ? new THREE.Vector3((p.X - cx) / 1000, p.e / 1000 * st.ex, -(p.Y - cy) / 1000) : null; }
+// il centro dello zoom va sul terreno al centro dello schermo, lungo lo sguardo: la vista non cambia, ma le distanze tornano quelle vere
+function recenter(){
+  const r = cvs.getBoundingClientRect(), p = gPoint(r.left + r.width / 2, r.top + r.height / 2); if (!p) return;
+  gV.copy(ctl.target).sub(cam.position).normalize(); ctl.target.copy(cam.position).addScaledVector(gV, Math.min(ctl.maxDistance, Math.max(ctl.minDistance, p.distanceTo(cam.position))));
 }
-const cvs = renderer.domElement;
-let tmode = null, tacc = null;
-const tEnd = () => { tg = null; tmode = null; ctl.enabled = true; ctl.enableDamping = true; };
-cvs.addEventListener('touchstart', e => { if (e.touches.length >= 2) { tg = tstate(e.touches); tmode = null; tacc = {dy: 0, dd: 0, da: 0}; ctl.enabled = false; ctl.enableDamping = false; e.preventDefault(); } }, {passive:false});
-cvs.addEventListener('touchend', e => { if (e.touches.length < 2) tEnd(); else tg = tstate(e.touches); });
-cvs.addEventListener('touchcancel', tEnd);
-cvs.addEventListener('touchmove', e => {
-  if (!tg || e.touches.length < 2) return;
-  e.preventDefault(); fly = null;
-  const c = tstate(e.touches);
-  if (c.n !== tg.n) { tg = c; return; }
-  const dy = c.my - tg.my;
-  if (c.n === 2) {
-    let da = c.a - tg.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-    if (!tmode) {
-      tacc.dy += dy; tacc.dd += c.d - tg.d; tacc.da += da;
-      if (Math.abs(tacc.dy) + Math.abs(tacc.dd) + Math.abs(tacc.da) * 100 > 14)
-        tmode = Math.abs(tacc.dy) > 1.5 * Math.abs(tacc.dd) && Math.abs(tacc.da) < .12 ? 'tilt'
-              : Math.abs(tacc.da) * 100 > Math.abs(tacc.dd) * 1.2 ? 'rot' : 'zoom';
-      tacc.tw = 0;
-    } else if (tmode === 'tilt') orbit(q => { q.phi -= dy * 0.006; });
-    else if (tmode === 'rot') orbit(q => { q.theta += da; });
-    else {
-      dolly(tg.d / Math.max(c.d, 1));
-      tacc.tw += da; if (Math.abs(tacc.tw) > 0.35) tmode = 'rot';
-    }
-  } else {
-    orbit(q => { q.phi += dy * 0.006; });
+function onPlane(x, y, out){   // punto sotto il dito sul piano orizzontale del punto toccato; verso l'orizzonte la distanza ha un limite
+  const r = cvs.getBoundingClientRect(); gN.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); cam.updateMatrixWorld(); gRay.setFromCamera(gN, cam);
+  const o = gRay.ray.origin, d = gRay.ray.direction, k = d.y < -1e-4 ? (tg.y - o.y) / d.y : 1e9; return out.copy(o).addScaledVector(d, Math.min(k > 0 ? k : 1e9, tg.far));
+}
+function moveMap(dx, dz){ cam.position.x += dx; cam.position.z += dz; ctl.target.x += dx; ctl.target.z += dz; }
+function overGround(){ const h = hFinest(cam.position.x, cam.position.z); if (!h) return; const u = h[0] / 1000 * st.ex + .04 - cam.position.y; if (u > 0) { cam.position.y += u; ctl.target.y += u; } }   // mai dentro la montagna
+function startOne(q){ const p = gPoint(q.clientX, q.clientY); tg = {n:1, x:q.clientX, y0:q.clientY, y:p ? p.y : ctl.target.y, far:3 * (p ? p.distanceTo(cam.position) : cam.position.distanceTo(ctl.target)), go:false, v:[]}; }
+const two = ts => { const a = ts[0], b = ts[1]; return {ax:a.clientX, ay:a.clientY, bx:b.clientX, by:b.clientY, d:Math.max(20, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)), a:Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX)}; };
+const angD = a => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
+function base(c){   // da qui si misurano zoom, rotazione e inclinazione
+  recenter(); tg.c = c; tg.tw = 0; tg.la = c.a; tg.rot = 0; tg.cam = cam.position.clone(); tg.tar = ctl.target.clone();
+  tg.p = gPoint((c.ax + c.bx) / 2, (c.ay + c.by) / 2) || tg.tar.clone();
+}
+cvs.addEventListener('touchstart', e => {
+  e.preventDefault(); fly = null; fling = null;
+  if (e.touches.length === 1) { recenter(); startOne(e.touches[0]); } else if (!tg || tg.n !== 2) tg = {n:2, mode:null, s:two(e.touches)};
+}, {passive:false});
+const tEnd = e => {
+  const n = e.touches.length;
+  if (n >= 2) { tg = {n:2, mode:null, s:two(e.touches)}; return; }
+  if (n === 1) { startOne(e.touches[0]); tg.after = true; return; }
+  if (tg && tg.n === 1 && tg.go && !tg.after && e.type === 'touchend') {   // scia: velocità degli ultimi 100 ms, si spegne col tempo e non col numero di immagini
+    const now = performance.now(), v = tg.v.filter(q => now - q[0] < 100); let x = 0, z = 0; for (const q of v.slice(1)) { x += q[1]; z += q[2]; }
+    const T = v.length > 1 ? v[v.length - 1][0] - v[0][0] : 0; if (T > 4) fling = {x:x / T, z:z / T, t:now, d:cam.position.distanceTo(ctl.target)};
   }
-  tg = c;
+  tg = null; if (!fling) recenter();
+};
+cvs.addEventListener('touchend', tEnd); cvs.addEventListener('touchcancel', tEnd);
+function flingStep(now){
+  if (!fling) return; const dt = Math.min(100, Math.max(0, now - fling.t)); fling.t = now;
+  const k = 260 * (1 - Math.exp(-dt / 260)); moveMap(fling.x * k, fling.z * k); overGround(); const f = Math.exp(-dt / 260); fling.x *= f; fling.z *= f;
+  if (Math.hypot(fling.x, fling.z) < fling.d * 3e-5) { fling = null; recenter(); }
+}
+cvs.addEventListener('touchmove', e => {
+  if (!tg) return; e.preventDefault();
+  if (tg.n === 1) {
+    const q = e.touches[0], x = q.clientX, y = q.clientY;
+    if (!tg.go) { const m = Math.hypot(x - tg.x, y - tg.y0); if (m < 5) return; tg.go = true; tg.x += (x - tg.x) * 5 / m; tg.y0 += (y - tg.y0) * 5 / m; }   // si parte dal punto esatto dei 5 px, non dall'immagine dopo
+    onPlane(tg.x, tg.y0, gA); onPlane(x, y, gB); const dx = gA.x - gB.x, dz = gA.z - gB.z; moveMap(dx, dz); overGround();
+    tg.x = x; tg.y0 = y; tg.v.push([performance.now(), dx, dz]); if (tg.v.length > 40) tg.v.shift(); return;
+  }
+  if (e.touches.length < 2) return;
+  const c = two(e.touches), s = tg.s;
+  if (!tg.mode) {   // che gesto è: si confronta quanto ha camminato ogni dito (in pixel) per ciascun gesto
+    const y1 = c.ay - s.ay, y2 = c.by - s.by, tilt = y1 * y2 > 0 ? Math.min(Math.abs(y1), Math.abs(y2)) : 0, zoom = Math.abs(c.d - s.d) / 2, rot = Math.abs(angD(c.a - s.a)) * s.d / 2;
+    const m = Math.max(tilt, zoom, rot), f = 6 / m, mix = (a, b) => ({clientX:a[0] + (b[0] - a[0]) * f, clientY:a[1] + (b[1] - a[1]) * f}); if (m < 6) return;
+    tg.mode = tilt > zoom && tilt > rot ? 'tilt' : 'pinch'; tg.free = rot > zoom;
+    base(two([mix([s.ax, s.ay], [c.ax, c.ay]), mix([s.bx, s.by], [c.bx, c.by])]));   // si misura dal punto esatto dei 6 px: il risultato non dipende da quante immagini al secondo fa il telefono. free: si è iniziato girando, la rotazione parte subito
+  }
+  const b = tg.c;
+  if (tg.mode === 'tilt') {
+    off.copy(tg.cam).sub(tg.tar); sph.setFromVector3(off); sph.phi = Math.min(ctl.maxPolarAngle, Math.max(.0001, sph.phi - ((c.ay + c.by) - (b.ay + b.by)) / 2 * .006));
+    off.setFromSpherical(sph); cam.position.copy(tg.tar).add(off); ctl.target.copy(tg.tar);
+  } else {
+    tg.tw += angD(c.a - tg.la); tg.la = c.a;   // giri interi compresi
+    if (!tg.free && Math.abs(tg.tw) > .14) { tg.free = true; tg.rot = Math.sign(tg.tw) * .14; }   // sotto 8° è solo zoom: niente rotazioni involontarie
+    const L = tg.cam.distanceTo(tg.tar), k = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, L * b.d / c.d)) / L, th = tg.free ? tg.tw - tg.rot : 0;
+    cam.position.copy(tg.cam).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p); ctl.target.copy(tg.tar).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p);
+  }
+  overGround();
 }, {passive:false});
 
 // ---- tap a trail: highlight the whole route and show its elevation profile (from the high end down)
@@ -1369,7 +1436,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
   // tap detection on the map
   const cv3 = renderer.domElement; let down = null, nptr = 0;
   cv3.addEventListener('pointerdown', e => { nptr++; down = nptr === 1 ? {x: e.clientX, y: e.clientY, t: performance.now()} : null;
-    if (nptr === 1) { const p = pick(e); let k = 1; if (p) { const hx = (p.X - cx) / 1000, hz = -(p.Y - cy) / 1000, hy = p.e / 1000 * st.ex; k = Math.hypot(cam.position.x - hx, cam.position.y - hy, cam.position.z - hz) / Math.max(cam.position.distanceTo(ctl.target), 1e-3); } ctl.panSpeed = 1.6 * Math.min(40, Math.max(1, k)); } });
+    if (nptr === 1 && e.pointerType !== 'touch') { const p = pick(e); let k = 1; if (p) { const hx = (p.X - cx) / 1000, hz = -(p.Y - cy) / 1000, hy = p.e / 1000 * st.ex; k = Math.hypot(cam.position.x - hx, cam.position.y - hy, cam.position.z - hz) / Math.max(cam.position.distanceTo(ctl.target), 1e-3); } ctl.panSpeed = 1.6 * Math.min(40, Math.max(1, k)); } });
   const up = e => { nptr = Math.max(0, nptr - 1); };
   cv3.addEventListener('pointercancel', e => { up(e); down = null; });
   const tapUp = async e => {
@@ -1449,7 +1516,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
   };
   cv3.addEventListener('pointerup', tapUp);
   window.reTap = (x, y) => { down = {x, y, t: performance.now()}; nptr = 1; window.lastTap = null; tapUp({clientX:x, clientY:y}); };
-  window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2 * U.uDP.value, cv3.height / 2 * U.uDP.value); LM.uniforms.uEx.value = st.ex; };
+  window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2 * 1.5 / RES.full, cv3.height / 2 * 1.5 / RES.full); LM.uniforms.uEx.value = st.ex; };
 }
 
 // HD photos missing (hi5.zip not there at the first start): offer to install them, only if the app finds hi5.zip in Download
@@ -1850,7 +1917,7 @@ const PP = (() => {
   const gP = new THREE.BufferGeometry(); gP.setAttribute('position', new THREE.BufferAttribute(pp, 3).setUsage(THREE.DynamicDrawUsage)); gP.setAttribute('color', new THREE.BufferAttribute(pc, 4).setUsage(THREE.DynamicDrawUsage));
   const gL = new THREE.BufferGeometry(); gL.setAttribute('position', new THREE.BufferAttribute(lp, 3).setUsage(THREE.DynamicDrawUsage)); gL.setAttribute('color', new THREE.BufferAttribute(lc, 4).setUsage(THREE.DynamicDrawUsage));
   const dc = document.createElement('canvas'); dc.width = dc.height = 32; { const x = dc.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }
-  const pts = new THREE.Points(gP, new THREE.PointsMaterial({size:3 * renderer.getPixelRatio(), sizeAttenuation:false, map:new THREE.CanvasTexture(dc), vertexColors:true, transparent:true, depthWrite:false}));
+  const pts = new THREE.Points(gP, new THREE.PointsMaterial({size:3 * RES.cur, sizeAttenuation:false, map:new THREE.CanvasTexture(dc), vertexColors:true, transparent:true, depthWrite:false}));
   const lns = new THREE.LineSegments(gL, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false}));
   for (const o of [pts, lns]) { o.frustumCulled = false; o.renderOrder = 4; o.visible = false; scene.add(o); }
   RES.cb.push(() => { pts.material.size = 3 * RES.cur; });
@@ -1999,7 +2066,7 @@ function yuBuild(){
     }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.ShaderMaterial({uniforms: {uSize: {value: 13 * renderer.getPixelRatio()}}, transparent: true, depthWrite: false, depthTest: false,   // the coarser terrain tiles would hide them
+  const m = new THREE.ShaderMaterial({uniforms: {uSize: {value: 13 * RES.cur}}, transparent: true, depthWrite: false, depthTest: false,   // the coarser terrain tiles would hide them
     vertexShader: 'attribute vec3 color; varying vec3 vC; uniform float uSize; void main(){ vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize; }',
     fragmentShader: 'varying vec3 vC; void main(){ vec2 d = gl_PointCoord - .5; float r = length(d); if (r > .5) discard; gl_FragColor = vec4(r > .36 ? vec3(.12) : vC, 1.); }'});
   YU.pts = new THREE.Points(g, m); YU.pts.scale.y = st.ex; YU.pts.renderOrder = 6; YU.pts.frustumCulled = false; scene.add(YU.pts);
@@ -2012,7 +2079,7 @@ function yuBuild(){
 function yuLod(){
   if (!YU.pts) return; const D = cam.position.distanceTo(ctl.target), near = D < 6;
   if (YU.cells.visible !== near) { YU.cells.visible = near; dirty = 3; }
-  const sz = (near ? 9 : D < 30 ? 13 : 10) * renderer.getPixelRatio(); if (YU.pts.material.uniforms.uSize.value !== sz) { YU.pts.material.uniforms.uSize.value = sz; dirty = 3; }
+  const sz = (near ? 9 : D < 30 ? 13 : 10) * RES.cur; if (YU.pts.material.uniforms.uSize.value !== sz) { YU.pts.material.uniforms.uSize.value = sz; dirty = 3; }
 }
 function yuText(){
   if (!YU.d) return; const n = YU.vis.length, a = YU.vis.reduce((t, i) => t + YU.d.posti[i][3], 0);
@@ -2756,7 +2823,7 @@ legend();
     // hi.json comes with the map data even without the HD photos: keep HD only if a photo is really there
     if (HI5.size) { const f = [...HI5][0].replace(':', '_'); const ok = await fetch('hi5/' + f + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI5 = new Set(); }
     window.hdStato && hdStato(); hdqShow();
-    ov = mkTile(meta, meta.res, H0, otex, null, {ck:cutGrid({W:meta.w, H:meta.h, z:z.z, b:z.b}, 0, 0, meta.w, meta.h, meta.res / 1000, 600, false, CH, LV), z:z.z, b:new Uint8Array(meta.w * meta.h).fill(255), w:meta.w, h:meta.h}, -1); ov.on = true; scene.add(ov.grp);
+    ov = mkTile(meta, meta.res, H0, otex, null, {ck:cutGrid({W:meta.w, H:meta.h, z:z.z, b:z.b}, 0, 0, meta.w, meta.h, meta.res / 1000, 600, false, CH, LV), z:z.z, b:new Uint8Array(meta.w * meta.h).fill(255), w:meta.w, h:meta.h}, -1); ov.on = true; scene.add(ov.grp); keepShaders();
     { const [t0, p0] = homeView(); ctl.target.copy(t0); cam.position.copy(p0); ctl.update(); }
     $('load').style.display = 'none';
     ztCheck();

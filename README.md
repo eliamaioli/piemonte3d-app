@@ -471,5 +471,7 @@ modifica Java, che spetta a Eli (vedi Issue #52).
 - `lodMesh`, prima di ogni immagine: salta i blocchi fuori vista o coperti da un riquadro più fine e per gli altri sceglie la maglia più larga con errore sotto ~1 pixel (`LODQ`). Con Pendenze ed Esposizione le maglie restano più fitte.
 - Fessure: ogni blocco ha una "gonna" verso il basso e il riquadro meno dettagliato passa un poco sotto il bordo di quello più fine (`setH`).
 - Profondità normale (non logaritmica): `cam.near` segue la distanza dal terreno. Le linee sul terreno si avvicinano un poco alla camera (`PIUVICINO`).
-- Risoluzione (`RES`): da movimento al massimo 1,5, scende fino a 1 se le immagini al secondo calano; piena quando la mappa è ferma.
+- Risoluzione (`RES`): la tela resta sempre a piena risoluzione. In movimento `drawScene` disegna in un'immagine più piccola (`RT`) e la ingrandisce; `resAuto` regola la misura (da 1,5 a 1) e poi il dettaglio delle maglie (`RES.q`) secondo i tempi veri. Da ferma: una sola immagine a piena risoluzione.
+- Shader del terreno: due varianti, leggera e con `#ifdef STRATI` (solo se una scheda o le curve sono accese, `stratiCheck`). `keepQ` le prepara una alla volta quando la mappa è ferma.
+- Gesti: un dito tiene il punto toccato sotto il dito (scia a tempo, `flingStep`); due dita: zoom e rotazione attorno al punto tra le dita, oppure inclinazione. Si misurano dall'inizio del gesto, quindi non dipendono da quota, distanza o immagini al secondo. `recenter` riporta il centro della vista sul terreno. `OrbitControls` resta per mouse e touchpad.
 - Le curve di livello sono a tasto (`#cvOn`), spente di partenza. Ombre del rilievo: `uRel` 0,5.
