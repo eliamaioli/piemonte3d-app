@@ -192,6 +192,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button id="yuOn" aria-pressed="false"><i class="ic yu"></i>Yurta</button>
     <button id="vlOn" aria-pressed="false"><i class="ic va"></i>Valanghe</button>
   </div>
+  <div class="row"><button id="cvOn" aria-pressed="false">Curve di livello</button></div>
   <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) <i style="background:#8c9e99"></i>alberi fuori carta, tipo non indicato · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
   <div class="tleg" id="sleg" hidden><span id="slegP" hidden><i style="background:#0d6bff"></i>piano </span><i style="background:#a8d96b"></i>10-20° <i style="background:#409e40"></i>20-27° <i style="background:#ffeb00"></i>27-30° <i style="background:#ff8c00"></i>30-35° <i style="background:#e6140d"></i>35-40° <i style="background:#9926b3"></i>40-45° <i style="background:#40404d"></i>oltre 45°</div>
@@ -228,7 +229,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
   <div id="hdbox" hidden><span class="lab">Foto ad alta definizione</span>
   <div class="row"><button id="hdbtn">Installa foto HD (hi5.zip)</button></div><div id="hdmsg" style="font-size:13px;color:var(--mut)"></div></div>
-  <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
+  <p class="hint"><b>Comandi</b><br>Un dito: sposta la mappa<br>Due dita: pizzico = zoom sul punto tra le dita, rotazione = ruota, su/giù insieme = inclina<br>In alto a sinistra: la bussola riporta il nord in alto, ◎ sotto mostra la tua posizione GPS; tocca un sentiero per il profilo altimetrico<br>Pannello: trascina dal bordo destro verso sinistra per aprirlo, verso destra per chiuderlo</p>
   <p style="font-size:11px;color:var(--mut);margin:14px 0 0">DTM e ortofoto Regione Piemonte, ripresa ICE 2009-2011 (CC BY 4.0) · nomi e sentieri © OpenStreetMap (ODbL) · meteo Météo-France AROME (Licence Ouverte 2.0) ed ECMWF (CC BY 4.0) · misure ARPA Piemonte · satelliti Copernicus Sentinel (ESA) · nuvole Meteosat © EUMETSAT</p>
   <p id="ver" style="font-size:11px;color:var(--mut);text-align:center;margin:8px 0 4px"></p>
 </div>
@@ -267,7 +268,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.05}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:1}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
+const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.5}, uDP:{value:1}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:0}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -276,8 +277,35 @@ let HI5 = new Set();
 const L1 = new Map(), L2 = new Map();
 
 const stage = $('stage');
-const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, logarithmicDepthBuffer:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const renderer = new THREE.WebGLRenderer({antialias:false, alpha:true, powerPreference:'high-performance'});
+// Risoluzione: ridotta mentre la mappa si muove (RES.mov scende da sola se il telefono non sta dietro), piena da ferma.
+// La tela resta sempre a piena risoluzione: in movimento si disegna in una parte di RT e si ingrandisce, perché ridimensionare la tela blocca il telefono.
+// RES.q > 1 = maglie più larghe in movimento, quando abbassare la risoluzione non basta.
+const RES = {full:Math.min(devicePixelRatio, 3), max:Math.min(devicePixelRatio, 1.5), mov:Math.min(devicePixelRatio, 1.5), q:1, cur:0, cb:[], top:9, hold:0};
+renderer.setPixelRatio(RES.full);
+function setRes(r){ if (Math.abs(r - RES.cur) < .01) return; XF = r >= RES.full - .01 && RES.cur && RT ? {} : null; RES.cur = r; U.uDP.value = 1.5 / r; for (const f of RES.cb) f(); }
+let RT = null, RF = null, XF = null; const UPM = new THREE.ShaderMaterial({uniforms:{t:{value:null}, s:{value:new THREE.Vector4()}, f:{value:null}, k:{value:0}}, depthTest:false, depthWrite:false, blending:THREE.NoBlending,
+  vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:'uniform sampler2D t;uniform sampler2D f;uniform vec4 s;uniform float k;varying vec2 v;void main(){gl_FragColor=k<1.?texture2D(t,min(v*s.xy,s.zw)):vec4(0.);if(k>0.)gl_FragColor=mix(gl_FragColor,texture2D(f,v),k);}'});
+const UPS = new THREE.Scene(), UPC = new THREE.Camera(); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1,-1,0, 3,-1,0, -1,3,0]), 3)); const m = new THREE.Mesh(g, UPM); m.frustumCulled = false; UPS.add(m); }
+function freeDepth(){ const gl = renderer.getContext(); if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_STENCIL_ATTACHMENT]); }   // la profondità non serve più: non va salvata in memoria
+function drawMix(now){   // 180 ms dalla vista ridotta a quella piena: la nitidezza cresce, non scatta
+  XF.k = (XF.k || .06) + Math.min(24, now - (XF.t || now)) / 180; XF.t = now; const k = Math.min(1, XF.k); UPM.uniforms.f.value = RF.texture; UPM.uniforms.k.value = k;
+  renderer.setRenderTarget(null); renderer.render(UPS, UPC); if (k >= 1) { XF = null; UPM.uniforms.f.value = null; }
+}
+function drawScene(){
+  if (RES.cur >= RES.full - .01) {
+    if (!XF) { if (RF) { RF.dispose(); RF = null; } renderer.render(scene, cam); return; }
+    const c = renderer.domElement; if (!RF || RF.width !== c.width || RF.height !== c.height) { if (RF) RF.dispose(); RF = new THREE.WebGLRenderTarget(c.width, c.height, {depthBuffer:true, stencilBuffer:true, generateMipmaps:false}); }
+    renderer.setRenderTarget(RF); renderer.render(scene, cam); freeDepth(); return;   // l'immagine piena si disegna una volta sola, poi drawMix la sfuma sopra quella ridotta
+  }
+  const W = stage.clientWidth, H = stage.clientHeight, mw = Math.ceil(W * RES.max), mh = Math.ceil(H * RES.max), w = Math.min(mw, Math.round(W * RES.cur)), h = Math.min(mh, Math.round(H * RES.cur));
+  if (!RT || RT.width !== mw || RT.height !== mh) { if (RT) RT.dispose(); RT = new THREE.WebGLRenderTarget(mw, mh, {depthBuffer:true, stencilBuffer:true, generateMipmaps:false}); }   // con lo stencil la profondità ha 24 bit invece di 16
+  RT.viewport.set(0, 0, w, h); renderer.setRenderTarget(RT); renderer.render(scene, cam);
+  freeDepth(); UPM.uniforms.k.value = 0; UPM.uniforms.f.value = null;
+  UPM.uniforms.t.value = RT.texture; UPM.uniforms.s.value.set(w / mw, h / mh, (w - .5) / mw, (h - .5) / mh);
+  renderer.setRenderTarget(null); renderer.render(UPS, UPC);
+}
+setRes(RES.mov);
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(45, 1, 0.003, 3000);
@@ -288,7 +316,13 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6150, 0.55));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-1, 1.1, -0.8); scene.add(sun);
 
 // ---- shader colouring: bands, palettes, contour lines, holes under finer tiles
-const HEAD = `uniform sampler2D uFD;uniform float uFog;
+const HEAD = `uniform float uDP;
+#if defined(SFUMA)&&!defined(STRATI)
+uniform float uFa;uniform sampler2D uFm[4];uniform vec4 uFo[4],uFr[4];
+#define SOTTO(i) if(vW.x>=uFr[i].x&&vW.y>=uFr[i].y&&vW.x<=uFr[i].z&&vW.y<=uFr[i].w)fc=textureGrad(uFm[i],(vW-uFo[i].xy)*uFo[i].zw,gx*uFo[i].zw,gy*uFo[i].zw).rgb;
+#endif
+#define FC (gl_FragCoord*uDP)
+uniform sampler2D uFD;uniform float uFog;
 float fgh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fgv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fgh(i),fgh(i+vec2(1,0)),f.x),mix(fgh(i+vec2(0,1)),fgh(i+vec2(1,1)),f.x),f.y);}
 float fgb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*fgv(p);p*=2.03;a*=.5;}return v;}
@@ -314,7 +348,13 @@ uniform float uRel,uSat,uMix,uBright,uFlat,uFT,uThr,uZmax,uStep,uPal,uCont,uCI,u
 vec3 turbo(float x){x=clamp(x,0.,1.);const vec4 kR=vec4(.13572138,4.6153926,-42.66032258,132.13108234);const vec4 kG=vec4(.09140261,2.19418839,4.84296658,-14.18503333);const vec4 kB=vec4(.1066733,12.64194608,-60.58204836,110.36276771);const vec2 kR2=vec2(-152.94239396,59.28637943);const vec2 kG2=vec2(4.27729857,2.82956604);const vec2 kB2=vec2(-89.90310912,27.34824973);vec4 v4=vec4(1.,x,x*x,x*x*x);vec2 v2=v4.zw*v4.z;return vec3(dot(v4,kR)+dot(v2,kR2),dot(v4,kG)+dot(v2,kG2),dot(v4,kB)+dot(v2,kB2));}
 vec3 hyps(float t){vec3 c=mix(vec3(.18,.43,.25),vec3(.47,.63,.33),smoothstep(0.,.14,t));c=mix(c,vec3(.84,.8,.5),smoothstep(.14,.28,t));c=mix(c,vec3(.8,.59,.32),smoothstep(.28,.42,t));c=mix(c,vec3(.63,.38,.24),smoothstep(.42,.56,t));c=mix(c,vec3(.5,.38,.36),smoothstep(.56,.7,t));c=mix(c,vec3(.73,.71,.7),smoothstep(.7,.84,t));return mix(c,vec3(1.),smoothstep(.84,1.,t));}
 `;
-const FRAG = `for(int i=0;i<${MAXH};i++){if(i>=uNH)break;vec4 r=uHoles[i];if(vW.x>r.x&&vW.x<r.z&&vW.y>r.y&&vW.y<r.w)discard;}
+const FRAG = `
+#ifdef BUCHI
+for(int i=0;i<${MAXH};i++){if(i>=uNH)break;vec4 r=uHoles[i];if(vW.x>r.x&&vW.x<r.z&&vW.y>r.y&&vW.y<r.w)discard;}
+#endif
+#if defined(SFUMA)&&!defined(STRATI)
+if(uFa<1.){vec2 gx=dFdx(vW),gy=dFdy(vW);vec3 fc=diffuseColor.rgb;SOTTO(0)SOTTO(1)SOTTO(2)SOTTO(3)diffuseColor.rgb=mix(fc,diffuseColor.rgb,uFa);}   // il riquadro nuovo parte dalle foto che copre
+#endif
 vec3 cc;
 if(vH<uThr){cc=vec3(.78,.79,.76);}else{float h=vH;if(uStep>0.)h=(floor(vH/uStep)+.5)*uStep;float t=clamp((h-uThr)/(uZmax-uThr),0.,1.);cc=uPal>.5?turbo(t*.9+.05):hyps(t);}
 vec3 pc=diffuseColor.rgb;
@@ -323,10 +363,11 @@ cc=mix(pc,cc,uMix);
 if(uSlope>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));vec4 sc=(uFlat>.5&&sd*10.<=uFT+.5)?vec4(.05,.42,1.,.85):sd<10.?vec4(0.):sd<20.?vec4(.66,.85,.42,.5):sd<27.?vec4(.25,.62,.25,.55):sd<30.?vec4(1.,.92,0.,.7):sd<35.?vec4(1.,.55,0.,.72):sd<40.?vec4(.9,.08,.05,.72):sd<45.?vec4(.6,.15,.7,.75):vec4(.25,.25,.3,.75);cc=mix(cc,sc.rgb,sc.a);}
 if(uAsp>.5){float sd=degrees(acos(clamp(vNy,0.,1.)));if(sd>5.){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;int k=int(mod(floor((az+22.5)/45.),8.));
 vec3 ac=k==0?vec3(.17,.42,1.):k==1?vec3(.22,.75,1.):k==2?vec3(.24,.76,.24):k==3?vec3(.78,.89,.23):k==4?vec3(1.,.23,.18):k==5?vec3(1.,.54,.12):k==6?vec3(1.,.82,.12):vec3(.61,.35,1.);cc=mix(cc,ac,.62*smoothstep(5.,9.,sd));}}
+#ifdef STRATI
 if(uBos>.5){vec2 bq=vec2((vW.x-uBNG.x)/uBNG.z,(vW.y-uBNG.y)/uBNG.w);float v=(uBn>.5&&bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.)?floor(texture2D(uBN,bq).r*255.+.5):floor(texture2D(uBO,vec2((vW.x-uBG.x)/uBG.z,(vW.y-uBG.y)/uBG.w)).r*255.+.5);   // forest: category*4 + density, see territorio/bosco_app.py
-if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=c==19.?vec3(.55,.62,.6):(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(gl_FragCoord.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((gl_FragCoord.x-gl_FragCoord.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
-float vv=uVa>.5||uVp>.5||uVo>.5?vav(vW):0.;if(uVo>.5){vec2 o=vec2((vW.x-uVG.x)/uVG.z,(vW.y-uVG.y)/uVG.w);float z=o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.?floor(texture2D(uVA,uVR.xy+o*uVR.zw).r*255.+.5):0.;float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(z>.5&&(d>.5||a>.5)){vec4 B=vec4(0.),P=vec4(0.);for(int i=1;i<15;i++){if(abs(float(i)-z)<.5){B=uVB[i];P=uVP[i];}}float k=0.;if(vNy<.996){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;k=exp2(mod(floor((az+22.5)/45.),8.));}float g=vH<B.z?B.x:B.y;bool pr=k>.5&&(vpr(P.x,k,vH)||vpr(P.y,k,vH)||vpr(P.z,k,vH)||vpr(P.w,k,vH));vec3 c=g<1.5?vec3(.8,1.,.4):g<2.5?vec3(1.,1.,0.):g<3.5?vec3(1.,.6,0.):g<4.5?vec3(1.,0.,0.):vec3(.63,0.,0.);if(g>.5){if(d>.5){float al=pr?.62:.2;if(P.x==0.)al=.3+.06*g;cc=mix(cc,c,al);}else if(a>=(g>3.5?1.:g>2.5?2.:3.)&&mod(gl_FragCoord.x-gl_FragCoord.y,6.)<1.5)cc=mix(cc,c,.7);}}}   // avalanche bulletin: danger per micro-region on the potential release terrain, see meteo-server/valanghe.py
-if(uVp>.5){float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(d>.5)cc=mix(cc,vec3(.55,.12,.8),.07+.11*d);else if(a>=uVpA&&mod(gl_FragCoord.x+gl_FragCoord.y,a>2.5?4.:a>1.5?6.:9.)<1.5)cc=mix(cc,vec3(.1,.3,.9),.75);}   // potential avalanches: release 1-3 (bits 8-16), runout 1-3 (bits 32-128)
+if(v>.5){float c=floor(v/4.),d=v-c*4.;bool sh=(c==6.||c==17.);vec3 k=c==19.?vec3(.55,.62,.6):(c==8.||c==9.||c==10.||c==14.)?vec3(.1,.45,.2):(c==3.||c==18.)?vec3(.95,.62,.05):sh?vec3(.6,.38,.9):vec3(.55,.85,.25);float S=d>.5&&d<1.5?11.:7.;vec2 q=mod(FC.xy,S)-S*.5;float dot_=1.-smoothstep(1.4,2.4,length(q));float bar=step(.55,fract((FC.x-FC.y)/7.));float a=sh?.75*bar+.08:d>2.5?.7:.9*dot_+.08;cc=mix(cc,k,a);}}
+float vv=uVa>.5||uVp>.5||uVo>.5?vav(vW):0.;if(uVo>.5){vec2 o=vec2((vW.x-uVG.x)/uVG.z,(vW.y-uVG.y)/uVG.w);float z=o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.?floor(texture2D(uVA,uVR.xy+o*uVR.zw).r*255.+.5):0.;float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(z>.5&&(d>.5||a>.5)){vec4 B=vec4(0.),P=vec4(0.);for(int i=1;i<15;i++){if(abs(float(i)-z)<.5){B=uVB[i];P=uVP[i];}}float k=0.;if(vNy<.996){float az=degrees(atan(vNxz.x,-vNxz.y));if(az<0.)az+=360.;k=exp2(mod(floor((az+22.5)/45.),8.));}float g=vH<B.z?B.x:B.y;bool pr=k>.5&&(vpr(P.x,k,vH)||vpr(P.y,k,vH)||vpr(P.z,k,vH)||vpr(P.w,k,vH));vec3 c=g<1.5?vec3(.8,1.,.4):g<2.5?vec3(1.,1.,0.):g<3.5?vec3(1.,.6,0.):g<4.5?vec3(1.,0.,0.):vec3(.63,0.,0.);if(g>.5){if(d>.5){float al=pr?.62:.2;if(P.x==0.)al=.3+.06*g;cc=mix(cc,c,al);}else if(a>=(g>3.5?1.:g>2.5?2.:3.)&&mod(FC.x-FC.y,6.)<1.5)cc=mix(cc,c,.7);}}}   // avalanche bulletin: danger per micro-region on the potential release terrain, see meteo-server/valanghe.py
+if(uVp>.5){float d=mod(floor(vv/8.),4.),a=floor(vv/32.);if(d>.5)cc=mix(cc,vec3(.55,.12,.8),.07+.11*d);else if(a>=uVpA&&mod(FC.x+FC.y,a>2.5?4.:a>1.5?6.:9.)<1.5)cc=mix(cc,vec3(.1,.3,.9),.75);}   // potential avalanches: release 1-3 (bits 8-16), runout 1-3 (bits 32-128)
 if(uVa>.5){float v=vv,c=mod(v,4.);if(c>.5){vec3 k=c<1.5?vec3(.8,.07,.13):c<2.5?vec3(.93,.42,.08):vec3(.96,.78,.18);cc=mix(cc,k,bit(v,4.)>.5?.95:c<2.5?.38:.26);}}   // historical avalanches: class 1-3, +4 border
 if(uTmp>.5){vec2 tq=vec2((vW.x-uTG.x)/uTG.z,(vW.y-uTG.y)/uTG.w);float ta;
 if(uTF>.5)ta=tfc(tq,vH);   // forecast: 12 heights per 2,5 km cell (arome.py temp_levels), corrected with the stations at the start
@@ -338,10 +379,10 @@ float hs=max(0.,uSP.x*(ze-uSP.y)/1000.)*f*clamp(1.-(sd-38.)/22.,.15,1.);
 vec4 sv=texture2D(uSN,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w));if(sv.g>.5){float fr=sv.r/sv.g;hs=fr<.2?0.:max(hs,3.)*clamp(fr/.8,0.,1.);}
 if(hs>=1.){vec3 c=mix(vec3(.88,.94,1.),vec3(.63,.8,1.),smoothstep(1.,10.,hs));c=mix(c,vec3(.31,.59,.94),smoothstep(10.,25.,hs));c=mix(c,vec3(.16,.31,.78),smoothstep(25.,50.,hs));c=mix(c,vec3(.43,.2,.75),smoothstep(50.,100.,hs));c=mix(c,vec3(.78,.16,.59),smoothstep(100.,200.,hs));
 cc=mix(cc,c,.5+.3*smoothstep(1.,40.,hs));
-if(uWet>.5&&texture2D(uRG,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).g*255.>2.5){float hl=step(.5,fract((gl_FragCoord.x-gl_FragCoord.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow (rigelo.py state 3): teal hatching
+if(uWet>.5&&texture2D(uRG,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).g*255.>2.5){float hl=step(.5,fract((FC.x-FC.y)/9.));cc=mix(cc,vec3(0.,.55,.5),.75*hl);}}}   // wet snow (rigelo.py state 3): teal hatching
 if(uNc>.5){vec4 nv=texture2D(uNT,vec2((vW.x-uNG.x)/uNG.z,(vW.y-uNG.y)/uNG.w));   // clouds now (Meteosat): R = cloud fraction, G = top height / 12750 m
 if(nv.r>.05){float tp=nv.g/max(nv.r,.01)*12750.;float above=tp>1.?smoothstep(tp-60.,tp+60.,vH):0.;   // slopes above the cloud top stay in the sun
-vec3 c=tp<1.?vec3(.82,.84,.88):tp<2500.?vec3(.95):tp<6000.?vec3(.66,.74,.81):vec3(.79,.72,.91);float a=tp>6000.?.35+.3*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/9.)):.62;
+vec3 c=tp<1.?vec3(.82,.84,.88):tp<2500.?vec3(.95):tp<6000.?vec3(.66,.74,.81):vec3(.79,.72,.91);float a=tp>6000.?.35+.3*step(.5,fract((FC.x+FC.y)/9.)):.62;
 cc=mix(cc,c,a*nv.r*(1.-above));}}
 if(uWind>.5){vec4 wv=texture2D(uWV,vec2((vW.x-uWG.x)/uWG.z,(vW.y-uWG.y)/uWG.w));float s=length((wv.rg*255.-128.)/uWSc)*3.6;   // wind now: see meteo-server/vento.py
 cc=mix(cc,wcol(s),.3+.3*smoothstep(5.,30.,s));
@@ -356,8 +397,10 @@ if(uRg>.5){vec2 p=vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)*uRGs-.5,f=fract(p)
 vec4 c=mix(mix(rgc(b),rgc(b+vec2(e.x,0.)),f.x),mix(rgc(b+vec2(0.,e.y)),rgc(b+e),f.x),f.y);cc=cc*(1.-c.a)+c.rgb;}
 if(uTv>.5){vec3 tv=texture2D(uTV,vec2((vW.x-uSG.x)/uSG.z,(vW.y-uSG.y)/uSG.w)).rgb*255.;   // wind-blown snow 72 h (cm): see meteo-server/trasporto.py
 if(tv.r>tv.g)cc=mix(cc,vcol(tv.r),smoothstep(1.,3.,tv.r)*(.45+.35*smoothstep(3.,20.,tv.r)));else cc=mix(cc,vec3(.23,.48,.84),smoothstep(1.,3.,tv.g)*(.2+.4*smoothstep(3.,20.,tv.g)));}
-if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q),1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
+#endif
+if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q)/uDP,1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
+#ifdef STRATI
 if(uCl>.5){vec4 cl=mt(vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w),1.);if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
 if(ct>cb+1.){cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-200.,ct+200.,vH));}   // only the shadow, fading gradually with height: the cloud itself is the 3D volume (no flat band along a contour)
 else cc*=1.-.18*cv;}}
@@ -373,20 +416,55 @@ if(r>=.1){float zw=p.g*5100.,zr=p.b*5100.,zd=p.a*5100.,zf=p2.r*5100.,tm=p2.g*25.
 vec3 c=vec3(.15,.39,.92);c=mix(c,vec3(.84,.31,.84),smoothstep(zr-fw,zr+fw,vH));c=mix(c,vec3(.37,.82,1.),smoothstep(zw-fw,zw+fw,vH));c=mix(c,vec3(.97,.98,1.),smoothstep(zd-fw,zd+fw,vH));
 if(zf>1.&&vH<zf)c=(zf-vH)*tm*.5>1400.?vec3(1.,.6,.12):vec3(1.,.16,.16);
 float a=.38+.4*smoothstep(.1,6.,r);
-if(gr>=30.&&vH>zr&&step(.72,fract(gl_FragCoord.x/7.))*step(.72,fract(gl_FragCoord.y/7.))>.5){c=vec3(1.,.82,.12);a=.95;}
+if(gr>=30.&&vH>zr&&step(.72,fract(FC.x/7.))*step(.72,fract(FC.y/7.))>.5){c=vec3(1.,.82,.12);a=.95;}
 cc=mix(cc,c,a);}}}
+#endif
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
 const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uVA.value = NOZT;
-function mkMat(h, tex){
-  const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE});
+// Senza strati accesi (meteo, neve, bosco, valanghe) il terreno usa uno shader corto; STRK sono gli interruttori che chiedono quello completo
+const STRK = ['uBos', 'uCl', 'uFog', 'uHf', 'uNc', 'uNs', 'uPr', 'uRg', 'uSd', 'uSnow', 'uTF', 'uTmp', 'uTv', 'uVa', 'uVo', 'uVp', 'uWet', 'uWind']; let strati = false, keepT = 0; const keepQ = [];
+function stratiCheck(){
+  const on = STRK.some(k => U[k].value > 0); if (on === strati) return; strati = on;
+  const f = m => { if (on) m.defines.STRATI = 1; else delete m.defines.STRATI; m.needsUpdate = true; };
+  if (ov) f(ov.mat); for (const L of [L1, L2]) for (const e of L.values()) for (const v of [e.v, e.nv]) if (v) f(v.mat);
+}
+// tiene pronte le quattro varianti dello shader, così accendere una scheda non blocca la mappa per ricompilarle
+function keepShaders(){
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true)); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(3), 1)); g.setDrawRange(0, 0);
+  for (const [H, s] of [[H2, false], [H1, false], [H1, true], [H2, true]]) keepQ.push(() => { const o = strati; strati = s; const m = new THREE.Mesh(g, mkMat(H, null, {ou:0, ov:0, s:1}, 0, 0, 1)); strati = o; m.frustumCulled = false; scene.add(m); dirty = Math.max(dirty, 1); });
+}
+// uv: {ou, ov, s, sv} = posizione nella foto del primo campione del riquadro e passo per campione; ox, oz, r = riquadro sulla mappa (km)
+function mkMat(h, tex, uv, ox, oz, r){
+  const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE, side:THREE.DoubleSide});   // due facce: il rovescio chiude le fessure tra riquadri di dettaglio diverso
+  const sv = uv.sv || uv.s, uUO = {value:new THREE.Vector4(ox - uv.ou * r / uv.s, oz - uv.ov * r / sv, uv.s / r, sv / r)};
+  m.defines = strati ? {STRATI:1} : {}; if (renderer.capabilities.isWebGL2) m.defines.SFUMA = 1; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
+  const fd = m.userData.fd = {uFa:{value:1}, uFm:{value:[WHITE, WHITE, WHITE, WHITE]}, uFo:{value:[0, 0, 0, 0].map(() => new THREE.Vector4())}, uFr:{value:[0, 0, 0, 0].map(() => new THREE.Vector4(1, 1, 0, 0))}, uUO};
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, {uHoles:h.arr, uNH:h.n});
-    s.vertexShader = 'attribute float aS;varying float vS;varying float vH;varying vec2 vW;varying float vNy;varying vec2 vNxz;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS;vNy=normal.y;vNxz=normal.xz;vH=position.y*1000.0;vW=(modelMatrix*vec4(position,1.0)).xz;');
-    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG).replace('#include <output_fragment>', 'float shL=dot(outgoingLight,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),1e-3);float shF=mix(mix(1.,shL*1.08,uRel),shL,uMix);outgoingLight=diffuseColor.rgb*shF;\n#include <output_fragment>');
+    Object.assign(s.uniforms, U, fd, {uHoles:h.arr, uNH:h.n});
+    s.vertexShader = 'uniform vec4 uUO;attribute float aS;varying float vS;varying float vH;varying vec2 vW;varying float vNy;varying vec2 vNxz;\n' + s.vertexShader
+      .replace('#include <uv_vertex>', 'vW=(modelMatrix*vec4(position,1.0)).xz;vUv=(vW-uUO.xy)*uUO.zw;')
+      .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=(viewMatrix*vec4(normal,0.)).xyz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=aS;vNy=normal.y;vNxz=normal.xz;vH=position.y*0.5;');
+    s.fragmentShader = HEAD + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG).replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')
+      .replace('#include <output_fragment>', 'float shL=dot(outgoingLight,vec3(.333))/max(dot(diffuseColor.rgb,vec3(.333)),1e-3);float shF=mix(mix(1.,shL*1.08,uRel),shL,uMix);outgoingLight=diffuseColor.rgb*shF;\n#include <output_fragment>');
   };
   return m;
+}
+// comparsa graduale: il riquadro nuovo mostra all'inizio la foto meno dettagliata che sostituisce e in 350 ms passa alla sua
+const fades = [];
+function fadeIn(v){
+  if (strati || v.mat.map === WHITE || !renderer.capabilities.isWebGL2) return; const r = v.rect, l = [ov];   // sotto: la panoramica e fino a 3 riquadri da 50 m, che non combaciano con quelli da 5 m
+  if (v.H === H2) for (const e of L1.values()) if (e.v && l.length < 4 && e.v.rect[0] < r[2] && e.v.rect[2] > r[0] && e.v.rect[1] < r[3] && e.v.rect[3] > r[1]) l.push(e.v);
+  const f = v.mat.userData.fd, o = l.filter(q => q && q !== v && q.mat.map !== WHITE); if (!o.length) return;
+  o.forEach((q, i) => { f.uFm.value[i] = q.mat.map; f.uFo.value[i].copy(q.mat.userData.fd.uUO.value); f.uFr.value[i].fromArray(q.rect); }); f.uFa.value = 0; fades.push({v, o, t:0});
+}
+function fadeStep(now){
+  for (let i = fades.length - 1; i >= 0; i--) {
+    const q = fades[i], f = q.v.mat.userData.fd; q.k = (q.k || 0) + Math.min(34, now - (q.t || now)) / 350; q.t = now;   // il tempo avanza al massimo di 34 ms per immagine: se una arriva tardi non si salta
+    const k = q.o.some(x => x.gone) || q.v.gone || strati ? 1 : Math.min(1, q.k); f.uFa.value = k * k * (3 - 2 * k); if (k >= 1) { f.uFa.value = 1; f.uFm.value.fill(WHITE); f.uFr.value.forEach(r => r.set(1, 1, 0, 0)); fades.splice(i, 1); }
+  }
 }
 const H0 = holesU(), H1 = holesU();
 const H2 = holesU();
@@ -395,17 +473,17 @@ const H2 = holesU();
 const cv = document.createElement('canvas'), cx2d = cv.getContext('2d', {willReadFrequently:true});
 // Photos go to the video card in strips of 512 rows spread over several frames (no long freezes)
 const GL = renderer.getContext(), ANI = renderer.extensions.get('EXT_texture_filter_anisotropic'), upq = [];
-async function loadTex(url, crop){
+async function loadTex(url, crop, half, bg){   // bg: in sottofondo, a mappa ferma, senza abbassare la risoluzione dello schermo;   // half: lato ridotto (le foto da 4096 si aprono prima a 2048, vedi fullTex)
   try {
     if (renderer.capabilities.isWebGL2 && WK) {
-      const d = await wbuild(url, crop ? {img: true, url, crop} : {img: true, url}).catch(() => null);
+      const d = await wbuild(url, crop ? {img: true, url, crop} : {img: true, url, half}).catch(() => null);
       if (d) {
         const t = new THREE.Texture(); t.flipY = false; t.image = {width: d.W, height: d.H};
-        const glt = GL.createTexture(), strips = [];
-        for (let y = 0; y < d.H; y += 256) strips.push([y, Math.min(256, d.H - y)]);
-        await new Promise(res => upq.push({glt, px: d.px, strips, W: d.W, H: d.H, levels: Math.floor(Math.log2(Math.max(d.W, d.H))) + 1, i: -1, res}));
+        const glt = GL.createTexture(), strips = [], lv = [d.px, ...d.mips];   // dalla copia più piccola alla foto intera: il riquadro compare già a metà risoluzione, il resto arriva dopo
+        for (let l = lv.length - 1; l >= 0; l--) { const a = lv[l], w = Math.max(1, d.W >> l), h = Math.max(1, d.H >> l), n = Math.max(1, Math.floor(262144 / w)), px = l ? new Uint8Array(a.buffer) : a; for (let y = 0; y < h; y += n) strips.push([y, Math.min(n, h - y), l, w, px, y + n >= h]); }   // strisce da 1 MB
+        const u = {glt, px: true, strips, W: d.W, H: d.H, levels: lv.length, i: -1, bg}; await new Promise(res => { u.res = res; upq.push(u); });
         const pp = renderer.properties.get(t); pp.__webglTexture = glt; pp.__webglInit = true; pp.__version = 0;
-        t.addEventListener('dispose', () => { GL.deleteTexture(glt); renderer.properties.remove(t); });
+        t.addEventListener('dispose', () => { u.dead = true; GL.deleteTexture(glt); renderer.properties.remove(t); });
         return t;
       }
     }
@@ -428,11 +506,12 @@ async function loadTex(url, crop){
     return t;
   } catch (e) { return null; }
 }
-function pumpUploads(){
-  if (!upq.length) return;
+const nitide = [];   // foto che hanno appena ricevuto un livello più fine: ci si arriva in 200 ms, senza scatto
+function pumpUploads(ms, now){
+  if (!upq.length && !nitide.length) return;
   const t0 = performance.now();
-  while (upq.length && performance.now() - t0 < 8) {
-    const u = upq[0];
+  while (upq.length && performance.now() - t0 < ms) {
+    const u = upq.find(q => !q.bg) || upq[0], via = () => upq.splice(upq.indexOf(u), 1); if (u.dead) { via(); u.res(); continue; }
     GL.bindTexture(GL.TEXTURE_2D, u.glt);
     if (u.i < 0) {
       GL.texStorage2D(GL.TEXTURE_2D, u.levels, GL.RGBA8, u.W, u.H);
@@ -441,13 +520,16 @@ function pumpUploads(){
       if (ANI) GL.texParameterf(GL.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, renderer.capabilities.getMaxAnisotropy());
       u.i = 0;
     } else if (u.i < u.strips.length) {
-      const [y, b] = u.strips[u.i++];
+      const [y, b, l, w, px, fine] = u.strips[u.i]; u.strips[u.i++] = null;
       GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL, false); GL.pixelStorei(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); GL.pixelStorei(GL.UNPACK_COLORSPACE_CONVERSION_WEBGL, GL.NONE); GL.pixelStorei(GL.UNPACK_ALIGNMENT, 4);
       GL.pixelStorei(GL.UNPACK_ROW_LENGTH, 0); GL.pixelStorei(GL.UNPACK_SKIP_ROWS, 0); GL.pixelStorei(GL.UNPACK_SKIP_PIXELS, 0);
-      if (u.px) GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, u.W, b, GL.RGBA, GL.UNSIGNED_BYTE, u.px, y * u.W * 4);
-      else { GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, GL.RGBA, GL.UNSIGNED_BYTE, b); b.close && b.close(); }
-    } else { GL.generateMipmap(GL.TEXTURE_2D); u.px = null; upq.shift(); u.res(); }
+      if (u.px) {
+        GL.texSubImage2D(GL.TEXTURE_2D, l, 0, y, w, b, GL.RGBA, GL.UNSIGNED_BYTE, px, y * w * 4);
+        if (fine) { GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_BASE_LEVEL, l); if (u.ok) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } else if (l <= (u.bg ? 0 : 1)) { u.ok = true; u.res(); } }
+      } else { GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, GL.RGBA, GL.UNSIGNED_BYTE, b); b.close && b.close(); }
+    } else { if (!u.px) GL.generateMipmap(GL.TEXTURE_2D); via(); u.res(); }
   }
+  for (let i = nitide.length - 1; i >= 0; i--) { const q = nitide[i]; q.k = q.u.dead ? 0 : Math.max(0, q.k - Math.min(34, now - (q.t || now)) / 200); q.t = now; if (!q.u.dead) { GL.bindTexture(GL.TEXTURE_2D, q.u.glt); GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, q.k); } if (!q.k) nitide.splice(i, 1); }
   renderer.resetState();
 }
 async function loadPNG(url){
@@ -460,44 +542,102 @@ async function loadPNG(url){
   bmp.close && bmp.close();
   return {z, b};
 }
-const sharedIdx = {};
-function gridIndex(w, h, z){
-  let any = false; for (let i = 0; i < z.length; i++) if (z[i] !== z[i]) { any = true; break; }
-  const key = w + 'x' + h;
-  if (!any && sharedIdx[key]) return sharedIdx[key];
-  const a = new Uint32Array((w - 1) * (h - 1) * 6); let n = 0;
-  for (let j = 0; j < h - 1; j++) for (let k = 0; k < w - 1; k++) {
-    const p = j*w + k, q = p + 1, r = p + w, s = r + 1;
-    if (any && (z[p] !== z[p] || z[q] !== z[q] || z[r] !== z[r] || z[s] !== z[s])) continue;
-    a[n++] = p; a[n++] = r; a[n++] = q; a[n++] = q; a[n++] = r; a[n++] = s;
+// ---- terreno a blocchi: ogni riquadro è diviso in blocchi di CH x CH celle; a ogni immagine ogni blocco si disegna con la maglia
+// più larga che non si nota (errore di quota sullo schermo), quelli fuori vista o coperti da un riquadro più fine non si disegnano.
+// I bordi dei blocchi hanno una "gonna" verso il basso che chiude le fessure.
+const CH = 128, LV = [1, 2, 4, 8, 16, 32];
+// gira anche nei worker: G = {W, H, z, b} griglia intera, x0,y0,cw,ch = parte da usare, r = passo (km), sk = gonna (m), hb = canale B = pendenza
+function cutGrid(G, x0, y0, cw, ch, r, sk, hb, CH, LV){
+  const out = [], Z = G.z, W = G.W, H = G.H, sk2 = Math.round(sk * 2);
+  for (let j0 = 0; j0 < ch - 1; j0 += CH) for (let i0 = 0; i0 < cw - 1; i0 += CH) {
+    const nw = Math.min(CH, cw - 1 - i0) + 1, nh = Math.min(CH, ch - 1 - j0) + 1, n = nw * nh, m = n + 2 * (nw + nh);
+    const p = new Uint16Array(m * 4), q = new Int8Array(m * 4); let nan = 0, lo = 1e9, hi = -1e9;
+    for (let j = 0, i = 0; j < nh; j++) for (let k = 0; k < nw; k++, i++) {
+      const X = x0 + i0 + k, Y = y0 + j0 + j, o = Y * W + X, zi = Z[o], ok = zi === zi, e = ok ? zi : 0;
+      if (!ok) nan++; else { if (e < lo) lo = e; if (e > hi) hi = e; }
+      const xa = X > 0 ? 1 : 0, xb = X < W - 1 ? 1 : 0, ya = Y > 0 ? W : 0, yb = Y < H - 1 ? W : 0;
+      let a = Z[o - xa], b = Z[o + xb], c = Z[o - ya], d = Z[o + yb]; if (a !== a) a = e; if (b !== b) b = e; if (c !== c) c = e; if (d !== d) d = e;
+      const dx = (b - a) / 1000 / ((xa + xb) * r), dz = (d - c) / 1000 / (((ya ? 1 : 0) + (yb ? 1 : 0)) * r), L = Math.sqrt(dx * dx + 1 + dz * dz);
+      p[i*4] = k; p[i*4+1] = e * 2; p[i*4+2] = j; p[i*4+3] = hb ? G.b[o] : 255;
+      q[i*4] = Math.round(-dx / L * 127); q[i*4+1] = Math.round(127 / L); q[i*4+2] = Math.round(-dz / L * 127);
+    }
+    if (nan === n) continue;
+    // gonna: sopra, sotto, sinistra, destra
+    let s = n; const add = i => { p[s*4] = p[i*4]; p[s*4+1] = Math.max(0, p[i*4+1] - sk2); p[s*4+2] = p[i*4+2]; p[s*4+3] = p[i*4+3]; q[s*4] = q[i*4]; q[s*4+1] = q[i*4+1]; q[s*4+2] = q[i*4+2]; s++; };
+    for (let k = 0; k < nw; k++) add(k); for (let k = 0; k < nw; k++) add((nh - 1) * nw + k);
+    for (let j = 0; j < nh; j++) add(j * nw); for (let j = 0; j < nh; j++) add(j * nw + nw - 1);
+    // errore massimo di quota (m) di ogni maglia più larga
+    const err = [0];
+    for (let l = 1; l < LV.length; l++) {
+      const S = LV[l], t = S > 2 ? S / 4 : 1; let mx = 0;
+      for (let j = 0; j < nh - 1; j += S) for (let k = 0; k < nw - 1; k += S) {
+        const kb = Math.min(nw - 1, k + S), jb = Math.min(nh - 1, j + S), a = p[(j*nw+k)*4+1], b = p[(j*nw+kb)*4+1], c = p[(jb*nw+k)*4+1], d = p[(jb*nw+kb)*4+1];
+        for (let y = j; y <= jb; y += t) { const v = (y - j) / (jb - j), A = a + (c - a) * v, B = b + (d - b) * v, w = (B - A) / (kb - k);
+          for (let x = k; x <= kb; x += t) { const f = Math.abs(p[(y*nw+x)*4+1] - A - w * (x - k)); if (f > mx) mx = f; } }
+      }
+      err.push(Math.max(mx / 2, err[l - 1]));
+    }
+    out.push({i0, j0, nw, nh, p, q, err, lo, hi, nan});
   }
-  const attr = new THREE.BufferAttribute(any ? a.slice(0, n) : a, 1);
-  if (!any) sharedIdx[key] = attr;
-  return attr;
+  return out;
 }
-function build(t, zb, res, H, tex, uvo){
-  const mat = mkMat(H, tex);
-  const z = zb.z, bs = res === 5 ? zb.b : new Uint8Array(t.w * t.h).fill(255);
-  const w = t.w, h = t.h, r = res / 1000, n = w * h;
-  const ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-  for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) {
-    const e = z[i] === z[i] ? z[i] / 1000 : 0;
-    pos[i*3] = ox + (k + .5) * r; pos[i*3+1] = e; pos[i*3+2] = oz + (j + .5) * r;
-    const g = (kk, jj) => { kk = Math.min(w-1, Math.max(0, kk)); jj = Math.min(h-1, Math.max(0, jj)); const v = z[jj*w+kk]; return v === v ? v / 1000 : e; };
-    const dx = (g(k+1, j) - g(k-1, j)) / (2*r), dz = (g(k, j+1) - g(k, j-1)) / (2*r), L = Math.hypot(dx, 1, dz);
-    nor[i*3] = -dx / L; nor[i*3+1] = 1 / L; nor[i*3+2] = -dz / L;
+const idxC = new Map();
+function chunkIdx(c, l){   // triangoli del blocco alla maglia LV[l]: in comune tra i blocchi uguali, propri se mancano dei dati
+  const key = c.nw + 'x' + c.nh + ':' + l, own = c.nan ? (c.ix || (c.ix = {})) : null, got = own ? own[l] : idxC.get(key); if (got) return got;
+  const S = LV[l], w = c.nw, h = c.nh, n = w * h, ax = m => { const a = []; for (let i = 0; i < m - 1; i += S) a.push(i); a.push(m - 1); return a; }, xs = ax(w), ys = ax(h), I = [];
+  const ok = c.nan ? i => c.p1[i] : null, ed = (a, b, sa, sb) => { if (!ok || (ok(a) && ok(b))) I.push(a, sa, b, b, sa, sb); };
+  for (let k0 = 0; k0 < xs.length - 1; k0 += 12) for (let j = 0; j < ys.length - 1; j++) for (let k = k0; k < Math.min(k0 + 12, xs.length - 1); k++) {   // a strisce di 12 celle: la scheda grafica riusa i vertici appena calcolati
+    const p = ys[j] * w + xs[k], q = ys[j] * w + xs[k+1], r = ys[j+1] * w + xs[k], s = ys[j+1] * w + xs[k+1];
+    if (ok && !(ok(p) && ok(q) && ok(r) && ok(s))) continue;
+    I.push(p, r, q, q, r, s);
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geo.setAttribute('aS', new THREE.BufferAttribute(bs, 1));
-  const uv = new Float32Array(n * 2);
-  for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i++) { uv[i*2] = uvo ? uvo.ou + (k + .5) * uvo.s : (k + .5) / w; uv[i*2+1] = uvo ? uvo.ov + (j + .5) * uvo.s : (j + .5) / h; }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(gridIndex(w, h, z));
-  const mesh = new THREE.Mesh(geo, mat); mesh.scale.y = st.ex; mesh.frustumCulled = true;
-  return {mesh, z, bs, w, h, r, ox, oz, rect:[ox + .5*r, oz + .5*r, ox + (w - .5) * r, oz + (h - .5) * r]};
+  for (let k = 0; k < xs.length - 1; k++) { const a = xs[k], b = xs[k+1], u = (h - 1) * w; ed(a, b, n + a, n + b); ed(u + a, u + b, n + w + a, n + w + b); }
+  for (let j = 0; j < ys.length - 1; j++) { const a = ys[j], b = ys[j+1]; ed(a * w, b * w, n + 2*w + a, n + 2*w + b); ed(a * w + w - 1, b * w + w - 1, n + 2*w + h + a, n + 2*w + h + b); }
+  const at = new THREE.BufferAttribute(new Uint16Array(I), 1); if (own) own[l] = at; else idxC.set(key, at); return at;
+}
+function mkTile(t, res, H, tex, uvo, d, order){   // d = {ck: blocchi di cutGrid, z, b, w, h}
+  const r = res / 1000, ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000, w = d.w, h = d.h;
+  const mat = mkMat(H, tex, uvo || {ou:.5 / w, ov:.5 / h, s:1 / w, sv:1 / h}, ox + .5 * r, oz + .5 * r, r), grp = new THREE.Group(); grp.matrixAutoUpdate = false;
+  const free = function(){ this.array = null; };   // dopo il passaggio alla scheda grafica la copia in memoria non serve
+  const ck = d.ck.map(c => {
+    if (c.nan) { c.p1 = new Uint8Array(c.nw * c.nh); for (let i = 0; i < c.p1.length; i++) c.p1[i] = c.p[i*4+1] ? 1 : 0; }
+    const g = new THREE.BufferGeometry(), ib = new THREE.InterleavedBuffer(c.p, 4), na = new THREE.BufferAttribute(c.q, 4, true); ib.onUpload(free); na.onUpload(free);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); g.setAttribute('aS', new THREE.InterleavedBufferAttribute(ib, 1, 3)); g.setAttribute('normal', na);
+    g.setDrawRange(0, 0); g.setIndex(chunkIdx(c, LV.length - 1)); g.boundingSphere = new THREE.Sphere();
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; m.renderOrder = order;
+    const X0 = ox + (c.i0 + .5) * r, Z0 = oz + (c.j0 + .5) * r;
+    m.position.set(X0, 0, Z0); m.scale.set(r, .0005 * st.ex, r); m.updateMatrix(); m.matrixAutoUpdate = false; grp.add(m);
+    c.p = c.q = null; return Object.assign(c, {m, l:-1, up:false, box:new THREE.Box3(new THREE.Vector3(X0, c.lo / 1000 * st.ex, Z0), new THREE.Vector3(X0 + (c.nw - 1) * r, c.hi / 1000 * st.ex, Z0 + (c.nh - 1) * r))});
+  });
+  return {grp, mat, ck, H, up:0, on:false, z:d.z, bs:d.b, w, h, r, ox, oz, rect:[ox + .5*r, oz + .5*r, ox + (w - .5) * r, oz + (h - .5) * r]};
+}
+function freeTile(v){ v.gone = true; scene.remove(v.grp); for (const c of v.ck) { c.m.geometry.index = null; c.m.geometry.dispose(); c.ix = null; } v.mat.dispose(); }
+// scelta dei blocchi prima di ogni immagine; i riquadri nuovi passano alla scheda grafica pochi blocchi per volta (warm)
+const warm = [], frs = new THREE.Frustum(), prM = new THREE.Matrix4(), LODQ = {err:1.1, cell:9, tri:0};
+function drawRangeFor(c, on, l){ const g = c.m.geometry; c.m.visible = on; if (!on) return; if (c.l !== l) { c.l = l; g.setIndex(chunkIdx(c, l)); g.setDrawRange(0, Infinity); } }
+function lodMesh(q){
+  // vicino/lontano della camera seguono la distanza dal terreno: basta la profondità normale, molto più leggera di quella logaritmica
+  const D = cam.position.distanceTo(ctl.target), hb = hFinest(cam.position.x, cam.position.z), cl = hb ? cam.position.y - hb[0] / 1000 * st.ex : D;
+  const nr = Math.min(5, Math.max(.002, Math.min(D * .15, Math.max(cl, 0) * .25)));
+  if (nr < cam.near * .8 || nr > cam.near * 1.3 || cam.far < D + 350 || cam.far > D + 700) { cam.near = nr; cam.far = D + 500; cam.updateProjectionMatrix(); }
+  cam.updateMatrixWorld(); frs.setFromProjectionMatrix(prM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  const k = 1.5 * stage.clientHeight / (2 * Math.tan(cam.fov * Math.PI / 360)), cellMax = U.uSlope.value || U.uAsp.value ? 2.5 : LODQ.cell * q, errMax = LODQ.err * q, P = cam.position; let tri = 0;
+  const tile = v => {
+    if (!v || !v.on) return; const nH = v.H.n.value, HR = v.H.arr.value;
+    for (const c of v.ck) {
+      const b = c.box; let on = frs.intersectsBox(b);
+      for (let i = 0; on && i < nH; i++) { const q = HR[i]; if (b.min.x >= q.x && b.max.x <= q.z && b.min.z >= q.y && b.max.z <= q.w) on = false; }
+      let l = 0;
+      if (on) { const f = k / Math.max(b.distanceToPoint(P), .001), top = c.nan ? 2 : LV.length - 1; while (l < top && c.err[l + 1] / 1000 * f < errMax && LV[l + 1] * v.r * f < cellMax) l++; tri += chunkIdx(c, l).count / 3; }
+      drawRangeFor(c, on, l);
+    }
+  };
+  tile(ov); for (const e of L1.values()) tile(e.v); for (const e of L2.values()) tile(e.v); LODQ.tri = tri;
+  let n = performance.now() - lastMove < 200 ? 6 : 20; while (n > 0 && warm.length) {
+    const w = warm[0]; if (w.dead()) { warm.shift(); continue; }
+    while (n > 0 && w.v.up < w.v.ck.length) { w.v.ck[w.v.up++].m.visible = true; n--; }
+    if (w.v.up >= w.v.ck.length) { if (n > 0) { warm.shift(); w.v.on = true; w.done(); } break; }
+  }
 }
 function hAt(v, x, zc){
   const fx = (x - v.ox) / v.r - .5, fz = (zc - v.oz) / v.r - .5, k = Math.floor(fx), j = Math.floor(fz);
@@ -521,23 +661,30 @@ function want(list, res, x, z, R, cap){
   return list.map(t => ({t, d:rdist(sceneRect(t, res), x, z)})).filter(o => o.d <= R).sort((a, b) => a.d - b.d).slice(0, cap).map(o => o.t);
 }
 function sync(L, wanted, res, H, dir, odir){
-  const keep = new Set(wanted.map(t => dir + t.f + (t.step === 2 ? '@2' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''))), wantF = new Set(wanted.map(t => t.f));
+  const keep = new Set(wanted.map(t => dir + t.f + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''))), wantF = new Set(wanted.map(t => t.f));
   for (const [k, e] of L) if (keep.has(k)) e.stale = false;
   for (const [k, e] of L) if (!keep.has(k)) { if (e.v && wantF.has(e.t.f) && !e.stale) { e.stale = true; continue; } if (e.stale && wantF.has(e.t.f)) continue; rmEntry(L, k, e); }
-  wanted.forEach(t => { const k = dir + t.f + (t.step === 2 ? '@2' : '') + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''); if (!L.has(k)) { const e = {t}; L.set(k, e); queue.push({e, k, L, res, H, dir, odir}); } });
+  wanted.forEach(t => { const k = dir + t.f + (t.hd ? '@h' : '') + (t.q ? '#' + t.q.join('') : ''); if (!L.has(k)) { const e = {t}; L.set(k, e); queue.push({e, k, L, res, H, dir, odir}); } });
   pump();
 }
-function rmEntry(L, k, e){ { if (e.trails) { scene.remove(e.trails); e.trails.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); e.trails = null; } if (e.v) { scene.remove(e.v.mesh); if (Object.values(sharedIdx).includes(e.v.mesh.geometry.index)) e.v.mesh.geometry.index = null; e.v.mesh.geometry.dispose(); const mp = e.v.mesh.material.map; if (mp !== WHITE && (!mp.userData.shared || mp.userData.orphan) && ![...L2.values()].some(o => o !== e && o.v && o.v.mesh.material.map === mp) && ![...gtc.values()].some(c => c.tex === mp)) mp.dispose(); e.v.mesh.material.dispose(); } e.dead = true; L.delete(k); }
+function rmEntry(L, k, e){
+  if (e.trails) { scene.remove(e.trails); e.trails.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); e.trails = null; }
+  for (const v of [e.v, e.nv]) if (v) {
+    const mp = v.mat.map; freeTile(v);
+    if (mp !== WHITE && (!mp.userData.shared || mp.userData.orphan) && ![...L2.values()].some(o => o !== e && [o.v, o.nv].some(q => q && q.mat.map === mp)) && ![...gtc.values()].some(c => c.tex === mp)) mp.dispose();
+  }
+  e.dead = true; e.v = e.nv = null; L.delete(k);
 }
 // ---- background workers: decode heightmaps and build mesh arrays off the main thread
-const WSRC = `
+const WSRC = cutGrid.toString() + `
 const cache = new Map();
 async function grid(url, buf){
   if (cache.has(url)) { const c = cache.get(url); cache.delete(url); cache.set(url, c); return c; }
   if (!buf) throw new Error('nobuf');
-  const bmp = await createImageBitmap(new Blob([buf]), {colorSpaceConversion:'none', premultiplyAlpha:'none'});
-  const W = bmp.width, H = bmp.height, oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently:true});
-  c2.drawImage(bmp, 0, 0); const px = c2.getImageData(0, 0, W, H).data; bmp.close && bmp.close();
+  let W, H, px = null;
+  if (self.ImageDecoder) try { const dc = new ImageDecoder({data: buf.slice(0), type: 'image/png', colorSpaceConversion: 'none'}), f = (await dc.decode()).image; W = f.displayWidth; H = f.displayHeight; const q = new Uint8Array(W * H * 4); await f.copyTo(q, {format: 'RGBA', layout: [{offset: 0, stride: W * 4}]}); f.close(); dc.close(); px = q; } catch (e) { px = null; }
+  if (!px) { const bmp = await createImageBitmap(new Blob([buf]), {colorSpaceConversion:'none', premultiplyAlpha:'none'}); W = bmp.width; H = bmp.height; const oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently:true});
+    c2.drawImage(bmp, 0, 0); px = c2.getImageData(0, 0, W, H).data; bmp.close && bmp.close(); }
   const n = W * H, z = new Float32Array(n), b = new Uint8Array(n);
   for (let i = 0, q = 0; i < n; i++, q += 4) { const v = px[q] * 256 + px[q+1]; z[i] = v ? v / 2 : NaN; b[i] = px[q+2]; }
   const g = {W, H, z, b}; cache.set(url, g); while (cache.size > 4) cache.delete(cache.keys().next().value);
@@ -547,11 +694,24 @@ onmessage = async ev => {
   const m = ev.data;
   if (m.img) {
     try {
-      const bmp = await createImageBitmap(new Blob([m.buf]), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
-      const cr = m.crop || [0, 0, bmp.width, bmp.height], W = cr[2], H = cr[3], oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently: true});
-      c2.drawImage(bmp, cr[0], cr[1], W, H, 0, 0, W, H); bmp.close && bmp.close();
-      const px = c2.getImageData(0, 0, W, H).data;
-      postMessage({id: m.id, px, W, H}, [px.buffer]);
+      let W, H, px = null; const mips = [];
+      // ImageDecoder apre il JPEG direttamente a metà misura (m.half = lato voluto) e senza passare da un canvas: circa 5 volte più veloce
+      if (!m.crop && self.ImageDecoder) try {
+        const dc = new ImageDecoder(Object.assign({data: m.buf.slice(0), type: 'image/jpeg', colorSpaceConversion: 'none'}, m.half ? {desiredWidth: m.half, desiredHeight: m.half} : {}));
+        const f = (await dc.decode()).image; W = f.displayWidth; H = f.displayHeight; const q = new Uint8Array(W * H * 4); await f.copyTo(q, {format: 'RGBA', layout: [{offset: 0, stride: W * 4}]}); f.close(); dc.close(); px = q;
+      } catch (e) { px = null; }
+      if (!px) {
+        const o = {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}; if (m.half) { o.resizeWidth = o.resizeHeight = m.half; o.resizeQuality = 'low'; }
+        const bmp = await createImageBitmap(new Blob([m.buf]), o), cr = m.crop || [0, 0, bmp.width, bmp.height]; W = cr[2]; H = cr[3];
+        const oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently: true}); c2.drawImage(bmp, cr[0], cr[1], W, H, 0, 0, W, H); bmp.close && bmp.close(); px = c2.getImageData(0, 0, W, H).data;
+      }
+      const tr = [px.buffer];   // anche le copie ridotte (mipmap) si fanno qui: sulla scheda grafica bloccavano la mappa
+      for (let w = W, h = H, s = new Int32Array(px.buffer), l = 0; w > 1 || h > 1; l++) {
+        const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), d = new Int32Array(w2 * h2), dx = w > 1 ? 1 : 0, dy = h > 1 ? w : 0;
+        for (let y = 0, o = 0; y < h2; y++) for (let x = 0, i = (dy ? 2 * y : 0) * w; x < w2; x++, i += 2) { const a = s[i], b = s[i + dx], c = s[i + dy], e = s[i + dx + dy], p = (a | b) - (((a ^ b) & -16843010) >>> 1), q = (c & e) + (((c ^ e) & -16843010) >>> 1); d[o++] = l & 1 ? (p & q) + (((p ^ q) & -16843010) >>> 1) : (p | q) - (((p ^ q) & -16843010) >>> 1); }
+        mips.push(d); tr.push(d.buffer); s = d; w = w2; h = h2;
+      }
+      postMessage({id: m.id, px, mips, W, H}, tr);
     } catch (e) { postMessage({id: m.id, err: String(e)}); }
     return;
   }
@@ -561,46 +721,30 @@ onmessage = async ev => {
     const z = new Float32Array(cw * ch), b = new Uint8Array(cw * ch);
     for (let j = 0; j < ch; j++) { const o = (y0 + j) * g.W + x0; z.set(g.z.subarray(o, o + cw), j * cw); if (m.bs) b.set(g.b.subarray(o, o + cw), j * cw); }
     if (!m.bs) b.fill(255);
-    const s = m.step, w = Math.floor((cw - 1) / s) + 1, h = Math.floor((ch - 1) / s) + 1, n = w * h, r = m.r;
-    const pos = new Float32Array(n * 3), nor = new Int8Array(n * 3), uv = new Float32Array(n * 2), bs = new Uint8Array(n);
-    let nan = false;
-    for (let jj = 0, i = 0; jj < h; jj++) for (let kk = 0; kk < w; kk++, i++) {
-      const k = kk * s, j = jj * s, zi = z[j * cw + k];
-      if (zi !== zi) nan = true;
-      const e = zi === zi ? zi / 1000 : 0;
-      pos[i*3] = m.ox + (k + .5) * r; pos[i*3+1] = e; pos[i*3+2] = m.oz + (j + .5) * r;
-      const ka = Math.max(0, k - s), kb = Math.min(cw - 1, k + s), ja = Math.max(0, j - s), jb = Math.min(ch - 1, j + s);
-      let a1 = z[j*cw+ka], a2 = z[j*cw+kb], a3 = z[ja*cw+k], a4 = z[jb*cw+k];
-      a1 = a1 === a1 ? a1 / 1000 : e; a2 = a2 === a2 ? a2 / 1000 : e; a3 = a3 === a3 ? a3 / 1000 : e; a4 = a4 === a4 ? a4 / 1000 : e;
-      const dx = (a2 - a1) / (((kb - ka) || 1) * r), dz = (a4 - a3) / (((jb - ja) || 1) * r), L = Math.hypot(dx, 1, dz);
-      nor[i*3] = Math.round(-dx / L * 127); nor[i*3+1] = Math.round(127 / L); nor[i*3+2] = Math.round(-dz / L * 127);
-      bs[i] = b[j * cw + k];
-      uv[i*2] = m.uvo ? m.uvo.ou + (k + .5) * m.uvo.s : (k + .5) / cw; uv[i*2+1] = m.uvo ? m.uvo.ov + (j + .5) * (m.uvo.sv || m.uvo.s) : (j + .5) / ch;
-    }
-    let idx = null;
-    if (nan) {
-      const a = new Uint32Array((w - 1) * (h - 1) * 6); let c = 0;
-      for (let j = 0; j < h - 1; j++) for (let k = 0; k < w - 1; k++) {
-        const p = j*w + k, q = p + 1, rr = p + w, t = rr + 1, P = (i) => { const kk = i % w, jj = (i - kk) / w; return z[jj*s*cw + kk*s]; };
-        const vp = P(p), vq = P(q), vr = P(rr), vt = P(t);
-        if (vp !== vp || vq !== vq || vr !== vr || vt !== vt) continue;
-        a[c++] = p; a[c++] = rr; a[c++] = q; a[c++] = q; a[c++] = rr; a[c++] = t;
-      }
-      idx = a.slice(0, c);
-    }
-    const tr = [z.buffer, b.buffer, pos.buffer, nor.buffer, uv.buffer, bs.buffer]; if (idx) tr.push(idx.buffer);
-    postMessage({id: m.id, z, b, pos, nor, uv, bs, idx, w, h, cw, ch}, tr);
+    const ck = cutGrid(g, x0, y0, cw, ch, m.r, m.sk, m.bs, m.CH, m.LV), tr = [z.buffer, b.buffer]; for (const c of ck) tr.push(c.p.buffer, c.q.buffer);
+    postMessage({id: m.id, z, b, ck, w: cw, h: ch}, tr);
   } catch (e) { postMessage({id: m.id, err: String(e)}); }
 };`;
-let WK = null; const wjobs = new Map(); let wseq = 0; const wseen = [[], [], []];
+let WK = null; const wjobs = new Map(); let wseq = 0; const wseen = [[], [], [], [], [], []]; let wimg = 0;
 try {
   const u = URL.createObjectURL(new Blob([WSRC], {type: 'text/javascript'}));
-  WK = [new Worker(u), new Worker(u), new Worker(u)];
+  WK = [0, 1, 2, 3, 4, 5].map(() => new Worker(u));
   WK.forEach(w => {
     w.onmessage = ev => { const j = wjobs.get(ev.data.id); if (!j) return; wjobs.delete(ev.data.id); ev.data.err ? j.rej(new Error(ev.data.err)) : j.res(ev.data); };
     w.onerror = () => { WK = null; for (const j of wjobs.values()) j.rej(new Error('worker')); wjobs.clear(); };
   });
 } catch (e) { WK = null; }
+// file delle mappe già letti dalla memoria del telefono (ancora compressi, max 70 MB): quelli vicini si leggono prima che servano
+const raw = new Map(); let rawN = 0, rawB = false;
+function getRaw(u, keep){
+  const c = raw.get(u); if (c) { raw.delete(u); raw.set(u, c); return c.p; }
+  const e = {n:0, p:fetch(u).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })}; if (!keep) return e.p;
+  raw.set(u, e); e.p.then(b => { e.n = b.byteLength; rawN += e.n; for (const [k, o] of raw) { if (rawN < 7e7) break; if (o === e || !o.n) continue; raw.delete(k); rawN -= o.n; } }, () => raw.delete(u)); return e.p;
+}
+async function preRead(x, z, d){   // uno alla volta e solo quando non c'è altro da caricare
+  if (rawB || d > 60 || queue.length || busy) return; rawB = true;
+  try { for (const g of new Set(want(idx5, 5, x, z, d * .3 + 6, 9).map(t => t.g))) for (const u of ['go5/' + g + '.jpg', 'g5/' + g + '.png']) { const a = new URL(u, location.href).href; if (raw.has(a)) continue; await getRaw(a, true); return; } } catch (e) {} finally { rawB = false; }
+}
 function wbuild(key, msg){
   return wbuild0(key, msg).catch(e => {
     if (!String(e).includes('nobuf')) throw e;
@@ -611,65 +755,82 @@ function wbuild(key, msg){
 function wbuild0(key, msg){
   if (!WK) return Promise.reject(new Error('noworker'));
   let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
-  const wi = msg.img ? 2 : Math.abs(h) % 2;
+  const wi = msg.img ? 3 + wimg++ % 3 : Math.abs(h) % 3;   // tre per le quote, tre per le foto
   return (async () => {
     msg.url = new URL(msg.url, location.href).href;
     const seen = wseen[wi];
     if (msg.img || !seen.includes(msg.url)) {
-      const r = await fetch(msg.url); if (!r.ok) throw new Error('http ' + r.status);
-      msg.buf = await r.arrayBuffer();
+      const b = await getRaw(msg.url, /\/go?5\//.test(msg.url)); msg.buf = raw.has(msg.url) ? b.slice(0) : b;   // al worker va una copia: l'originale resta pronto
       if (!msg.img) { seen.push(msg.url); while (seen.length > 3) seen.shift(); }
     }
     return new Promise((res, rej) => { const id = ++wseq; wjobs.set(id, {res, rej}); msg.id = id; if (!WK) return rej(new Error('noworker')); WK[wi].postMessage(msg, msg.buf ? [msg.buf] : []); });
   })();
 }
-const EMPTYZ = new Float32Array(0);
-function buildFrom(t, d, res, H, tex){
-  const mat = mkMat(H, tex), geo = new THREE.BufferGeometry(), r = res / 1000;
-  const ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000;
-  geo.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(d.nor, 3, true));
-  geo.setAttribute('aS', new THREE.BufferAttribute(d.bs, 1));
-  geo.setAttribute('uv', new THREE.BufferAttribute(d.uv, 2));
-  geo.setIndex(d.idx ? new THREE.BufferAttribute(d.idx, 1) : gridIndex(d.w, d.h, EMPTYZ));
-  const mesh = new THREE.Mesh(geo, mat); mesh.scale.y = st.ex;
-  const w = d.cw, h = d.ch;
-  return {mesh, z: d.z, bs: d.b, w, h, r, ox, oz, rect:[ox + .5*r, oz + .5*r, ox + (w - .5) * r, oz + (h - .5) * r]};
-}
 // group photo textures (5 m blocks), shared by the 4 sub-tiles of a block
 const gtc = new Map();
 function groupTex(g){
   if (gtc.has(g)) { const c = gtc.get(g); gtc.delete(g); gtc.set(g, c); return c.p; }
-  const c = {p: loadTex('go5/' + g + '.jpg').then(tex => { if (tex) tex.userData.shared = true; c.tex = tex; return tex; })};
+  const c = {p: loadTex('go5/' + g + '.jpg', null, 2048).then(tex => { if (tex) { tex.userData.shared = true; tex.userData.meta = tex.image.width === 2048; } c.tex = tex; return tex; })};
   gtc.set(g, c);
   while (gtc.size > 5) {
     const [old, oc] = gtc.entries().next().value;
     if ([...L2.values()].some(e => e.t.g === old && !e.v)) break;
     gtc.delete(old);
-    if (oc.tex && ![...L2.values()].some(e => e.t.g === old && e.v && e.v.mesh.material.map === oc.tex)) oc.tex.dispose(); else if (oc.tex) oc.tex.userData.orphan = true;
+    if (oc.tex && ![...L2.values()].some(e => e.t.g === old && [e.v, e.nv].some(q => q && q.mat.map === oc.tex))) oc.tex.dispose(); else if (oc.tex) oc.tex.userData.orphan = true;
   }
   return c.p;
 }
+// quando tutto il resto è pronto e si è vicini, le foto aperte a metà misura passano a quella intera (una alla volta, dalla più vicina)
+let fullB = false;
+async function fullTex(){
+  if (fullB || queue.length || busy || ready.length || upq.length || warm.length || fades.length || !WK) return;
+  const tg = ctl.target; if (cam.position.distanceTo(tg) > 14) return;
+  const l = [...L2.values()].filter(e => e.v && e.v.mat.map.userData.meta).sort((a, b) => rdist(sceneRect(a.t, 5), tg.x, tg.z) - rdist(sceneRect(b.t, 5), tg.x, tg.z)); if (!l.length) return;
+  fullB = true; const g = l[0].t.g, old = l[0].v.mat.map; old.userData.meta = false;
+  try {
+    const tex = await loadTex('go5/' + g + '.jpg', null, 0, true); if (!tex) return; tex.userData.shared = true; let use = false;
+    for (const e of L2.values()) for (const v of [e.v, e.nv]) if (v && v.mat.map === old) { v.mat.map = tex; use = true; }
+    const c = gtc.get(g); if (c && c.tex === old) { c.tex = tex; c.p = Promise.resolve(tex); use = true; }
+    if (use) { old.dispose(); if (!c || c.tex !== tex) tex.userData.orphan = true; } else tex.dispose();
+    dirty = Math.max(dirty, 1);
+  } finally { fullB = false; }
+}
+// La foto è pronta molto prima delle quote da 5 m: intanto il riquadro si mostra sul rilievo da 50 m già in memoria (pochi millisecondi)
+function provv(job, tex, uvo){
+  const e = job.e, t = e.t; if (e.dead || e.v || e.nv) return;
+  const N = (t.w - 1) / 10 + 1, z = new Float32Array(N * N), b = new Uint8Array(N * N).fill(255), r = .05, ox = (t.x0 - cx) / 1000 + .0025, oz = -(t.y0 - cy) / 1000 + .0025, l = [...[...L1.values()].map(q => q.v).filter(Boolean), ov];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let h = null; for (const v of l) if ((h = hAt(v, ox + i * r, oz + j * r))) break; z[j * N + i] = h ? h[0] : NaN; }
+  const v = mkTile({x0: t.x0 - 22.5, y0: t.y0 + 22.5}, 50, job.H, tex, {ou: uvo.ou + .5 * uvo.s, ov: uvo.ov + .5 * uvo.s, s: uvo.s * 10, sv: uvo.s * 10}, {ck: cutGrid({W: N, H: N, z, b}, 0, 0, N, N, r, 60, false, CH, LV), z, b, w: N, h: N}, -3);
+  scene.add(v.grp); e.nv = v; v.prov = true;
+  warm.unshift({v, dead: () => e.dead || e.nv !== v, done: () => { if (![...job.L.values()].some(o => o !== e && o.stale && o.v && o.t.f === t.f)) fadeIn(v); e.v = v; e.nv = null; holes(); poke(); }});
+}
+// il riquadro definitivo prende il posto del provvisorio e continua la sua dissolvenza
+function takeOver(p, v){
+  const q = fades.find(f => f.v === p); if (q) { const a = p.mat.userData.fd, b = v.mat.userData.fd; for (let i = 0; i < 4; i++) { b.uFm.value[i] = a.uFm.value[i]; b.uFo.value[i].copy(a.uFo.value[i]); b.uFr.value[i].copy(a.uFr.value[i]); } b.uFa.value = a.uFa.value; q.v = v; }
+  freeTile(p);
+}
 async function jobW(job){
-  const t = job.e.t, ox = (t.x0 - cx) / 1000, oz = -(t.y0 - cy) / 1000;
+  const t = job.e.t;
   if (job.res === 5) {
     const hd = !!t.hd && HI5.has(t.f), G = 2001, q = t.q, qo = q ? [q[0] * 500, q[1] * 500] : [0, 0], cs = q ? 501 : 1001;
     const c0x = t.sx * 1000 + qo[0], c0y = t.sy * 1000 + qo[1];
     let uvo = hd ? null : {ou: c0x / G, ov: c0y / G, s: 1 / G}, hcrop = null;
     if (hd && q) { const HW = 4096, f = HW / 1001, X0 = Math.floor(qo[0] * f), Y0 = Math.floor(qo[1] * f), Wq = Math.min(HW - X0, Math.ceil(501 * f) + 2), Hq = Math.min(HW - Y0, Math.ceil(501 * f) + 2);
       hcrop = [X0, Y0, Wq, Hq]; uvo = {ou: (qo[0] * f - X0) / Wq, ov: (qo[1] * f - Y0) / Hq, s: f / Wq, sv: f / Hq}; }
-    const [d, tex] = await Promise.all([wbuild(t.g, {url: 'g5/' + t.g + '.png', crop: [c0x, c0y, cs, cs], step: t.step, ox, oz, r: .005, uvo, bs: true}),
-      hd ? loadTex('hi5/' + t.f.replace(':', '_') + '.jpg', hcrop).then(x => x || groupTex(t.g)) : groupTex(t.g)]);
-    const useUV = hd && tex && !tex.userData.shared;
-    if (hd && !useUV) { // HD photo missing: rebuild uv for the block photo
-      for (let i = 0, n = d.w * d.h; i < n; i++) { const k = (i % d.w) * t.step, j = Math.floor(i / d.w) * t.step; d.uv[i*2] = (c0x + k + .5) / G; d.uv[i*2+1] = (c0y + j + .5) / G; }
-    }
+    const photo = hd ? loadTex('hi5/' + t.f.replace(':', '_') + '.jpg', hcrop).then(x => x || groupTex(t.g)) : groupTex(t.g);
+    if (!hd) photo.then(tex => { if (tex) ready.push(() => provv(job, tex, uvo)); });
+    const [d, tex] = await Promise.all([wbuild(t.g, {url: 'g5/' + t.g + '.png', crop: [c0x, c0y, cs, cs], r: .005, sk: 40, bs: true, CH, LV}), photo]);
+    if (!uvo || (hd && (!tex || tex.userData.shared))) uvo = {ou: c0x / G, ov: c0y / G, s: 1 / G};   // manca la foto HD: si usa quella del blocco
+    uvo = {ou: uvo.ou + .5 * uvo.s, ov: uvo.ov + .5 * (uvo.sv || uvo.s), s: uvo.s, sv: uvo.sv || uvo.s};
+    d.uvo = uvo;
     return [d, tex];
   }
-  const [d, tex] = await Promise.all([wbuild(t.f, {url: job.dir + t.f + '.png', crop: null, step: 1, ox, oz, r: job.res / 1000, uvo: null, bs: false}),
+  const [d, tex] = await Promise.all([wbuild(t.f, {url: job.dir + t.f + '.png', crop: null, r: job.res / 1000, sk: 150, bs: false, CH, LV}),
     loadTex(job.odir + t.f + '.jpg')]);
   return [d, tex];
 }
+// linee e celle appoggiate al terreno: un poco più vicine alla camera (3 m + 0,3% della distanza), così non affondano
+const PIUVICINO = 'float dv=length(mvPosition.xyz);mvPosition.xyz*=1.-min(.5,(.003+.003*dv)/max(dv,1e-4));gl_Position=projectionMatrix*mvPosition;';
 async function loadTrails(e){
   try {
     const d = await fetch('trails/' + e.t.f + '.json').then(r => r.json()); if (e.dead) return;
@@ -680,7 +841,7 @@ async function loadTrails(e){
       list.forEach((a, li) => { let x = 0, y = 0; for (let i = 0; i < a.length; i += 3) { x += a[i]; y += a[i+1]; pos[v*3] = ox + x / 1000; pos[v*3+1] = a[i+2] / 1000; pos[v*3+2] = oz - y / 1000; if (i) { idx.push(v - 1, v); segR.push(rr[li] ?? -1); } v++; } });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
       const m = new THREE.LineBasicMaterial({color: TCOL[cls] || 0xd2302a, transparent: true, opacity: cls === 'U' ? .7 : .95});
-      m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z -= 0.0008 * gl_Position.w;'); };
+      m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + PIUVICINO); };
       const ln = new THREE.LineSegments(g, m); ln.userData = {pos, idx, segR: Int32Array.from(segR)}; ln.scale.y = st.ex; ln.renderOrder = 2; grp.add(ln);
     }
     e.trn = (d.n || []).map(q => ['ref', q[1], 0, 0, q[4] + 8, 7.3, 'ref', (q[2] - cx) / 1000, -(q[3] - cy) / 1000, q[0]]);
@@ -688,30 +849,39 @@ async function loadTrails(e){
   } catch (err) {}
 }
 function pump(){
-  if (queue.length > 1) { const tg = ctl.target; const pr = j => rdist(sceneRect(j.e.t, j.res), tg.x, tg.z) - (j.res === 5 && j.e.t.step === 1 ? 1.5 : 0); queue.sort((a, b) => pr(a) - pr(b)); }
-  while (busy < 3 && queue.length) {
+  if (queue.length > 1) { const tg = ctl.target; const pr = j => rdist(sceneRect(j.e.t, j.res), tg.x, tg.z); queue.sort((a, b) => pr(a) - pr(b)); }
+  while (busy < 5 && queue.length) {
     const job = queue.shift(); if (job.e.dead) continue; busy++;
     jobW(job).then(([d, tex]) => { ready.push(() => {
       if (job.e.dead) { if (tex && !tex.userData.shared) tex.dispose(); return; }
-      job.e.v = buildFrom(job.e.t, d, job.res, job.H, tex); scene.add(job.e.v.mesh);
-      for (const [k2, e2] of job.L) if (e2 !== job.e && e2.stale && e2.t.f === job.e.t.f) rmEntry(job.L, k2, e2);
-      holes();
+      if (job.e.nv) freeTile(job.e.nv);   // provvisorio non ancora mostrato
+      const e = job.e, v = e.nv = mkTile(e.t, job.res, job.H, tex, d.uvo, d, job.res === 5 ? -3 : -2); scene.add(v.grp);
+      warm.push({v, dead:() => e.dead || e.nv !== v, done:() => {
+        const p = e.v; if (p) takeOver(p, v); else if (![...job.L.values()].some(o => o !== e && o.stale && o.v && o.t.f === e.t.f)) fadeIn(v);   // se cambia solo la foto (HD) non si riparte da quella sfocata
+        e.v = v; e.nv = null;
+        for (const [k2, e2] of job.L) if (e2 !== e && e2.stale && e2.t.f === e.t.f) rmEntry(job.L, k2, e2);
+        holes(); status(); poke();
+      }});
       status(); }); }).catch(() => {}).finally(() => { busy--; pump(); status(); });
   }
   status();
 }
-function setH(H, list){ list.slice(0, MAXH).forEach((rc, i) => H.arr.value[i].set(rc[0], rc[1], rc[2], rc[3])); H.n.value = Math.min(list.length, MAXH); }
+// il riquadro meno dettagliato passa di mg km sotto il bordo di quello più fine (solo dove il vicino non è già coperto): così non restano fessure
+function setH(H, list, mg){
+  const cov = (x, z, me) => list.some(q => q !== me && x > q[0] && x < q[2] && z > q[1] && z < q[3]), e = .02;
+  list.slice(0, MAXH).forEach((rc, i) => { const mx = (rc[0] + rc[2]) / 2, mz = (rc[1] + rc[3]) / 2, s = (x, z) => cov(x, z, rc) ? 0 : mg;
+    H.arr.value[i].set(rc[0] + s(rc[0] - e, mz), rc[1] + s(mx, rc[1] - e), rc[2] - s(rc[2] + e, mz), rc[3] - s(mx, rc[3] + e)); }); H.n.value = Math.min(list.length, MAXH); }
 function holes(){
   const r2 = [...L2.values()].filter(e => e.v).map(e => e.v.rect), r1 = [...L1.values()].filter(e => e.v).map(e => e.v.rect);
-  setH(H1, r2); setH(H0, [...r2, ...r1]);
+  setH(H1, r2, .05); setH(H0, [...r2, ...r1], .2);
 }
 let lastStatus = '';
 function status(){
   const n2 = [...L2.values()].filter(e => e.v).length, n1 = [...L1.values()].filter(e => e.v).length;
-  const txt = n2 ? '5 m' : n1 ? '50 m' : '250 m', wait = queue.length + busy + ready.length;
+  const txt = n2 ? '5 m' : n1 ? '50 m' : '250 m', wait = queue.length + busy + ready.length + warm.length;
   const html = `Dettaglio attuale: <span>${txt}</span>${wait ? ' · carico ' + wait + ' riquadri…' : ''}`; if (html !== lastStatus) { lastStatus = html; $('lod').innerHTML = html; }
 }
-let lastLod = 0;
+let lastLod = 0, lodT = 0, lodD = 1;
 // HD photos on request: the button in Aerea loads the HD photo of the quadrants in view (max 4, below 2,5 km); leaving them frees them
 const HDQ = {sel:new Set(), ask:false, photo:true, d:99};
 function hdqShow(){
@@ -733,17 +903,19 @@ function lod(now){
   const t = ctl.target, d = cam.position.distanceTo(t);
   trailsLod(t, d);
   sync(L1, (d < 90 ? want(idx50, 50, t.x, t.z, d * .8 + 8, 5) : []), 50, H1, 't50/', 'o50/');
-  const w5 = d < 16 ? want(idx5, 5, t.x, t.z, d * .55 + 2, 4) : [];
+  // mentre si fa zoom si preparano i riquadri del punto tra le dita, alla distanza a cui si arriverà tra poco
+  const F = window.gestOk && zoomPoint() || t, dt = now - lodT, v = dt < 600 ? Math.log(d / lodD) / dt : 0, dz = d * Math.exp(Math.max(-1.2, Math.min(0, v * 700))); lodT = now; lodD = d; preRead(F.x, F.z, dz);
+  const w5 = dz < (L2.size ? 24 : 18) ? want(idx5, 5, F.x, F.z, Math.min(dz, 16) * .55 + 2, 4) : [];
   const L2w = [], seen = new Set(); let nhd = 0;
-  w5.forEach((tt, i) => {
-    if (d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
+  w5.forEach(tt => {
+    if ((HDQ.ask || [...HDQ.sel].some(k => k.startsWith(tt.f + '#'))) && d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
       const qs = [];
-      for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) { const qt = Object.assign(Object.create(tt), {q: [qx, qy], x0: tt.x0 + qx * 2500, y0: tt.y0 - qy * 2500, w: 501, h: 501, step: 1}); qt.dd = rdist(sceneRect(qt, 5), t.x, t.z); qs.push(qt); }
+      for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) { const qt = Object.assign(Object.create(tt), {q: [qx, qy], x0: tt.x0 + qx * 2500, y0: tt.y0 - qy * 2500, w: 501, h: 501}); qt.dd = rdist(sceneRect(qt, 5), t.x, t.z); qs.push(qt); }
       qs.sort((a, b) => a.dd - b.dd).forEach(qt => { const k = tt.f + '#' + qt.q.join(''), inV = qt.dd < d * .8 + .2;
         if (HDQ.ask && inV && nhd < 4) HDQ.sel.add(k);
         if (HDQ.sel.has(k) && !inV) HDQ.sel.delete(k);
         qt.hd = HDQ.sel.has(k) && nhd < 4; if (qt.hd) { nhd++; seen.add(k); } L2w.push(qt); });
-    } else L2w.push(Object.assign(Object.create(tt), {step: (i < 1 && d < 7) ? 1 : 2}));
+    } else L2w.push(tt);
   });
   for (const k of HDQ.sel) if (!seen.has(k)) HDQ.sel.delete(k);   // zoomed out or moved away: back to the normal photo
   HDQ.ask = false; HDQ.d = d; hdqShow();
@@ -886,16 +1058,35 @@ new ResizeObserver(resize).observe(stage);
 let dirty = 3, dirtyNm = true, lastMove = 0, tapTip = false; const camP = new THREE.Vector3(), camQ = new THREE.Quaternion();
 const poke = () => { dirty = 3; dirtyNm = true; };
 ['input', 'click', 'change'].forEach(t => document.addEventListener(t, poke, true)); addEventListener('resize', poke);
+let resT = 0, resN = 0, resS = 0, readyT = 0;
+let resL = 0;   // quante immagini in ritardo (oltre 22 ms) nelle ultime 12
+function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo cala la risoluzione (e poi il dettaglio delle maglie), se avanza tempo risalgono. Dopo un calo non si riprova per un minuto.
+  if (!resT) { resT = now; resN = resS = resL = 0; return; }
+  const dt = now - resT; resT = now; if (dt > 250) return; resS += dt; if (dt > 22) resL++; if (++resN < 12) return;
+  const m = resS / resN, late = resL, lo = Math.min(1, RES.full); resN = resS = resL = 0;
+  if (late >= 4 && RES.mov > lo) { RES.mov = Math.max(lo, RES.mov * .9); RES.top = RES.mov; RES.hold = now + 6e4; }
+  else if (m > 25) RES.q = Math.min(3, RES.q * 1.25);
+  else if (late <= 1) { if (RES.q > 1) RES.q = Math.max(1, RES.q / 1.1); else RES.mov = Math.min(now > RES.hold ? RES.max : RES.top, RES.mov * 1.05); }
+}
 (function loop(now){
   requestAnimationFrame(loop);
   placeNames(now);
   if (fly) { const k = Math.min(1, (now - fly.t0) / 1400), e = k < .5 ? 2*k*k : 1 - (-2*k + 2) ** 2 / 2; ctl.target.lerpVectors(fly.a, fly.b, e); cam.position.lerpVectors(fly.pa, fly.pb, e); if (k >= 1) fly = null; }
-  ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
-  if (window.WPtick && WPtick(now || 0)) dirty = Math.max(dirty, 1);
-  if (window.PPtick && PPtick(now || 0)) dirty = Math.max(dirty, 1);
+  window.gestOk && gestStep(now || 0); flingStep(now || 0); ctl.update(); lod(now || 0); window.boNearOk && boNear(); window.vaNearOk && vaNear();   // BO and BN are declared further down
+  let anim = false;   // vento e precipitazioni animati: si disegna di continuo, quindi alla risoluzione da movimento
+  if (window.WPtick && WPtick(now || 0)) anim = true;
+  if (window.PPtick && PPtick(now || 0)) anim = true;
+  if (anim || warm.length) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
-  if ((now || 0) - lastMove > 150) { pumpUploads(); if (ready.length) { ready.shift()(); poke(); } }
-  if (dirty > 0) { window.routeTick && routeTick(); window.deckFollow && deckFollow(); renderer.render(scene, cam); placeMe(); moveNames(); compass(); dirty--; }
+  // foto e riquadri nuovi passano alla scheda grafica anche in movimento, ma a piccole dosi; da ferma più in fretta
+  const calm = (now || 0) - lastMove > 150; if (calm || RES.q <= 1) { pumpUploads(calm ? 8 : 2.5, now || 0); if (ready.length && (calm || now - readyT > 120)) { readyT = now; ready.shift()(); dirty = Math.max(dirty, 1); } }
+  if (calm) fullTex(); fadeStep(now || 0); if (fades.length || nitide.length) dirty = Math.max(dirty, 1);
+  const mov = (now || 0) - lastMove < 200 || !!fly;
+  if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
+  const lo = mov || anim || warm.length || upq.some(q => !q.bg) || ready.length || fades.length || nitide.length, rs = lo ? RES.mov : RES.full;
+  if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
+  if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
+  if (XF && RF) drawMix(now || 0);
 })();
 
 // ---- controls
@@ -928,12 +1119,15 @@ function setMode(m){
 }
 // a second tap on the map that is on switches it off: back to the aerial photo (the base map)
 document.querySelectorAll('.mtype button[data-m]').forEach(b => b.onclick = () => setMode(b.getAttribute('aria-pressed') === 'true' && b.dataset.m !== 'photo' ? 'photo' : b.dataset.m));
+// curve di livello: a tasto, spente di partenza; la scelta resta
+function cvSet(on){ U.uCont.value = on ? 1 : 0; $('cvOn').setAttribute('aria-pressed', on); dirty = 3; }
+$('cvOn').onclick = () => { const on = !U.uCont.value; cvSet(on); try { localStorage.setItem('curve', on ? 1 : 0); } catch (e) {} };
+try { cvSet(localStorage.getItem('curve') === '1'); } catch (e) {}
 $('ft').addEventListener('input', e => { U.uFT.value = +e.target.value * 10; $('ftv').textContent = (+e.target.value).toLocaleString('it-IT') + '°'; });
 [['nmPeak','peak'],['nmPlace','place'],['nmHut','hut'],['nmWater','water']].forEach(([id, k]) => { $(id).onclick = () => { st.nm[k] = !st.nm[k]; $(id).setAttribute('aria-pressed', st.nm[k]); lastNm = 0; }; });
 $('trl').onclick = () => { st.trl = !st.trl; $('trl').setAttribute('aria-pressed', st.trl); $('trleg').hidden = !st.trl; if (!st.trl && $('prof').style.display === 'block') $('prof').querySelector('.x').click(); for (const e of L1.values()) if (e.trails) e.trails.visible = st.trl; lastNm = 0; };
 const sph = new THREE.Spherical(), off = new THREE.Vector3();
 function orbit(fn){ off.copy(cam.position).sub(ctl.target); sph.setFromVector3(off); fn(sph); sph.phi = Math.min(ctl.maxPolarAngle, Math.max(0.0001, sph.phi)); off.setFromSpherical(sph); cam.position.copy(ctl.target).add(off); ctl.update(); }
-let tiltDrag = false;
 $('cmp').onclick = () => { fly = null; orbit(q => { q.theta = 0; }); };
 {
   const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -973,45 +1167,111 @@ $('cmp').onclick = () => { fly = null; orbit(q => { q.theta = 0; }); };
   $('sq').addEventListener('keydown', e => { if (e.key === 'Enter') { const f = $('sres').querySelector('button:not([disabled])'); if (f) f.click(); } });
   renderer.domElement.addEventListener('touchstart', () => { $('sres').style.display = 'none'; $('sq').blur(); }, {passive: true});
 }
-// ---- gestures: 2 fingers = pinch zoom, twist rotate, up/down together tilt; 3 fingers up/down = tilt
-function dolly(f){ off.copy(cam.position).sub(ctl.target); const L = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, off.length() * f)); off.setLength(L); cam.position.copy(ctl.target).add(off); ctl.update(); }
-let tg = null;
-function tstate(ts){
-  const p = [...ts].map(t => [t.clientX, t.clientY]), n = p.length;
-  const my = p.reduce((a, q) => a + q[1], 0) / n;
-  return n >= 2 ? {n, my, d:Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), a:Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])} : {n, my};
+// ---- gesti con le dita. Regola: lo stesso movimento dà sempre lo stesso effetto, a qualunque quota, distanza e velocità delle immagini.
+// Un dito: il punto toccato resta sotto il dito (con una breve scia al rilascio). Due dita: allargare/stringere = zoom sul punto tra le dita,
+// girare = rotazione attorno a quel punto, su/giù insieme = inclinazione. Zoom, rotazione e inclinazione si misurano dall'inizio del gesto.
+const cvs = renderer.domElement; let tg = null; var fling = null;   // var: il ciclo di disegno parte prima di questa riga
+ctl.touches.ONE = -1;   // il tocco è gestito qui; OrbitControls resta per mouse e touchpad
+const gRay = new THREE.Raycaster(), gN = new THREE.Vector2(), gV = new THREE.Vector3(), gA = new THREE.Vector3(), gB = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function gPoint(x, y){ const p = pick({clientX:x, clientY:y}); return p ? new THREE.Vector3((p.X - cx) / 1000, p.e / 1000 * st.ex, -(p.Y - cy) / 1000) : null; }
+// il centro dello zoom va sul terreno al centro dello schermo, lungo lo sguardo: la vista non cambia, ma le distanze tornano quelle vere
+function recenter(){
+  const r = cvs.getBoundingClientRect(), p = gPoint(r.left + r.width / 2, r.top + r.height / 2); if (!p) return;
+  gV.copy(ctl.target).sub(cam.position).normalize(); ctl.target.copy(cam.position).addScaledVector(gV, Math.min(ctl.maxDistance, Math.max(ctl.minDistance, p.distanceTo(cam.position))));
 }
-const cvs = renderer.domElement;
-let tmode = null, tacc = null;
-const tEnd = () => { tg = null; tmode = null; ctl.enabled = true; ctl.enableDamping = true; };
-cvs.addEventListener('touchstart', e => { if (e.touches.length >= 2) { tg = tstate(e.touches); tmode = null; tacc = {dy: 0, dd: 0, da: 0}; ctl.enabled = false; ctl.enableDamping = false; e.preventDefault(); } }, {passive:false});
-cvs.addEventListener('touchend', e => { if (e.touches.length < 2) tEnd(); else tg = tstate(e.touches); });
-cvs.addEventListener('touchcancel', tEnd);
-cvs.addEventListener('touchmove', e => {
-  if (!tg || e.touches.length < 2) return;
-  e.preventDefault(); fly = null;
-  const c = tstate(e.touches);
-  if (c.n !== tg.n) { tg = c; return; }
-  const dy = c.my - tg.my;
-  if (c.n === 2) {
-    let da = c.a - tg.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-    if (!tmode) {
-      tacc.dy += dy; tacc.dd += c.d - tg.d; tacc.da += da;
-      if (Math.abs(tacc.dy) + Math.abs(tacc.dd) + Math.abs(tacc.da) * 100 > 14)
-        tmode = Math.abs(tacc.dy) > 1.5 * Math.abs(tacc.dd) && Math.abs(tacc.da) < .12 ? 'tilt'
-              : Math.abs(tacc.da) * 100 > Math.abs(tacc.dd) * 1.2 ? 'rot' : 'zoom';
-      tacc.tw = 0;
-    } else if (tmode === 'tilt') orbit(q => { q.phi -= dy * 0.006; });
-    else if (tmode === 'rot') orbit(q => { q.theta += da; });
-    else {
-      dolly(tg.d / Math.max(c.d, 1));
-      tacc.tw += da; if (Math.abs(tacc.tw) > 0.35) tmode = 'rot';
-    }
-  } else {
-    orbit(q => { q.phi += dy * 0.006; });
-  }
-  tg = c;
+function onPlane(x, y, out){   // punto sotto il dito sul piano orizzontale del punto toccato; verso l'orizzonte la distanza ha un limite
+  const r = cvs.getBoundingClientRect(); gN.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); cam.updateMatrixWorld(); gRay.setFromCamera(gN, cam);
+  const o = gRay.ray.origin, d = gRay.ray.direction, k = d.y < -1e-4 ? (tg.y - o.y) / d.y : 1e9; return out.copy(o).addScaledVector(d, Math.min(k > 0 ? k : 1e9, tg.far));
+}
+function moveMap(dx, dz){ cam.position.x += dx; cam.position.z += dz; ctl.target.x += dx; ctl.target.z += dz; }
+function overGround(){ const h = hFinest(cam.position.x, cam.position.z); if (!h) return; const u = h[0] / 1000 * st.ex + .04 - cam.position.y; if (u > 0) { cam.position.y += u; ctl.target.y += u; } }   // mai dentro la montagna
+function startOne(q){ const p = gPoint(q.clientX, q.clientY); tg = {n:1, x:q.clientX, y0:q.clientY, y:p ? p.y : ctl.target.y, far:3 * (p ? p.distanceTo(cam.position) : cam.position.distanceTo(ctl.target)), go:false, t:performance.now(), min:5, h:[]}; tg.sm = tg.raw = [{clientX:q.clientX, clientY:q.clientY}]; }
+const two = ts => { const a = ts[0], b = ts[1]; return {ax:a.clientX, ay:a.clientY, bx:b.clientX, by:b.clientY, d:Math.max(20, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)), a:Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX)}; };
+const angD = a => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
+function base(c){   // da qui si misurano zoom, rotazione e inclinazione
+  recenter(); tg.c = c; tg.tw = 0; tg.la = c.a; tg.rot = 0; tg.cam = cam.position.clone(); tg.tar = ctl.target.clone();
+  tg.p = gPoint((c.ax + c.bx) / 2, (c.ay + c.by) / 2) || tg.tar.clone(); tg.up = 0;
+  const h = hFinest(cam.position.x, cam.position.z); tg.piv = Math.min(cam.position.distanceTo(ctl.target), h ? Math.max(.25, 3 * (cam.position.y - h[0] / 1000 * st.ex)) : 1e9);
+}
+// il gesto si misura da dove le dita hanno superato gli 8 px, così il risultato non dipende dal momento in cui è stato riconosciuto; la parte già fatta si recupera in modo graduale
+function gStart(c, s, f){
+  const mix = (a, b) => ({clientX:a[0] + (b[0] - a[0]) * f, clientY:a[1] + (b[1] - a[1]) * f}), b = two([mix([s.ax, s.ay], [c.ax, c.ay]), mix([s.bx, s.by], [c.bx, c.by])]);
+  base(b); tg.off = [c.ax - b.ax, c.ay - b.ay, c.bx - b.bx, c.by - b.by]; tg.t0 = performance.now();
+}
+cvs.addEventListener('touchstart', e => {
+  e.preventDefault(); fly = null; fling = null;
+  if (e.touches.length === 1) { recenter(); startOne(e.touches[0]); } else if (!tg || tg.n !== 2 || tg.end) startTwo(e.touches);
 }, {passive:false});
+const tEnd = e => {
+  const n = e.touches.length; if (!tg) return; if (tg.end) { tg.rest = n ? pts(e.touches) : null; return; }
+  if (n >= 2) { startTwo(e.touches); return; }
+  if (tg.n === 2) { if (!tg.mode) { gApply(tg.raw); tg.sm = tg.raw; }   // gesto finito prima dell'immagine successiva: si decide ora
+    if (tg.mode) { tg.end = true; tg.vel = e.type === 'touchend' ? speed() : [[0, 0], [0, 0]]; tg.rest = n ? pts(e.touches) : null; return; } if (n) { startLast(e.touches[0]); return; } }
+  if (tg.n === 1 && tg.go && !tg.after && e.type === 'touchend') {   // scia: velocità del dito al rilascio più il tratto che mancava, si spegne col tempo e non col numero di immagini
+    const [v] = speed(), q = tg.sm[0], r = tg.raw[0], X = 20; onPlane(q.clientX, q.clientY, gA); onPlane(q.clientX + v[0] * X, q.clientY + v[1] * X, gB);
+    const x = (gA.x - gB.x) / X, z = (gA.z - gB.z) / X; onPlane(r.clientX, r.clientY, gB); fling = {x:x + (gA.x - gB.x) / 260, z:z + (gA.z - gB.z) / 260, t:performance.now(), d:cam.position.distanceTo(ctl.target)};
+  }
+  tg = null; if (!fling) recenter();
+};
+cvs.addEventListener('touchend', tEnd); cvs.addEventListener('touchcancel', tEnd);
+function flingStep(now){
+  if (!fling) return; const dt = Math.min(100, Math.max(0, now - fling.t)); fling.t = now;
+  const k = 260 * (1 - Math.exp(-dt / 260)); moveMap(fling.x * k, fling.z * k); overGround(); const f = Math.exp(-dt / 260); fling.x *= f; fling.z *= f;
+  if (Math.hypot(fling.x, fling.z) < fling.d * 3e-5) { fling = null; recenter(); }
+}
+// Le dita danno solo la posizione; la mappa le segue a ogni immagine con un ritardo minimo (SEGUE ms) che toglie tremolii e gradini.
+const SEGUE = 32; const pts = l => [...l].map(q => ({clientX:q.clientX, clientY:q.clientY, id:q.identifier}));
+cvs.addEventListener('touchmove', e => {
+  if (!tg) return; e.preventDefault(); if (tg.end) { tg.rest = e.touches.length ? pts(e.touches) : null; return; }
+  if (e.touches.length < tg.n) return; tg.raw = pts(e.touches).slice(0, tg.n); tg.h.push([performance.now(), tg.raw]); if (tg.h.length > 40) tg.h.shift();
+}, {passive:false});
+function speed(){   // velocità di ogni dito (px/ms) negli ultimi 80 ms; zero se si è fermato prima di staccarsi
+  const now = performance.now(), h = tg.h.filter(q => now - q[0] < 80), a = h[0], b = h[h.length - 1]; if (h.length < 2 || b[0] - a[0] < 8) return tg.sm.map(() => [0, 0]);
+  return b[1].map((q, i) => [(q.clientX - a[1][i].clientX) / (b[0] - a[0]), (q.clientY - a[1][i].clientY) / (b[0] - a[0])]);
+}
+const zoomPoint = () => tg && tg.mode === 'pinch' ? tg.p : null;
+function gestStep(now){
+  if (!tg || !tg.raw) return; const dt = Math.min(100, Math.max(0, now - (tg.last || now - 16))); tg.last = now;
+  if (tg.end) { const f = Math.exp(-dt / 90), k = 90 * (1 - f); tg.raw = tg.raw.map((q, i) => ({clientX:q.clientX + tg.vel[i][0] * k, clientY:q.clientY + tg.vel[i][1] * k})); tg.vel.forEach(v => { v[0] *= f; v[1] *= f; }); }   // dopo il rilascio il gesto si spegne dolcemente
+  const a = 1 - Math.exp(-dt / SEGUE); let far = 0;
+  tg.sm = tg.sm.map((q, i) => { const p = tg.raw[i], x = p.clientX - q.clientX, y = p.clientY - q.clientY; far = Math.max(far, Math.abs(x), Math.abs(y)); return {clientX:q.clientX + x * a, clientY:q.clientY + y * a}; });
+  if (far > .02 || (tg.t0 && now - tg.t0 < 500)) gApply(tg.sm);
+  if (tg.end && far < .15 && now - tg.t0 > 300 && Math.max(...tg.vel.map(v => Math.hypot(v[0], v[1]))) < .012) { const r = tg.rest; tg = null; recenter(); if (r && r.length) { r.length > 1 ? startTwo(r) : startLast(r[0]); } }
+}
+const startTwo = l => { const q = pts(l).slice(0, 2); tg = {n:2, mode:null, s:two(q), sm:q, raw:q, h:[]}; };
+const startLast = q => { startOne(q); tg.after = true; tg.min = 24; };   // le due dita non si alzano insieme: quella rimasta non deve spostare la mappa
+function gApply(T){
+  if (tg.n === 1) {
+    const q = T[0], x = q.clientX, y = q.clientY;
+    if (!tg.go) { const m = Math.hypot(x - tg.x, y - tg.y0); if (m < tg.min || m < 20 && performance.now() - tg.t < 60) return; tg.go = true; const f = tg.min / m; tg.x += (x - tg.x) * f; tg.y0 += (y - tg.y0) * f; }   // si parte dal punto esatto dei 5 px; nei primi 60 ms si aspetta l'eventuale secondo dito
+    onPlane(tg.x, tg.y0, gA); onPlane(x, y, gB); const dx = gA.x - gB.x, dz = gA.z - gB.z; moveMap(dx, dz); overGround(); tg.x = x; tg.y0 = y; return;
+  }
+  let c = two(T); const s = tg.s, now = performance.now();
+  const y1 = c.ay - s.ay, y2 = c.by - s.by, lo = y1 * y2 > 0 ? Math.min(Math.abs(y1), Math.abs(y2)) : 0, hi = Math.max(Math.abs(y1), Math.abs(y2));   // lo: quanto le dita sono salite o scese insieme
+  const rel = Math.max(Math.abs(c.d - s.d), Math.abs(angD(c.a - s.a)) * s.d);   // quanto si sono mosse una rispetto all'altra
+  if (!tg.mode) {   // che gesto è. Le dita vere non partono mai insieme: se una è quasi ferma e l'altra sale o scende, si aspetta al massimo un decimo di secondo prima di decidere
+    const m1 = Math.hypot(c.ax - s.ax, y1), m2 = Math.hypot(c.bx - s.bx, y2), m = Math.max(m1, m2); if (m < 8) return;
+    if (!tg.t) tg.t = now; if (lo < .35 * hi && hi > .8 * m && m < 40 && now - tg.t < 130 && Math.abs(c.d - s.d) < .75 * m) return;
+    tg.mode = lo > .35 * hi && Math.abs(y1 + y2) > Math.abs(c.ax - s.ax + c.bx - s.bx) ? 'tilt' : 'pinch'; tg.free = Math.abs(angD(c.a - s.a)) * s.d > Math.abs(c.d - s.d);
+    gStart(c, s, 8 / m);   // free: si è iniziato girando, la rotazione parte subito
+  }
+  if (tg.mode === 'pinch' && lo > 14 && lo > .5 * hi && rel < .6 * lo) { tg.mode = 'tilt'; gStart(c, s, 8 / hi); }   // era un'inclinazione partita storta
+  { const k = Math.exp((tg.t0 - now) / 70), o = tg.off; c = two([{clientX:c.ax - o[0] * k, clientY:c.ay - o[1] * k}, {clientX:c.bx - o[2] * k, clientY:c.by - o[3] * k}]); }
+  const b = tg.c;
+  if (tg.mode === 'tilt') {
+    off.copy(tg.cam).sub(tg.tar); sph.setFromVector3(off); const p0 = sph.phi, L = sph.radius; sph.phi = Math.min(ctl.maxPolarAngle, Math.max(.0001, p0 - ((c.ay + c.by) - (b.ay + b.by)) / 2 * .006));
+    off.setFromSpherical(sph).multiplyScalar(1 / L); gV.copy(tg.cam).sub(tg.tar).multiplyScalar(1 / L);   // perno sul terreno al centro dello schermo, ma mai molto lontano: verso l'orizzonte la camera non deve fare grandi salti
+    gA.copy(tg.cam).addScaledVector(gV, -tg.piv); cam.position.copy(gA).addScaledVector(off, tg.piv); ctl.target.copy(cam.position).addScaledVector(off, -L);
+  } else {
+    tg.tw += angD(c.a - tg.la); tg.la = c.a;   // giri interi compresi
+    if (!tg.free && Math.abs(tg.tw) > .14) { tg.free = true; tg.rot = Math.sign(tg.tw) * .14; }   // sotto 8° è solo zoom: niente rotazioni involontarie
+    const L = tg.cam.distanceTo(tg.tar), k = Math.min(ctl.maxDistance, Math.max(ctl.minDistance, L * b.d / c.d)) / L, th = tg.free ? tg.tw - tg.rot : 0;
+    cam.position.copy(tg.cam).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p); ctl.target.copy(tg.tar).sub(tg.p).multiplyScalar(k).applyAxisAngle(UP, th).add(tg.p);
+  }
+  const y0 = cam.position.y; cam.position.y += tg.up; ctl.target.y += tg.up; overGround(); tg.up = cam.position.y - y0;   // se il terreno alza la camera, non riscende a ogni gobba durante il gesto
+}
+
+window.gestOk = true;
 
 // ---- tap a trail: highlight the whole route and show its elevation profile (from the high end down)
 {
@@ -1306,7 +1566,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
   // tap detection on the map
   const cv3 = renderer.domElement; let down = null, nptr = 0;
   cv3.addEventListener('pointerdown', e => { nptr++; down = nptr === 1 ? {x: e.clientX, y: e.clientY, t: performance.now()} : null;
-    if (nptr === 1) { const p = pick(e); let k = 1; if (p) { const hx = (p.X - cx) / 1000, hz = -(p.Y - cy) / 1000, hy = p.e / 1000 * st.ex; k = Math.hypot(cam.position.x - hx, cam.position.y - hy, cam.position.z - hz) / Math.max(cam.position.distanceTo(ctl.target), 1e-3); } ctl.panSpeed = 1.6 * Math.min(40, Math.max(1, k)); } });
+    if (nptr === 1 && e.pointerType !== 'touch') { const p = pick(e); let k = 1; if (p) { const hx = (p.X - cx) / 1000, hz = -(p.Y - cy) / 1000, hy = p.e / 1000 * st.ex; k = Math.hypot(cam.position.x - hx, cam.position.y - hy, cam.position.z - hz) / Math.max(cam.position.distanceTo(ctl.target), 1e-3); } ctl.panSpeed = 1.6 * Math.min(40, Math.max(1, k)); } });
   const up = e => { nptr = Math.max(0, nptr - 1); };
   cv3.addEventListener('pointercancel', e => { up(e); down = null; });
   const tapUp = async e => {
@@ -1386,7 +1646,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
   };
   cv3.addEventListener('pointerup', tapUp);
   window.reTap = (x, y) => { down = {x, y, t: performance.now()}; nptr = 1; window.lastTap = null; tapUp({clientX:x, clientY:y}); };
-  window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2, cv3.height / 2); LM.uniforms.uEx.value = st.ex; };
+  window.routeTick = () => { LM.uniforms.uRes.value.set(cv3.width / 2 * 1.5 / RES.full, cv3.height / 2 * 1.5 / RES.full); LM.uniforms.uEx.value = st.ex; };
 }
 
 // HD photos missing (hi5.zip not there at the first start): offer to install them, only if the app finds hi5.zip in Download
@@ -1787,9 +2047,10 @@ const PP = (() => {
   const gP = new THREE.BufferGeometry(); gP.setAttribute('position', new THREE.BufferAttribute(pp, 3).setUsage(THREE.DynamicDrawUsage)); gP.setAttribute('color', new THREE.BufferAttribute(pc, 4).setUsage(THREE.DynamicDrawUsage));
   const gL = new THREE.BufferGeometry(); gL.setAttribute('position', new THREE.BufferAttribute(lp, 3).setUsage(THREE.DynamicDrawUsage)); gL.setAttribute('color', new THREE.BufferAttribute(lc, 4).setUsage(THREE.DynamicDrawUsage));
   const dc = document.createElement('canvas'); dc.width = dc.height = 32; { const x = dc.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#fff'); gr.addColorStop(.55, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }
-  const pts = new THREE.Points(gP, new THREE.PointsMaterial({size:3 * renderer.getPixelRatio(), sizeAttenuation:false, map:new THREE.CanvasTexture(dc), vertexColors:true, transparent:true, depthWrite:false}));
+  const pts = new THREE.Points(gP, new THREE.PointsMaterial({size:3 * RES.cur, sizeAttenuation:false, map:new THREE.CanvasTexture(dc), vertexColors:true, transparent:true, depthWrite:false}));
   const lns = new THREE.LineSegments(gL, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false}));
   for (const o of [pts, lns]) { o.frustumCulled = false; o.renderOrder = 4; o.visible = false; scene.add(o); }
+  RES.cb.push(() => { pts.material.size = 3 * RES.cur; });
   let last = 0, R = 0, cxv = 0, czv = 0, S = null;
   const SPD = [0, 1, 1.5, 3, 7, 7, 5];                      // fall speed (m/s) of each type; drawn 180 times faster
   function spawn(i, fill){
@@ -1935,20 +2196,20 @@ function yuBuild(){
     }
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.ShaderMaterial({uniforms: {uSize: {value: 13 * renderer.getPixelRatio()}}, transparent: true, depthWrite: false, depthTest: false,   // the coarser terrain tiles would hide them
+  const m = new THREE.ShaderMaterial({uniforms: {uSize: {value: 13 * RES.cur}}, transparent: true, depthWrite: false, depthTest: false,   // the coarser terrain tiles would hide them
     vertexShader: 'attribute vec3 color; varying vec3 vC; uniform float uSize; void main(){ vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize; }',
     fragmentShader: 'varying vec3 vC; void main(){ vec2 d = gl_PointCoord - .5; float r = length(d); if (r > .5) discard; gl_FragColor = vec4(r > .36 ? vec3(.12) : vC, 1.); }'});
   YU.pts = new THREE.Points(g, m); YU.pts.scale.y = st.ex; YU.pts.renderOrder = 6; YU.pts.frustumCulled = false; scene.add(YU.pts);
   const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(cp, 3)); g2.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g2.setIndex(new THREE.BufferAttribute(ci, 1));
   const m2 = new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, opacity: .6, side: THREE.DoubleSide, depthWrite: false});
-  m2.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z -= 0.001 * gl_Position.w;'); };
+  m2.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + PIUVICINO); };
   YU.cells = new THREE.Mesh(g2, m2); YU.cells.scale.y = st.ex; YU.cells.renderOrder = 5; YU.cells.frustumCulled = false; scene.add(YU.cells);
   yuLod(); yuText(); dirty = 3;
 }
 function yuLod(){
   if (!YU.pts) return; const D = cam.position.distanceTo(ctl.target), near = D < 6;
   if (YU.cells.visible !== near) { YU.cells.visible = near; dirty = 3; }
-  const sz = (near ? 9 : D < 30 ? 13 : 10) * renderer.getPixelRatio(); if (YU.pts.material.uniforms.uSize.value !== sz) { YU.pts.material.uniforms.uSize.value = sz; dirty = 3; }
+  const sz = (near ? 9 : D < 30 ? 13 : 10) * RES.cur; if (YU.pts.material.uniforms.uSize.value !== sz) { YU.pts.material.uniforms.uSize.value = sz; dirty = 3; }
 }
 function yuText(){
   if (!YU.d) return; const n = YU.vis.length, a = YU.vis.reduce((t, i) => t + YU.d.posti[i][3], 0);
@@ -1975,7 +2236,7 @@ $('yuOn').onclick = () => { YU.on = !YU.on; yuApply(); };
 [['yuS', v => v.toLocaleString('it-IT') + '°'], ['yuB', v => v + ' m'], ['yuT', v => v + ' m'], ['yuA', v => YAA[v].toLocaleString('it-IT') + ' m²']].forEach(([id, fmt]) => {
   $(id).addEventListener('input', e => { $(id + 'v').textContent = fmt(+e.target.value); });
   $(id).addEventListener('change', () => { if (YU.on && YU.d) yuBuild(); }); });
-setInterval(yuLod, 300);
+setInterval(yuLod, 300); RES.cb.push(yuLod);
 // ---- historical avalanches (Mappe del territorio > Valanghe storiche): perimeters of the SIVA by Arpa Piemonte (CC BY 4.0),
 // made once by territorio/valanghe_storico.py with the numbers measured on the DTM. One sampler only (phones allow 16):
 // an atlas with the whole area at 100 m on the left and, close up (< 15 km), a 20 x 20 km window of 10 m tiles on the right.
@@ -2692,7 +2953,7 @@ legend();
     // hi.json comes with the map data even without the HD photos: keep HD only if a photo is really there
     if (HI5.size) { const f = [...HI5][0].replace(':', '_'); const ok = await fetch('hi5/' + f + '.jpg', {method:'HEAD'}).then(r => r.ok).catch(() => false); if (!ok) HI5 = new Set(); }
     window.hdStato && hdStato(); hdqShow();
-    ov = build(meta, z, meta.res, H0, otex); scene.add(ov.mesh);
+    ov = mkTile(meta, meta.res, H0, otex, null, {ck:cutGrid({W:meta.w, H:meta.h, z:z.z, b:z.b}, 0, 0, meta.w, meta.h, meta.res / 1000, 600, false, CH, LV), z:z.z, b:new Uint8Array(meta.w * meta.h).fill(255), w:meta.w, h:meta.h}, -1); ov.on = true; scene.add(ov.grp); keepShaders();
     { const [t0, p0] = homeView(); ctl.target.copy(t0); cam.position.copy(p0); ctl.update(); }
     $('load').style.display = 'none';
     ztCheck();

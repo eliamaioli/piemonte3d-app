@@ -464,3 +464,17 @@ modifica Java, che spetta a Eli (vedi Issue #52).
   di "Mappe del territorio". Controllata nel browser headless: tutte le schede danno le stesse immagini e gli stessi valori al tocco.
 - Calcolo orario: `scarica.py` al posto di 6 copie della funzione di scaricamento; tolto il trasloco dell'archivio dal ramo
   `meteo` (servito una volta, 14 dic) da `storico.py`; import e variabili inutilizzati.
+
+## Motore 3D della pagina (terreno)
+
+- Riquadri: panoramica 250 m, 50 m, 5 m (`sync`/`lod`). `cutGrid` (nei worker) divide ogni riquadro in blocchi di 128 celle e calcola l'errore di quota di ogni maglia più larga (2, 4... 32 celle).
+- `lodMesh`, prima di ogni immagine: salta i blocchi fuori vista o coperti da un riquadro più fine e per gli altri sceglie la maglia più larga con errore sotto ~1 pixel (`LODQ`). Con Pendenze ed Esposizione le maglie restano più fitte.
+- Fessure: ogni blocco ha una "gonna" verso il basso e il riquadro meno dettagliato passa un poco sotto il bordo di quello più fine (`setH`).
+- Profondità normale (non logaritmica): `cam.near` segue la distanza dal terreno. Le linee sul terreno si avvicinano un poco alla camera (`PIUVICINO`).
+- Risoluzione (`RES`): la tela resta sempre a piena risoluzione. In movimento `drawScene` disegna in un'immagine più piccola (`RT`) e la ingrandisce; `resAuto` regola la misura (da 1,5 a 1) e poi il dettaglio delle maglie (`RES.q`) secondo i tempi veri. Da ferma: una sola immagine a piena risoluzione.
+- Shader del terreno: due varianti, leggera e con `#ifdef STRATI` (solo se una scheda o le curve sono accese, `stratiCheck`). `keepQ` le prepara una alla volta quando la mappa è ferma.
+- Arrivo dei dettagli: le foto si leggono nei worker insieme alle copie ridotte (mipmap) e passano alla scheda grafica a piccole strisce, anche in movimento (`pumpUploads`). Ogni riquadro nuovo parte dalla foto che copre e sfuma nella sua (`fadeIn`, `SFUMA`; non con una scheda accesa). Da ferma l'immagine piena sfuma sopra quella ridotta (`drawMix`).
+- In anticipo: durante lo zoom `lod` chiede i riquadri del punto tra le dita alla distanza a cui si arriverà tra poco; da ferma `preRead` tiene già letti i file vicini (max 70 MB, compressi). Le foto vanno sulla scheda grafica dalla copia più piccola alla più grande: il riquadro compare a metà risoluzione e poi si affina (`nitide`).
+- Tempi veri (HMD XR21, prova 5): lettura di una foto ~0,1 s, apertura a 4096 px 0,6-1,2 s, quote da 5 m fino a 1,4 s. Per questo le foto si aprono prima a 2048 px con `ImageDecoder`, il riquadro compare subito sul rilievo da 50 m (`provv`) e riceve quote (`takeOver`) e foto intera (`fullTex`) quando sono pronte. I quarti di riquadro servono solo con le foto HD accese.
+- Gesti: un dito tiene il punto toccato sotto il dito (scia a tempo, `flingStep`); due dita: zoom e rotazione attorno al punto tra le dita, oppure inclinazione. Si misurano dall'inizio del gesto, quindi non dipendono da quota, distanza o immagini al secondo. La mappa segue le dita a ogni immagine con un ritardo di ~30 ms (`gestStep`) e si ferma dolcemente. `recenter` riporta il centro della vista sul terreno. `OrbitControls` resta per mouse e touchpad.
+- Le curve di livello sono a tasto (`#cvOn`), spente di partenza. Ombre del rilievo: `uRel` 0,5.
