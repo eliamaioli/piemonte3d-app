@@ -15,6 +15,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 | Scheda | Calcolo | File letti dalla pagina | Cosa mostra |
 |---|---|---|---|
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
+| Energia solare | nella pagina (worker `soleCalc`); `territorio/sole_rilievo.py` per le montagne oltre confine | quote della mappa nel telefono; `territorio/sole/rilievo.json`, `rilievo.png` | energia del sole nel giorno scelto, dal blu al rosso, fino a 5 m |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
 | Topografia valanghifera | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
@@ -39,7 +40,7 @@ la quota di neve del modello (terzo riquadro, G). `storico.py` e gli script stes
 
 Nella pagina le schede meteo e neve usano lo stesso blocco (`layer()`: tasto, primo scaricamento, aggiornamento ogni 10 minuti,
 5 per le nuvole) e le stesse funzioni per scaricare e decodificare i PNG (`getJSON`, `getPx`, `dataTex`). Le cinque schede di
-dettaglio della neve si accendono solo dalla barra sulla mappa. Lo shader del terreno usa 16 sampler (il sedicesimo dal 17 dic 2026, Valanghe storiche): i telefoni ne accettano 16, non ne restano liberi.
+dettaglio della neve si accendono solo dalla barra sulla mappa. Lo shader del terreno usa 16 sampler (il sedicesimo dal 17 dic 2026, Valanghe storiche): i telefoni ne accettano 16, non ne restano liberi. Energia solare ha una variante sua (`SOLE`) senza il bosco.
 
 ## Meteo (ramo `meteo`)
 
@@ -464,6 +465,27 @@ modifica Java, che spetta a Eli (vedi Issue #52).
   di "Mappe del territorio". Controllata nel browser headless: tutte le schede danno le stesse immagini e gli stessi valori al tocco.
 - Calcolo orario: `scarica.py` al posto di 6 copie della funzione di scaricamento; tolto il trasloco dell'archivio dal ramo
   `meteo` (servito una volta, 14 dic) da `storico.py`; import e variabili inutilizzati.
+
+## Energia solare (Mappe del territorio > Energia solare, 25 dic 2026)
+
+Energia (kWh/m² di terreno, sul piano del versante) che ogni punto riceve dal sole in tutto il giorno scelto, **a cielo sereno**.
+Conta altezza del sole, pendenza, esposizione, quota e ombre delle montagne; non conta nuvole, alberi, case e neve (riflesso del suolo fisso al 20%).
+
+- Si calcola sul telefono in due worker (`soleCalc`), riquadro per riquadro con le quote della mappa (5 m, 50 m, 250 m), solo a mappa ferma
+  e solo mentre la scheda è accesa. Prima i riquadri da 50 m vicini, poi quelli da 5 m; intanto si vede il colore del riquadro più largo.
+- Passi di circa 20 minuti dall'alba al tramonto. `soleOmbra` percorre la griglia allontanandosi dal sole: il tempo non dipende dalla lunghezza
+  delle ombre. Le montagne lontane entrano dal bordo: griglia da 50 m fino a 6 km, da 250 m fino a 45 km. Se l'ombra arriva a metà di un passo conta la frazione.
+- Oltre confine il DTM della Regione non c'è: `territorio/sole/rilievo.png` (Copernicus GLO-90 a 250 m, `territorio/sole_rilievo.py`). Senza rete quelle montagne mancano.
+- Sole diretto e luce diffusa: modello ESRA, torbidità di Linke 2,2 d'inverno e 3,2 d'estate, che cala con la quota. La luce diffusa conta
+  l'inclinazione del versante ma non le montagne attorno, quindi in fondo alle valli strette è un po' alta.
+- Colori: cambiano scala col giorno. Blu = versante nord a 45°, rosso = la pendenza verso sud che quel giorno prende di più (a 2.000 m). I valori sono sotto la barra.
+- Shader: variante `SOLE` (come `STRATI`), una texture per riquadro (R = energia, G = ore di sole x 10). Il codice del bosco lì non c'è, quindi i sampler restano al massimo 16.
+
+Prove del 25 dic 2026. Calcolo contro raggi tracciati punto per punto (900 punti da 5 m, Monviso e alta Val Susa, tre giorni): errore mediano 0,02-0,03 kWh/m²,
+ore di sole circa 10 minuti in meno. Contro il giorno migliore dell'8-24 dicembre di 63 radiometri ARPA:
+rapporto calcolato / misurato mediano 1,03 sotto i 1.000 m e 0,95 sopra, entro ±15% in 54 su 63. Nelle 15 stazioni dove le montagne tolgono più del 7% il rapporto è 1,01
+(senza ombre sarebbe 1,14). Fuori posto la Diga del Chiotas (0,6 contro 1,7): alle coordinate della stazione le montagne coprono il sole fino a mezzogiorno
+sia nel DTM della Regione sia in Copernicus, quindi forse la posizione è imprecisa. D'estate non ci sono ancora misure in archivio per un confronto.
 
 ## Motore 3D della pagina (terreno)
 
