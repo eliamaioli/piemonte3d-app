@@ -479,11 +479,11 @@ async function loadTex(url, crop){
       const d = await wbuild(url, crop ? {img: true, url, crop} : {img: true, url}).catch(() => null);
       if (d) {
         const t = new THREE.Texture(); t.flipY = false; t.image = {width: d.W, height: d.H};
-        const glt = GL.createTexture(), strips = [];
-        [d.px, ...d.mips].forEach((a, l) => { const w = Math.max(1, d.W >> l), h = Math.max(1, d.H >> l), n = Math.max(1, Math.floor(262144 / w)), px = l ? new Uint8Array(a.buffer) : a; for (let y = 0; y < h; y += n) strips.push([y, Math.min(n, h - y), l, w, px]); });   // strisce da 1 MB
-        await new Promise(res => upq.push({glt, px: true, strips, W: d.W, H: d.H, levels: Math.floor(Math.log2(Math.max(d.W, d.H))) + 1, i: -1, res}));
+        const glt = GL.createTexture(), strips = [], lv = [d.px, ...d.mips];   // dalla copia più piccola alla foto intera: il riquadro compare già a metà risoluzione, il resto arriva dopo
+        for (let l = lv.length - 1; l >= 0; l--) { const a = lv[l], w = Math.max(1, d.W >> l), h = Math.max(1, d.H >> l), n = Math.max(1, Math.floor(262144 / w)), px = l ? new Uint8Array(a.buffer) : a; for (let y = 0; y < h; y += n) strips.push([y, Math.min(n, h - y), l, w, px, y + n >= h]); }   // strisce da 1 MB
+        const u = {glt, px: true, strips, W: d.W, H: d.H, levels: lv.length, i: -1}; await new Promise(res => { u.res = res; upq.push(u); });
         const pp = renderer.properties.get(t); pp.__webglTexture = glt; pp.__webglInit = true; pp.__version = 0;
-        t.addEventListener('dispose', () => { GL.deleteTexture(glt); renderer.properties.remove(t); });
+        t.addEventListener('dispose', () => { u.dead = true; GL.deleteTexture(glt); renderer.properties.remove(t); });
         return t;
       }
     }
@@ -506,11 +506,12 @@ async function loadTex(url, crop){
     return t;
   } catch (e) { return null; }
 }
-function pumpUploads(ms){
-  if (!upq.length) return;
+const nitide = [];   // foto che hanno appena ricevuto un livello più fine: ci si arriva in 200 ms, senza scatto
+function pumpUploads(ms, now){
+  if (!upq.length && !nitide.length) return;
   const t0 = performance.now();
   while (upq.length && performance.now() - t0 < ms) {
-    const u = upq[0];
+    const u = upq[0]; if (u.dead) { upq.shift(); continue; }
     GL.bindTexture(GL.TEXTURE_2D, u.glt);
     if (u.i < 0) {
       GL.texStorage2D(GL.TEXTURE_2D, u.levels, GL.RGBA8, u.W, u.H);
@@ -519,13 +520,16 @@ function pumpUploads(ms){
       if (ANI) GL.texParameterf(GL.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, renderer.capabilities.getMaxAnisotropy());
       u.i = 0;
     } else if (u.i < u.strips.length) {
-      const [y, b, l, w, px] = u.strips[u.i]; u.strips[u.i++] = null;
+      const [y, b, l, w, px, fine] = u.strips[u.i]; u.strips[u.i++] = null;
       GL.pixelStorei(GL.UNPACK_FLIP_Y_WEBGL, false); GL.pixelStorei(GL.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); GL.pixelStorei(GL.UNPACK_COLORSPACE_CONVERSION_WEBGL, GL.NONE); GL.pixelStorei(GL.UNPACK_ALIGNMENT, 4);
       GL.pixelStorei(GL.UNPACK_ROW_LENGTH, 0); GL.pixelStorei(GL.UNPACK_SKIP_ROWS, 0); GL.pixelStorei(GL.UNPACK_SKIP_PIXELS, 0);
-      if (u.px) GL.texSubImage2D(GL.TEXTURE_2D, l, 0, y, w, b, GL.RGBA, GL.UNSIGNED_BYTE, px, y * w * 4);
-      else { GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, GL.RGBA, GL.UNSIGNED_BYTE, b); b.close && b.close(); }
+      if (u.px) {
+        GL.texSubImage2D(GL.TEXTURE_2D, l, 0, y, w, b, GL.RGBA, GL.UNSIGNED_BYTE, px, y * w * 4);
+        if (fine) { GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_BASE_LEVEL, l); if (u.ok) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } else if (l <= 1) { u.ok = true; u.res(); } }
+      } else { GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, GL.RGBA, GL.UNSIGNED_BYTE, b); b.close && b.close(); }
     } else { if (!u.px) GL.generateMipmap(GL.TEXTURE_2D); upq.shift(); u.res(); }
   }
+  for (let i = nitide.length - 1; i >= 0; i--) { const q = nitide[i]; q.k = q.u.dead ? 0 : Math.max(0, q.k - Math.min(34, now - (q.t || now)) / 200); q.t = now; if (!q.u.dead) { GL.bindTexture(GL.TEXTURE_2D, q.u.glt); GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, q.k); } if (!q.k) nitide.splice(i, 1); }
   renderer.resetState();
 }
 async function loadPNG(url){
@@ -721,6 +725,17 @@ try {
     w.onerror = () => { WK = null; for (const j of wjobs.values()) j.rej(new Error('worker')); wjobs.clear(); };
   });
 } catch (e) { WK = null; }
+// file delle mappe già letti dalla memoria del telefono (ancora compressi, max 70 MB): quelli vicini si leggono prima che servano
+const raw = new Map(); let rawN = 0, rawB = false;
+function getRaw(u, keep){
+  const c = raw.get(u); if (c) { raw.delete(u); raw.set(u, c); return c.p; }
+  const e = {n:0, p:fetch(u).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })}; if (!keep) return e.p;
+  raw.set(u, e); e.p.then(b => { e.n = b.byteLength; rawN += e.n; for (const [k, o] of raw) { if (rawN < 7e7) break; if (o === e || !o.n) continue; raw.delete(k); rawN -= o.n; } }, () => raw.delete(u)); return e.p;
+}
+async function preRead(x, z, d){   // uno alla volta e solo quando non c'è altro da caricare
+  if (rawB || d > 60 || queue.length || busy) return; rawB = true;
+  try { for (const g of new Set(want(idx5, 5, x, z, d * .3 + 6, 9).map(t => t.g))) for (const u of ['go5/' + g + '.jpg', 'g5/' + g + '.png']) { const a = new URL(u, location.href).href; if (raw.has(a)) continue; await getRaw(a, true); return; } } catch (e) {} finally { rawB = false; }
+}
 function wbuild(key, msg){
   return wbuild0(key, msg).catch(e => {
     if (!String(e).includes('nobuf')) throw e;
@@ -736,8 +751,7 @@ function wbuild0(key, msg){
     msg.url = new URL(msg.url, location.href).href;
     const seen = wseen[wi];
     if (msg.img || !seen.includes(msg.url)) {
-      const r = await fetch(msg.url); if (!r.ok) throw new Error('http ' + r.status);
-      msg.buf = await r.arrayBuffer();
+      const b = await getRaw(msg.url, /\/go?5\//.test(msg.url)); msg.buf = raw.has(msg.url) ? b.slice(0) : b;   // al worker va una copia: l'originale resta pronto
       if (!msg.img) { seen.push(msg.url); while (seen.length > 3) seen.shift(); }
     }
     return new Promise((res, rej) => { const id = ++wseq; wjobs.set(id, {res, rej}); msg.id = id; if (!WK) return rej(new Error('noworker')); WK[wi].postMessage(msg, msg.buf ? [msg.buf] : []); });
@@ -827,7 +841,7 @@ function status(){
   const txt = n2 ? '5 m' : n1 ? '50 m' : '250 m', wait = queue.length + busy + ready.length + warm.length;
   const html = `Dettaglio attuale: <span>${txt}</span>${wait ? ' · carico ' + wait + ' riquadri…' : ''}`; if (html !== lastStatus) { lastStatus = html; $('lod').innerHTML = html; }
 }
-let lastLod = 0;
+let lastLod = 0, lodT = 0, lodD = 1;
 // HD photos on request: the button in Aerea loads the HD photo of the quadrants in view (max 4, below 2,5 km); leaving them frees them
 const HDQ = {sel:new Set(), ask:false, photo:true, d:99};
 function hdqShow(){
@@ -849,7 +863,9 @@ function lod(now){
   const t = ctl.target, d = cam.position.distanceTo(t);
   trailsLod(t, d);
   sync(L1, (d < 90 ? want(idx50, 50, t.x, t.z, d * .8 + 8, 5) : []), 50, H1, 't50/', 'o50/');
-  const w5 = d < 16 ? want(idx5, 5, t.x, t.z, d * .55 + 2, 4) : [];
+  // mentre si fa zoom si preparano i riquadri del punto tra le dita, alla distanza a cui si arriverà tra poco
+  const F = window.gestOk && zoomPoint() || t, dt = now - lodT, v = dt < 600 ? Math.log(d / lodD) / dt : 0, dz = d * Math.exp(Math.max(-1.2, Math.min(0, v * 700))); lodT = now; lodD = d; preRead(F.x, F.z, dz);
+  const w5 = dz < (L2.size ? 24 : 18) ? want(idx5, 5, F.x, F.z, Math.min(dz, 16) * .55 + 2, 4) : [];
   const L2w = [], seen = new Set(); let nhd = 0;
   w5.forEach(tt => {
     if (d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
@@ -1023,11 +1039,11 @@ function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo 
   if (anim || warm.length) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
   // foto e riquadri nuovi passano alla scheda grafica anche in movimento, ma a piccole dosi; da ferma più in fretta
-  const calm = (now || 0) - lastMove > 150; if (calm || RES.q <= 1) { pumpUploads(calm ? 8 : 1.5); if (ready.length && (calm || now - readyT > 120)) { readyT = now; ready.shift()(); dirty = Math.max(dirty, 1); } }
-  fadeStep(now || 0); if (fades.length) dirty = Math.max(dirty, 1);
+  const calm = (now || 0) - lastMove > 150; if (calm || RES.q <= 1) { pumpUploads(calm ? 8 : 1.5, now || 0); if (ready.length && (calm || now - readyT > 120)) { readyT = now; ready.shift()(); dirty = Math.max(dirty, 1); } }
+  fadeStep(now || 0); if (fades.length || nitide.length) dirty = Math.max(dirty, 1);
   const mov = (now || 0) - lastMove < 200 || !!fly;
   if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
-  const lo = mov || anim || warm.length || upq.length || ready.length || fades.length, rs = lo ? RES.mov : RES.full;
+  const lo = mov || anim || warm.length || upq.length || ready.length || fades.length || nitide.length, rs = lo ? RES.mov : RES.full;
   if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
   if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
   if (XF && RF) drawMix(now || 0);
@@ -1173,6 +1189,7 @@ function speed(){   // velocità di ogni dito (px/ms) negli ultimi 80 ms; zero s
   const now = performance.now(), h = tg.h.filter(q => now - q[0] < 80), a = h[0], b = h[h.length - 1]; if (h.length < 2 || b[0] - a[0] < 8) return tg.sm.map(() => [0, 0]);
   return b[1].map((q, i) => [(q.clientX - a[1][i].clientX) / (b[0] - a[0]), (q.clientY - a[1][i].clientY) / (b[0] - a[0])]);
 }
+const zoomPoint = () => tg && tg.mode === 'pinch' ? tg.p : null;
 function gestStep(now){
   if (!tg || !tg.raw) return; const dt = Math.min(100, Math.max(0, now - (tg.last || now - 16))); tg.last = now;
   if (tg.end) { const f = Math.exp(-dt / 90), k = 90 * (1 - f); tg.raw = tg.raw.map((q, i) => ({clientX:q.clientX + tg.vel[i][0] * k, clientY:q.clientY + tg.vel[i][1] * k})); tg.vel.forEach(v => { v[0] *= f; v[1] *= f; }); }   // dopo il rilascio il gesto si spegne dolcemente
