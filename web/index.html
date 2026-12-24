@@ -1059,6 +1059,7 @@ let dirty = 3, dirtyNm = true, lastMove = 0, tapTip = false; const camP = new TH
 const poke = () => { dirty = 3; dirtyNm = true; };
 ['input', 'click', 'change'].forEach(t => document.addEventListener(t, poke, true)); addEventListener('resize', poke);
 let resT = 0, resN = 0, resS = 0, readyT = 0;
+let deckFew = false;   // nuvole 3D in movimento: 12 strati invece di 24 (deckFollow)
 let resL = 0;   // quante immagini in ritardo (oltre 22 ms) nelle ultime 12
 function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo cala la risoluzione (e poi il dettaglio delle maglie), se avanza tempo risalgono. Dopo un calo non si riprova per un minuto.
   if (!resT) { resT = now; resN = resS = resL = 0; return; }
@@ -1084,6 +1085,7 @@ function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo 
   const mov = (now || 0) - lastMove < 200 || !!fly;
   if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
   const lo = mov || anim || warm.length || upq.some(q => !q.bg) || ready.length || fades.length || nitide.length, rs = lo ? RES.mov : RES.full;
+  if (!!lo !== deckFew) { deckFew = !!lo; if (window.deckFollow && DECK && DECK.visible) dirty = Math.max(dirty, 1); }
   if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
   if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
   if (XF && RF) drawMix(now || 0);
@@ -1830,6 +1832,7 @@ const DOW = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], MON = ['gen', 'fe
 let DECK = null;
 const CL0 = 500, CLD = 500, CLN = 13;           // cover at 500..6000 m every 500 m, then high clouds (above 6 km) drawn at 6500-7000 m
 const NSL = 24, SLD = 250, SL0 = 1250;             // flat slices every 250 m between 1.250 and 7.000 m; fog and low clouds below are drawn on the terrain (uFog)
+const NTC = 32, NMX = .9375;
 const DECKV = `uniform vec3 uC;uniform float uZ;varying vec3 vW;
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -1837,26 +1840,43 @@ void main(){vec3 p=position;p.xz=uC.xy+p.xz*uC.z;p.y=uZ/1000.;vW=p;
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 #include <logdepthbuf_vertex>
 }`;
-const DECKF = `uniform sampler2D uD;uniform vec4 uG;uniform vec3 uC;uniform float uZ,uR;varying vec3 vW;
+// Forma delle nuvole: rumore calcolato una volta sola in un'immagine ripetibile, letta 2 volte per punto (prima erano 9 rumori calcolati per ogni punto di ogni strato).
+// Le letture stanno prima dei "discard": dopo, la scheda grafica non sa più scegliere la copia ridotta giusta.
+const DECKF = `uniform sampler2D uD,uN;uniform vec4 uG;uniform vec3 uC;uniform float uZ,uR,uFew;varying vec3 vW;
 #include <common>
 #include <logdepthbuf_pars_fragment>
-float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
 void main(){
 #include <logdepthbuf_fragment>
+vec4 n1=texture2D(uN,(vW.xz*.13+vec2(uZ*.0006,-uZ*.00045))/${NTC}.);float n2=texture2D(uN,(vW.xz*.55+vec2(-uZ*.0021,uZ*.0017))/${NTC}.).r;
 vec2 uv=vec2((vW.x-uG.x)/uG.z,(vW.z-uG.y)/uG.w);if(uv.x<.01||uv.y<.01||uv.x>.99||uv.y>.99)discard;
-float dh=distance(vW.xz,uC.xy)*(.85+.3*vn(vW.xz*.07));float fade=1.-smoothstep(uR*.5,uR,dh);if(fade<.01)discard;   // horizontal, irregular edge (no circles)
-float L=clamp((uZ-${CL0}.)/${CLD}.,0.,${CLN - 1}.),L0=floor(L),L1=min(L0+1.,${CLN - 1}.);
-vec4 a0=texture2D(uD,vec2(uv.x,(L0+uv.y)/${CLN}.)),a1=texture2D(uD,vec2(uv.x,(L1+uv.y)/${CLN}.));vec4 d=mix(a0,a1,L-L0);
+float dh=distance(vW.xz,uC.xy)*(.85+.3*n1.g);float fade=1.-smoothstep(uR*.5,uR,dh);if(fade<.01)discard;   // horizontal, irregular edge (no circles)
+float L=clamp((uZ-${CL0}.)/${CLD}.,0.,${CLN - 1}.),L0=floor(L);
+vec4 d=texture2D(uD,vec2(uv.x,(L0+uv.y)/${CLN}.));if(L>L0)d=mix(d,texture2D(uD,vec2(uv.x,(L0+1.+uv.y)/${CLN}.)),L-L0);
 float cv=d.r;if(cv<.04)discard;
-float n=clamp((.65*fbm(vW.xz*.13+vec2(uZ*.0006,-uZ*.00045)+3.7)+.35*fbm(vW.xz*.55+vec2(-uZ*.0021,uZ*.0017))-.2)/.52,0.,1.);   // large shapes change slowly with height, small ones faster: edges differ between heights (no walls)
+float n=clamp((${NMX}*(.65*n1.r+.35*n2)-.2)/.52,0.,1.);   // large shapes change slowly with height, small ones faster: edges differ between heights (no walls)
 float a=smoothstep(1.-cv-.16,1.-cv+.24,n)*smoothstep(.04,.3,cv);if(a<.02)discard;
 float above=d.g;                                   // cloud above this point: darker underneath, bright on top
 float lit=(1.-.55*above)*(.88+.12*smoothstep(1.-cv,1.-cv+.4,n));
 float under=step(cameraPosition.y,vW.y);          // seen from below: grey base, so it stands out against the sky
 vec3 col=mix(vec3(.97,.98,1.)*lit,vec3(.50,.53,.58)*(.75+.25*(1.-above)),under);
-gl_FragColor=vec4(col,a*(.34+.16*under)*fade*(L>11.5?.55:1.));}`;
+a*=(.34+.16*under)*fade*(L>11.5?.55:1.);
+gl_FragColor=vec4(col,a*(1.+uFew*(1.-a)));}`;   // uFew = 1: metà strati, ognuno denso come due
+// immagine del rumore: R = 4 ottave (0..NMX), G = una sola ottava larga per il bordo; NTC celle per lato, poi si ripete
+function deckNoise(){
+  const S = 1024, gl2 = renderer.capabilities.isWebGL2, ch = gl2 ? 2 : 4, v = new Float32Array(S * S), d = new Uint8Array(S * S * ch);
+  let sd = 7; const rnd = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };   // sempre la stessa sequenza: le nuvole non cambiano forma a ogni avvio
+  const oct = (n, amp, out) => {   // rumore a celle n x n che si ripete, sommato a out
+    const g = new Float32Array(n * n), i0 = new Uint16Array(S), i1 = new Uint16Array(S), w = new Float32Array(S), o = rnd() * n;
+    for (let k = 0; k < n * n; k++) g[k] = rnd() * amp;
+    for (let x = 0; x < S; x++) { const p = x * n / S + o, i = Math.floor(p), f = p - i; i0[x] = i % n; i1[x] = (i + 1) % n; w[x] = f * f * (3 - 2 * f); }
+    for (let y = 0; y < S; y++) { const a = i0[y] * n, b = i1[y] * n, q = w[y];
+      for (let x = 0; x < S; x++) { const l = i0[x], r = i1[x], u = w[x], A = g[a + l] + (g[a + r] - g[a + l]) * u, B = g[b + l] + (g[b + r] - g[b + l]) * u; out[y * S + x] += A + (B - A) * q; } }
+  };
+  for (let k = 0, a = .5; k < 4; k++, a /= 2) oct(NTC << k, a, v);
+  const e = new Float32Array(S * S); oct(17, 1, e);
+  for (let k = 0; k < S * S; k++) { d[k * ch] = Math.round(v[k] / NMX * 255); d[k * ch + 1] = Math.round(e[k] * 255); }
+  const t = new THREE.DataTexture(d, S, S, gl2 ? THREE.RGFormat : THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
 // texture gw x (gh*13): block L = cover at height L (R; block 12 = high clouds) and cover piled above it (G, 3 full levels = 1)
 function deckTexture(s){
   const g = ZT.g, W = s.cw, H = s.ch, N = W * H, f = g.gw / W, d = new Uint8Array(N * CLN * 4);   // high clouds (hc) are on the 2,5 km grid
@@ -1869,10 +1889,10 @@ function deckShow(s){
   const g = ZT.g, W = g.gw * g.res / 1000, H = g.gh * g.res / 1000;
   if (!DECK) {
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);   // unit square, moved and scaled around the view every frame
-    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()}; DECK.userData.r = {value:30};
+    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()}; DECK.userData.r = {value:30}; DECK.userData.few = {value:0}; const uN = {value:deckNoise()};
     const uG = {value:new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, W, H)};
     for (let k = 0; k < NSL; k++) {
-      const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uG, uC:DECK.userData.c, uR:DECK.userData.r, uZ:{value:SL0 + k * SLD}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
+      const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uN, uFew:DECK.userData.few, uG, uC:DECK.userData.c, uR:DECK.userData.r, uZ:{value:SL0 + k * SLD}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.z = SL0 + k * SLD; DECK.add(m);
     }
     scene.add(DECK);
@@ -1891,7 +1911,8 @@ function deckFollow(){
   const ah = top ? 0 : R * .45;
   DECK.userData.c.value.set(ctl.target.x + dfw.x * ah, ctl.target.z + dfw.z * ah, S); DECK.userData.r.value = top ? 1e6 : R;
   const camZ = cam.position.y * 1000;
-  DECK.children.forEach((m, k) => { m.visible = D < 120 || k % 2 === 0; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
+  const far = D >= 120, few = deckFew && !far; DECK.userData.few.value = few ? 1 : 0;   // gli strati dispari cadono sulle quote del modello: una lettura in meno
+  DECK.children.forEach((m, k) => { m.visible = far ? k % 2 === 0 : !few || k % 2 === 1; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
 }
 // day pill, ruler band and title for step s (cheap: also called at every ruler move)
 function ztDay(s){
