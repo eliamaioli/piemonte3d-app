@@ -473,15 +473,15 @@ const H2 = holesU();
 const cv = document.createElement('canvas'), cx2d = cv.getContext('2d', {willReadFrequently:true});
 // Photos go to the video card in strips of 512 rows spread over several frames (no long freezes)
 const GL = renderer.getContext(), ANI = renderer.extensions.get('EXT_texture_filter_anisotropic'), upq = [];
-async function loadTex(url, crop){
+async function loadTex(url, crop, half, bg){   // bg: in sottofondo, a mappa ferma, senza abbassare la risoluzione dello schermo;   // half: lato ridotto (le foto da 4096 si aprono prima a 2048, vedi fullTex)
   try {
     if (renderer.capabilities.isWebGL2 && WK) {
-      const d = await wbuild(url, crop ? {img: true, url, crop} : {img: true, url}).catch(() => null);
+      const d = await wbuild(url, crop ? {img: true, url, crop} : {img: true, url, half}).catch(() => null);
       if (d) {
         const t = new THREE.Texture(); t.flipY = false; t.image = {width: d.W, height: d.H};
         const glt = GL.createTexture(), strips = [], lv = [d.px, ...d.mips];   // dalla copia più piccola alla foto intera: il riquadro compare già a metà risoluzione, il resto arriva dopo
         for (let l = lv.length - 1; l >= 0; l--) { const a = lv[l], w = Math.max(1, d.W >> l), h = Math.max(1, d.H >> l), n = Math.max(1, Math.floor(262144 / w)), px = l ? new Uint8Array(a.buffer) : a; for (let y = 0; y < h; y += n) strips.push([y, Math.min(n, h - y), l, w, px, y + n >= h]); }   // strisce da 1 MB
-        const u = {glt, px: true, strips, W: d.W, H: d.H, levels: lv.length, i: -1}; await new Promise(res => { u.res = res; upq.push(u); });
+        const u = {glt, px: true, strips, W: d.W, H: d.H, levels: lv.length, i: -1, bg}; await new Promise(res => { u.res = res; upq.push(u); });
         const pp = renderer.properties.get(t); pp.__webglTexture = glt; pp.__webglInit = true; pp.__version = 0;
         t.addEventListener('dispose', () => { u.dead = true; GL.deleteTexture(glt); renderer.properties.remove(t); });
         return t;
@@ -511,7 +511,7 @@ function pumpUploads(ms, now){
   if (!upq.length && !nitide.length) return;
   const t0 = performance.now();
   while (upq.length && performance.now() - t0 < ms) {
-    const u = upq[0]; if (u.dead) { upq.shift(); continue; }
+    const u = upq.find(q => !q.bg) || upq[0], via = () => upq.splice(upq.indexOf(u), 1); if (u.dead) { via(); u.res(); continue; }
     GL.bindTexture(GL.TEXTURE_2D, u.glt);
     if (u.i < 0) {
       GL.texStorage2D(GL.TEXTURE_2D, u.levels, GL.RGBA8, u.W, u.H);
@@ -525,9 +525,9 @@ function pumpUploads(ms, now){
       GL.pixelStorei(GL.UNPACK_ROW_LENGTH, 0); GL.pixelStorei(GL.UNPACK_SKIP_ROWS, 0); GL.pixelStorei(GL.UNPACK_SKIP_PIXELS, 0);
       if (u.px) {
         GL.texSubImage2D(GL.TEXTURE_2D, l, 0, y, w, b, GL.RGBA, GL.UNSIGNED_BYTE, px, y * w * 4);
-        if (fine) { GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_BASE_LEVEL, l); if (u.ok) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } else if (l <= 1) { u.ok = true; u.res(); } }
+        if (fine) { GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_BASE_LEVEL, l); if (u.ok) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } else if (l <= (u.bg ? 0 : 1)) { u.ok = true; if (u.bg) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } u.res(); } }
       } else { GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, GL.RGBA, GL.UNSIGNED_BYTE, b); b.close && b.close(); }
-    } else { if (!u.px) GL.generateMipmap(GL.TEXTURE_2D); upq.shift(); u.res(); }
+    } else { if (!u.px) GL.generateMipmap(GL.TEXTURE_2D); via(); u.res(); }
   }
   for (let i = nitide.length - 1; i >= 0; i--) { const q = nitide[i]; q.k = q.u.dead ? 0 : Math.max(0, q.k - Math.min(34, now - (q.t || now)) / 200); q.t = now; if (!q.u.dead) { GL.bindTexture(GL.TEXTURE_2D, q.u.glt); GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, q.k); } if (!q.k) nitide.splice(i, 1); }
   renderer.resetState();
@@ -569,7 +569,7 @@ function cutGrid(G, x0, y0, cw, ch, r, sk, hb, CH, LV){
     // errore massimo di quota (m) di ogni maglia più larga
     const err = [0];
     for (let l = 1; l < LV.length; l++) {
-      const S = LV[l], t = S > 8 ? 2 : 1; let mx = 0;
+      const S = LV[l], t = S > 2 ? S / 4 : 1; let mx = 0;
       for (let j = 0; j < nh - 1; j += S) for (let k = 0; k < nw - 1; k += S) {
         const kb = Math.min(nw - 1, k + S), jb = Math.min(nh - 1, j + S), a = p[(j*nw+k)*4+1], b = p[(j*nw+kb)*4+1], c = p[(jb*nw+k)*4+1], d = p[(jb*nw+kb)*4+1];
         for (let y = j; y <= jb; y += t) { const v = (y - j) / (jb - j), A = a + (c - a) * v, B = b + (d - b) * v, w = (B - A) / (kb - k);
@@ -633,7 +633,7 @@ function lodMesh(q){
     }
   };
   tile(ov); for (const e of L1.values()) tile(e.v); for (const e of L2.values()) tile(e.v); LODQ.tri = tri;
-  let n = performance.now() - lastMove < 200 ? 4 : 12; while (n > 0 && warm.length) {
+  let n = performance.now() - lastMove < 200 ? 6 : 20; while (n > 0 && warm.length) {
     const w = warm[0]; if (w.dead()) { warm.shift(); continue; }
     while (n > 0 && w.v.up < w.v.ck.length) { w.v.ck[w.v.up++].m.visible = true; n--; }
     if (w.v.up >= w.v.ck.length) { if (n > 0) { warm.shift(); w.v.on = true; w.done(); } break; }
@@ -681,9 +681,10 @@ const cache = new Map();
 async function grid(url, buf){
   if (cache.has(url)) { const c = cache.get(url); cache.delete(url); cache.set(url, c); return c; }
   if (!buf) throw new Error('nobuf');
-  const bmp = await createImageBitmap(new Blob([buf]), {colorSpaceConversion:'none', premultiplyAlpha:'none'});
-  const W = bmp.width, H = bmp.height, oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently:true});
-  c2.drawImage(bmp, 0, 0); const px = c2.getImageData(0, 0, W, H).data; bmp.close && bmp.close();
+  let W, H, px = null;
+  if (self.ImageDecoder) try { const dc = new ImageDecoder({data: buf.slice(0), type: 'image/png', colorSpaceConversion: 'none'}), f = (await dc.decode()).image; W = f.displayWidth; H = f.displayHeight; const q = new Uint8Array(W * H * 4); await f.copyTo(q, {format: 'RGBA', layout: [{offset: 0, stride: W * 4}]}); f.close(); dc.close(); px = q; } catch (e) { px = null; }
+  if (!px) { const bmp = await createImageBitmap(new Blob([buf]), {colorSpaceConversion:'none', premultiplyAlpha:'none'}); W = bmp.width; H = bmp.height; const oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently:true});
+    c2.drawImage(bmp, 0, 0); px = c2.getImageData(0, 0, W, H).data; bmp.close && bmp.close(); }
   const n = W * H, z = new Float32Array(n), b = new Uint8Array(n);
   for (let i = 0, q = 0; i < n; i++, q += 4) { const v = px[q] * 256 + px[q+1]; z[i] = v ? v / 2 : NaN; b[i] = px[q+2]; }
   const g = {W, H, z, b}; cache.set(url, g); while (cache.size > 4) cache.delete(cache.keys().next().value);
@@ -693,10 +694,18 @@ onmessage = async ev => {
   const m = ev.data;
   if (m.img) {
     try {
-      const bmp = await createImageBitmap(new Blob([m.buf]), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
-      const cr = m.crop || [0, 0, bmp.width, bmp.height], W = cr[2], H = cr[3], oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently: true});
-      c2.drawImage(bmp, cr[0], cr[1], W, H, 0, 0, W, H); bmp.close && bmp.close();
-      const px = c2.getImageData(0, 0, W, H).data, mips = [], tr = [px.buffer];   // anche le copie ridotte (mipmap) si fanno qui: sulla scheda grafica bloccavano la mappa
+      let W, H, px = null; const mips = [];
+      // ImageDecoder apre il JPEG direttamente a metà misura (m.half = lato voluto) e senza passare da un canvas: circa 5 volte più veloce
+      if (!m.crop && self.ImageDecoder) try {
+        const dc = new ImageDecoder(Object.assign({data: m.buf.slice(0), type: 'image/jpeg', colorSpaceConversion: 'none'}, m.half ? {desiredWidth: m.half, desiredHeight: m.half} : {}));
+        const f = (await dc.decode()).image; W = f.displayWidth; H = f.displayHeight; const q = new Uint8Array(W * H * 4); await f.copyTo(q, {format: 'RGBA', layout: [{offset: 0, stride: W * 4}]}); f.close(); dc.close(); px = q;
+      } catch (e) { px = null; }
+      if (!px) {
+        const o = {premultiplyAlpha: 'none', colorSpaceConversion: 'none'}; if (m.half) { o.resizeWidth = o.resizeHeight = m.half; o.resizeQuality = 'low'; }
+        const bmp = await createImageBitmap(new Blob([m.buf]), o), cr = m.crop || [0, 0, bmp.width, bmp.height]; W = cr[2]; H = cr[3];
+        const oc = new OffscreenCanvas(W, H), c2 = oc.getContext('2d', {willReadFrequently: true}); c2.drawImage(bmp, cr[0], cr[1], W, H, 0, 0, W, H); bmp.close && bmp.close(); px = c2.getImageData(0, 0, W, H).data;
+      }
+      const tr = [px.buffer];   // anche le copie ridotte (mipmap) si fanno qui: sulla scheda grafica bloccavano la mappa
       for (let w = W, h = H, s = new Int32Array(px.buffer), l = 0; w > 1 || h > 1; l++) {
         const w2 = Math.max(1, w >> 1), h2 = Math.max(1, h >> 1), d = new Int32Array(w2 * h2), dx = w > 1 ? 1 : 0, dy = h > 1 ? w : 0;
         for (let y = 0, o = 0; y < h2; y++) for (let x = 0, i = (dy ? 2 * y : 0) * w; x < w2; x++, i += 2) { const a = s[i], b = s[i + dx], c = s[i + dy], e = s[i + dx + dy], p = (a | b) - (((a ^ b) & -16843010) >>> 1), q = (c & e) + (((c ^ e) & -16843010) >>> 1); d[o++] = l & 1 ? (p & q) + (((p ^ q) & -16843010) >>> 1) : (p | q) - (((p ^ q) & -16843010) >>> 1); }
@@ -716,10 +725,10 @@ onmessage = async ev => {
     postMessage({id: m.id, z, b, ck, w: cw, h: ch}, tr);
   } catch (e) { postMessage({id: m.id, err: String(e)}); }
 };`;
-let WK = null; const wjobs = new Map(); let wseq = 0; const wseen = [[], [], [], []]; let wimg = 0;
+let WK = null; const wjobs = new Map(); let wseq = 0; const wseen = [[], [], [], [], [], []]; let wimg = 0;
 try {
   const u = URL.createObjectURL(new Blob([WSRC], {type: 'text/javascript'}));
-  WK = [new Worker(u), new Worker(u), new Worker(u), new Worker(u)];
+  WK = [0, 1, 2, 3, 4, 5].map(() => new Worker(u));
   WK.forEach(w => {
     w.onmessage = ev => { const j = wjobs.get(ev.data.id); if (!j) return; wjobs.delete(ev.data.id); ev.data.err ? j.rej(new Error(ev.data.err)) : j.res(ev.data); };
     w.onerror = () => { WK = null; for (const j of wjobs.values()) j.rej(new Error('worker')); wjobs.clear(); };
@@ -746,7 +755,7 @@ function wbuild(key, msg){
 function wbuild0(key, msg){
   if (!WK) return Promise.reject(new Error('noworker'));
   let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
-  const wi = msg.img ? 2 + (wimg++ & 1) : Math.abs(h) % 2;   // due per le quote, due per le foto
+  const wi = msg.img ? 3 + wimg++ % 3 : Math.abs(h) % 3;   // tre per le quote, tre per le foto
   return (async () => {
     msg.url = new URL(msg.url, location.href).href;
     const seen = wseen[wi];
@@ -761,7 +770,7 @@ function wbuild0(key, msg){
 const gtc = new Map();
 function groupTex(g){
   if (gtc.has(g)) { const c = gtc.get(g); gtc.delete(g); gtc.set(g, c); return c.p; }
-  const c = {p: loadTex('go5/' + g + '.jpg').then(tex => { if (tex) tex.userData.shared = true; c.tex = tex; return tex; })};
+  const c = {p: loadTex('go5/' + g + '.jpg', null, 2048).then(tex => { if (tex) { tex.userData.shared = true; tex.userData.meta = tex.image.width === 2048; } c.tex = tex; return tex; })};
   gtc.set(g, c);
   while (gtc.size > 5) {
     const [old, oc] = gtc.entries().next().value;
@@ -771,6 +780,35 @@ function groupTex(g){
   }
   return c.p;
 }
+// quando tutto il resto è pronto e si è vicini, le foto aperte a metà misura passano a quella intera (una alla volta, dalla più vicina)
+let fullB = false;
+async function fullTex(){
+  if (fullB || queue.length || busy || ready.length || upq.length || warm.length || fades.length || !WK) return;
+  const tg = ctl.target; if (cam.position.distanceTo(tg) > 14) return;
+  const l = [...L2.values()].filter(e => e.v && e.v.mat.map.userData.meta).sort((a, b) => rdist(sceneRect(a.t, 5), tg.x, tg.z) - rdist(sceneRect(b.t, 5), tg.x, tg.z)); if (!l.length) return;
+  fullB = true; const g = l[0].t.g, old = l[0].v.mat.map; old.userData.meta = false;
+  try {
+    const tex = await loadTex('go5/' + g + '.jpg', null, 0, true); if (!tex) return; tex.userData.shared = true; let use = false;
+    for (const e of L2.values()) for (const v of [e.v, e.nv]) if (v && v.mat.map === old) { v.mat.map = tex; use = true; }
+    const c = gtc.get(g); if (c && c.tex === old) { c.tex = tex; c.p = Promise.resolve(tex); use = true; }
+    if (use) { old.dispose(); if (!c || c.tex !== tex) tex.userData.orphan = true; } else tex.dispose();
+    dirty = Math.max(dirty, 1);
+  } finally { fullB = false; }
+}
+// La foto è pronta molto prima delle quote da 5 m: intanto il riquadro si mostra sul rilievo da 50 m già in memoria (pochi millisecondi)
+function provv(job, tex, uvo){
+  const e = job.e, t = e.t; if (e.dead || e.v || e.nv) return;
+  const N = (t.w - 1) / 10 + 1, z = new Float32Array(N * N), b = new Uint8Array(N * N).fill(255), r = .05, ox = (t.x0 - cx) / 1000 + .0025, oz = -(t.y0 - cy) / 1000 + .0025, l = [...[...L1.values()].map(q => q.v).filter(Boolean), ov];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let h = null; for (const v of l) if ((h = hAt(v, ox + i * r, oz + j * r))) break; z[j * N + i] = h ? h[0] : NaN; }
+  const v = mkTile({x0: t.x0 - 22.5, y0: t.y0 + 22.5}, 50, job.H, tex, {ou: uvo.ou + .5 * uvo.s, ov: uvo.ov + .5 * uvo.s, s: uvo.s * 10, sv: uvo.s * 10}, {ck: cutGrid({W: N, H: N, z, b}, 0, 0, N, N, r, 60, false, CH, LV), z, b, w: N, h: N}, -3);
+  scene.add(v.grp); e.nv = v; v.prov = true;
+  warm.unshift({v, dead: () => e.dead || e.nv !== v, done: () => { if (![...job.L.values()].some(o => o !== e && o.stale && o.v && o.t.f === t.f)) fadeIn(v); e.v = v; e.nv = null; holes(); poke(); }});
+}
+// il riquadro definitivo prende il posto del provvisorio e continua la sua dissolvenza
+function takeOver(p, v){
+  const q = fades.find(f => f.v === p); if (q) { const a = p.mat.userData.fd, b = v.mat.userData.fd; for (let i = 0; i < 4; i++) { b.uFm.value[i] = a.uFm.value[i]; b.uFo.value[i].copy(a.uFo.value[i]); b.uFr.value[i].copy(a.uFr.value[i]); } b.uFa.value = a.uFa.value; q.v = v; }
+  freeTile(p);
+}
 async function jobW(job){
   const t = job.e.t;
   if (job.res === 5) {
@@ -779,8 +817,9 @@ async function jobW(job){
     let uvo = hd ? null : {ou: c0x / G, ov: c0y / G, s: 1 / G}, hcrop = null;
     if (hd && q) { const HW = 4096, f = HW / 1001, X0 = Math.floor(qo[0] * f), Y0 = Math.floor(qo[1] * f), Wq = Math.min(HW - X0, Math.ceil(501 * f) + 2), Hq = Math.min(HW - Y0, Math.ceil(501 * f) + 2);
       hcrop = [X0, Y0, Wq, Hq]; uvo = {ou: (qo[0] * f - X0) / Wq, ov: (qo[1] * f - Y0) / Hq, s: f / Wq, sv: f / Hq}; }
-    const [d, tex] = await Promise.all([wbuild(t.g, {url: 'g5/' + t.g + '.png', crop: [c0x, c0y, cs, cs], r: .005, sk: 40, bs: true, CH, LV}),
-      hd ? loadTex('hi5/' + t.f.replace(':', '_') + '.jpg', hcrop).then(x => x || groupTex(t.g)) : groupTex(t.g)]);
+    const photo = hd ? loadTex('hi5/' + t.f.replace(':', '_') + '.jpg', hcrop).then(x => x || groupTex(t.g)) : groupTex(t.g);
+    if (!hd) photo.then(tex => { if (tex) ready.push(() => provv(job, tex, uvo)); });
+    const [d, tex] = await Promise.all([wbuild(t.g, {url: 'g5/' + t.g + '.png', crop: [c0x, c0y, cs, cs], r: .005, sk: 40, bs: true, CH, LV}), photo]);
     if (!uvo || (hd && (!tex || tex.userData.shared))) uvo = {ou: c0x / G, ov: c0y / G, s: 1 / G};   // manca la foto HD: si usa quella del blocco
     uvo = {ou: uvo.ou + .5 * uvo.s, ov: uvo.ov + .5 * (uvo.sv || uvo.s), s: uvo.s, sv: uvo.sv || uvo.s};
     d.uvo = uvo;
@@ -811,13 +850,14 @@ async function loadTrails(e){
 }
 function pump(){
   if (queue.length > 1) { const tg = ctl.target; const pr = j => rdist(sceneRect(j.e.t, j.res), tg.x, tg.z); queue.sort((a, b) => pr(a) - pr(b)); }
-  while (busy < 3 && queue.length) {
+  while (busy < 5 && queue.length) {
     const job = queue.shift(); if (job.e.dead) continue; busy++;
     jobW(job).then(([d, tex]) => { ready.push(() => {
       if (job.e.dead) { if (tex && !tex.userData.shared) tex.dispose(); return; }
+      if (job.e.nv) freeTile(job.e.nv);   // provvisorio non ancora mostrato
       const e = job.e, v = e.nv = mkTile(e.t, job.res, job.H, tex, d.uvo, d, job.res === 5 ? -3 : -2); scene.add(v.grp);
       warm.push({v, dead:() => e.dead || e.nv !== v, done:() => {
-        if (![...job.L.values()].some(o => o !== e && o.stale && o.v && o.t.f === e.t.f)) fadeIn(v);   // se cambia solo la foto (HD) non si riparte da quella sfocata
+        const p = e.v; if (p) takeOver(p, v); else if (![...job.L.values()].some(o => o !== e && o.stale && o.v && o.t.f === e.t.f)) fadeIn(v);   // se cambia solo la foto (HD) non si riparte da quella sfocata
         e.v = v; e.nv = null;
         for (const [k2, e2] of job.L) if (e2 !== e && e2.stale && e2.t.f === e.t.f) rmEntry(job.L, k2, e2);
         holes(); status(); poke();
@@ -868,7 +908,7 @@ function lod(now){
   const w5 = dz < (L2.size ? 24 : 18) ? want(idx5, 5, F.x, F.z, Math.min(dz, 16) * .55 + 2, 4) : [];
   const L2w = [], seen = new Set(); let nhd = 0;
   w5.forEach(tt => {
-    if (d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
+    if ((HDQ.ask || [...HDQ.sel].some(k => k.startsWith(tt.f + '#'))) && d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
       const qs = [];
       for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) { const qt = Object.assign(Object.create(tt), {q: [qx, qy], x0: tt.x0 + qx * 2500, y0: tt.y0 - qy * 2500, w: 501, h: 501}); qt.dd = rdist(sceneRect(qt, 5), t.x, t.z); qs.push(qt); }
       qs.sort((a, b) => a.dd - b.dd).forEach(qt => { const k = tt.f + '#' + qt.q.join(''), inV = qt.dd < d * .8 + .2;
@@ -1039,11 +1079,11 @@ function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo 
   if (anim || warm.length) dirty = Math.max(dirty, 1);
   if (!cam.position.equals(camP) || !cam.quaternion.equals(camQ)) { camP.copy(cam.position); camQ.copy(cam.quaternion); poke(); lastMove = now || 0; if (tapTip && cam.position.distanceTo(tapTip) > cam.position.distanceTo(ctl.target) * .02) { $('tip').style.display = 'none'; tapTip = false; } }
   // foto e riquadri nuovi passano alla scheda grafica anche in movimento, ma a piccole dosi; da ferma più in fretta
-  const calm = (now || 0) - lastMove > 150; if (calm || RES.q <= 1) { pumpUploads(calm ? 8 : 1.5, now || 0); if (ready.length && (calm || now - readyT > 120)) { readyT = now; ready.shift()(); dirty = Math.max(dirty, 1); } }
-  fadeStep(now || 0); if (fades.length || nitide.length) dirty = Math.max(dirty, 1);
+  const calm = (now || 0) - lastMove > 150; if (calm || RES.q <= 1) { pumpUploads(calm ? 8 : 2.5, now || 0); if (ready.length && (calm || now - readyT > 120)) { readyT = now; ready.shift()(); dirty = Math.max(dirty, 1); } }
+  if (calm) fullTex(); fadeStep(now || 0); if (fades.length || nitide.length) dirty = Math.max(dirty, 1);
   const mov = (now || 0) - lastMove < 200 || !!fly;
   if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
-  const lo = mov || anim || warm.length || upq.length || ready.length || fades.length || nitide.length, rs = lo ? RES.mov : RES.full;
+  const lo = mov || anim || warm.length || upq.some(q => !q.bg) || ready.length || fades.length || nitide.some(q => !q.u.bg), rs = lo ? RES.mov : RES.full;
   if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
   if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
   if (XF && RF) drawMix(now || 0);
