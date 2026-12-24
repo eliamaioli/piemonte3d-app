@@ -525,7 +525,7 @@ function pumpUploads(ms, now){
       GL.pixelStorei(GL.UNPACK_ROW_LENGTH, 0); GL.pixelStorei(GL.UNPACK_SKIP_ROWS, 0); GL.pixelStorei(GL.UNPACK_SKIP_PIXELS, 0);
       if (u.px) {
         GL.texSubImage2D(GL.TEXTURE_2D, l, 0, y, w, b, GL.RGBA, GL.UNSIGNED_BYTE, px, y * w * 4);
-        if (fine) { GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_BASE_LEVEL, l); if (u.ok) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } else if (l <= (u.bg ? 0 : 1)) { u.ok = true; if (u.bg) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } u.res(); } }
+        if (fine) { GL.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_BASE_LEVEL, l); if (u.ok) { GL.texParameterf(GL.TEXTURE_2D, GL.TEXTURE_MIN_LOD, 1); nitide.push({u, k:1}); } else if (l <= (u.bg ? 0 : 1)) { u.ok = true; u.res(); } }
       } else { GL.texSubImage2D(GL.TEXTURE_2D, 0, 0, y, GL.RGBA, GL.UNSIGNED_BYTE, b); b.close && b.close(); }
     } else { if (!u.px) GL.generateMipmap(GL.TEXTURE_2D); via(); u.res(); }
   }
@@ -1083,7 +1083,7 @@ function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo 
   if (calm) fullTex(); fadeStep(now || 0); if (fades.length || nitide.length) dirty = Math.max(dirty, 1);
   const mov = (now || 0) - lastMove < 200 || !!fly;
   if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
-  const lo = mov || anim || warm.length || upq.some(q => !q.bg) || ready.length || fades.length || nitide.some(q => !q.u.bg), rs = lo ? RES.mov : RES.full;
+  const lo = mov || anim || warm.length || upq.some(q => !q.bg) || ready.length || fades.length || nitide.length, rs = lo ? RES.mov : RES.full;
   if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
   if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
   if (XF && RF) drawMix(now || 0);
