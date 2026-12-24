@@ -2347,13 +2347,17 @@ function vpAt(X, Y){   // bits of the estimate under the point
   if (VP.win && U.uVn.value) { const c = Math.floor((X - VA.x0) / 10), r = Math.floor((VA.y0 - Y) / 10); if (c >= 0 && r >= 0 && c < 2000 && r < 2000) return VP.win[r * 2000 + c]; }
   const k = cellAt(VA.d.v100, X, Y); return k < 0 ? 0 : VP.ov[k];
 }
+function vpText(){   // also when the bulletin has already loaded the data
+  const v = VP.d.verifica || {};
+  $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove arrivano le valanghe frequenti partite da lì (più lontano dove il terreno le incanala e le lascia correre, come nelle valanghe vere); spunta la casella per vedere anche fin dove arrivano quelle rare ed eccezionali, il caso peggiore.`
+      + (v.ritrovate ? ` Provata su ${v.valli || 'valli'} tenute da parte: ritrova ${Math.round(v.ritrovate / 10)} valanghe note su 10 segnando come distacco il ${Math.round(v.terreno)}% del terreno di montagna.` : '')
+      + ` Non dice se oggi c'è pericolo. Tocca la mappa per il livello.<br><b>${VP.d.avviso}</b>`;
+}
 function vpApply(){
   $('vpOn').setAttribute('aria-pressed', VP.on); $('vpbox').hidden = !VP.on; U.uVp.value = VP.on && VP.ov ? 1 : 0;
-  if (VP.on && !VP.ov && !VP.load) { $('vpInfo').textContent = 'Scarico le possibili valanghe…';
-    VP.load = vpLoad().then(() => { const v = VP.d.verifica || {};
-      $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove arrivano le valanghe frequenti partite da lì (più lontano dove il terreno le incanala e le lascia correre, come nelle valanghe vere); spunta la casella per vedere anche fin dove arrivano quelle rare ed eccezionali, il caso peggiore.`
-        + (v.ritrovate ? ` Provata su ${v.valli || 'valli'} tenute da parte: ritrova ${Math.round(v.ritrovate / 10)} valanghe note su 10 segnando come distacco il ${Math.round(v.terreno)}% del terreno di montagna.` : '')
-        + ` Non dice se oggi c'è pericolo. Tocca la mappa per il livello.<br><b>${VP.d.avviso}</b>`; vpApply(); })
+  if (VP.on && VP.d) vpText();
+  else if (VP.on && !VP.load) { $('vpInfo').textContent = 'Scarico le possibili valanghe…';
+    VP.load = vpLoad().then(vpApply)
       .catch(err => { $('vpInfo').textContent = 'Possibili valanghe non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }
   dirty = 3;
 }
