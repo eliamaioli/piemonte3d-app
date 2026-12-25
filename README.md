@@ -521,13 +521,20 @@ Rocca dell'Abisso (-0,6), Sestriere Banchetta (-0,4) e Gran Vaudala (-0,4). I ra
 
 - Il file di un giorno dice, ogni ora e ogni 4 km, che parte dell'energia passa (k = energia con le nuvole / energia a cielo sereno) e la quota della cima delle nuvole.
 - Giorni finiti: Meteosat (EUMETView, © EUMETSAT), maschera e cima delle nuvole due volte l'ora; quanto sole passa dipende dalla cima (`TRASP`), poi si corregge
-  col rapporto misurato / calcolato dei radiometri ARPA vicini. L'archivio dei radiometri parte dall'8 dic 2026: i giorni prima hanno solo il satellite.
+  ora per ora con i radiometri ARPA (`correggi`): la differenza fra k misurato e k del satellite si sparge attorno alle stazioni, prima su 40 km e poi su 12 km. L'archivio dei radiometri parte dall'8 dic 2026: i giorni prima hanno solo il satellite.
 - Oggi: satellite fino all'ultima immagine, poi previsione. Prossimi 5 giorni: radiazione prevista da ECMWF IFS (copia Open-Meteo su AWS).
 - La pagina arriva a 10 giorni fa: ogni giro calcola i giorni che mancano (`INDIETRO`), quindi il primo giro li riempie tutti. I file più vecchi restano nell'archivio.
-- Nella pagina (`soleNuv`, `soleCalc`): la luce diretta cala come (k - 0,38 (1 - k))^2,5 (CM SAF), il resto è diffusa. Chi sta sopra la cima delle nuvole è a cielo sereno
+- Nella pagina (`soleNuv`, `soleCalc`): la luce diretta cala come (k - 0,38 (1 - k))^2,5 (CM SAF), il resto è diffusa. Chi sta sopra la cima delle nuvole ha un k suo (canale B)
   (non per la previsione, che non dà la cima). Con le nuvole le ore di sole contano sopra 120 W/m² di diretta.
-- La scala dei colori va dalla zona di montagna più coperta alla più serena di quel giorno: due giorni diversi hanno scale diverse.
+- La scala dei colori va dalle zone più coperte alle più serene di quel giorno (la pianura conta in piano): due giorni diversi hanno scale diverse.
 
 Verifica sui radiometri ARPA, 8-24 dic 2026, energia del giorno (kWh/m²): errore medio 0,76 a cielo sereno, 0,30 col solo Meteosat, 0,21 con Meteosat e
 radiometri (ogni stazione stimata senza usare sé stessa). Previsione del giorno prima, 18-23 dic: ECMWF 0,30, AROME 0,50 (non usato).
 `TRASP` è tarata solo su dicembre: rifare il confronto quando l'archivio ha giorni estivi.
+
+Il 18 dic 2026 (segnalato da Eli il 25) la pianura di Cuneo era una macchia rossa piatta. La schiarita c'era davvero (Cuneo, Fossano e Costigliole 0,8-0,9 kWh/m², Novara quasi zero),
+ma fino ad allora i radiometri davano un solo fattore per tutto il giorno, il satellite vedeva sereno anche dopo che il sole era sparito e la scala si fermava a 0,6 kWh/m².
+Con la correzione ora per ora, 8-24 dic, togliendo la stazione stessa: errore del giorno 0,214 kWh/m² (prima 0,226, solo satellite 0,30), errore dell'ora 41 W/m² (prima 53, solo satellite 57).
+Da capo a fondo, 15-24 dic: errore medio 0,14 kWh/m² (prima 0,17).
+Lo stesso giorno attorno al Monviso c'erano macchie rosse a gradini: sopra la cima delle nuvole si dava pieno sole, ma nelle 205 ore di radiometro sopra la cima passa in media il 75% (ci sono altre nuvole più in alto).
+Ora vale l'80%, corretto con le stazioni alte: errore di k 0,24 invece di 0,31. Tempi sul telefono di Eli (pagina 106, 25 dic): cambio di giorno 0,6 s su tutta la regione, 1,0-1,5 s da vicino. Se cambia il calcolo dei giorni finiti si alza `VERSIONE` in `sole.py`: i 10 giorni mostrati si rifanno al primo giro.

@@ -33,6 +33,7 @@ static struct {
   f32 sx, sy, sz, dt, b0, b1, b2, b3, zm, soglia;             // sole, durata, diretta = polinomio in (quota - zm), soglia per contare l'ora di sole
   const int *ca, *ra; const f32 *cf, *rf; const f32 *kb, *top;  // posizione di colonne e righe sulla griglia delle nuvole; diretta che passa e cima di ogni cella
   int da, db, cime;                                            // passo fra le celle; cime = 1: qualche cima sta fra le quote del riquadro
+  const f32 *ks;                                               // diretta che passa sopra la cima, di ogni cella
 } P;
 __attribute__((export_name("passo"))) void *passo(void){ return &P; }
 
@@ -48,8 +49,8 @@ static void somma(const f32 *restrict z, const f32 *restrict f1, int w, int j){
     const int o = P.ra[j] + P.ca[k0], a1 = o + P.da, a2 = o + P.db, a3 = a2 + P.da; k1 = k0 + 1; while (k1 < w && P.ca[k1] == P.ca[k0]) k1++;
     const f32 q0 = P.kb[o], q1 = P.kb[a1], q2 = P.kb[a2], q3 = P.kb[a3], u0 = P.cf[k0], du = k1 - k0 > 1 ? P.cf[k0 + 1] - u0 : 0;
     if (!P.cime) { const f32 p = q0 * (1 - g) + q2 * g, r = q1 * (1 - g) + q3 * g; for (int k = k0; k < k1; k++) { const f32 u = u0 + (k - k0) * du; CORPO(p + (r - p) * u) } }
-    else { const f32 t0 = P.top[o], t1 = P.top[a1], t2 = P.top[a2], t3 = P.top[a3];   // chi sta sopra la cima e' al sole
-      for (int k = k0; k < k1; k++) { const f32 u = u0 + (k - k0) * du, h = z[k]; CORPO(((h > t0 ? 1 : q0) * (1 - u) + (h > t1 ? 1 : q1) * u) * (1 - g) + ((h > t2 ? 1 : q2) * (1 - u) + (h > t3 ? 1 : q3) * u) * g) } }
+    else { const f32 t0 = P.top[o], t1 = P.top[a1], t2 = P.top[a2], t3 = P.top[a3], s0 = P.ks[o], s1 = P.ks[a1], s2 = P.ks[a2], s3 = P.ks[a3];   // chi sta sopra la cima ha un cielo suo
+      for (int k = k0; k < k1; k++) { const f32 u = u0 + (k - k0) * du, h = z[k]; CORPO(((h > t0 ? s0 : q0) * (1 - u) + (h > t1 ? s1 : q1) * u) * (1 - g) + ((h > t2 ? s2 : q2) * (1 - u) + (h > t3 ? s3 : q3) * u) * g) } }
   }
 }
 
