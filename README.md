@@ -474,9 +474,12 @@ Energia (kWh/m² di terreno, sul piano del versante) che ogni punto riceve dal s
 acceso) o a cielo sereno (spento). Il cursore va da 10 giorni fa a 5 giorni avanti; dove le nuvole mancano la barra lo scrive e il valore è a cielo sereno.
 Conta altezza del sole, pendenza, esposizione, quota e ombre delle montagne; non conta alberi, case e neve (riflesso del suolo fisso al 20%).
 
-- Si calcola sul telefono in due worker (`soleCalc`), riquadro per riquadro con le quote della mappa (5 m, 50 m, 250 m), solo a mappa ferma
+- Si calcola sul telefono in tre worker, due se ha pochi core (`soleCalc`), riquadro per riquadro con le quote della mappa (5 m, 50 m, 250 m), solo a mappa ferma
   e solo mentre la scheda è accesa. Prima i riquadri da 50 m vicini, poi quelli da 5 m; intanto si vede il colore del riquadro più largo.
-- Passi di circa 20 minuti dall'alba al tramonto. `soleOmbra` percorre la griglia allontanandosi dal sole: il tempo non dipende dalla lunghezza
+  I giorni già visti restano in memoria finché c'è posto; le nuvole dei giorni accanto si leggono in anticipo.
+- Ombre e somma punto per punto sono in C, `territorio/sole/sole.c`. **Dopo una modifica** si lancia `territorio/sole/compila.sh` (clang e lld), che lo compila in WebAssembly
+  e aggiorna la riga `const SOLW` di `index.html`: una versione con SIMD e una senza, per i telefoni che non lo hanno.
+- Passi di circa 20 minuti dall'alba al tramonto. `ombra` (in `sole.c`) percorre la griglia allontanandosi dal sole: il tempo non dipende dalla lunghezza
   delle ombre. Le montagne lontane entrano dal bordo: griglia da 50 m fino a 6 km, da 250 m fino a 45 km. Se l'ombra arriva a metà di un passo conta la frazione.
 - Oltre confine il DTM della Regione non c'è: `territorio/sole/rilievo.png` (Copernicus GLO-90 a 250 m, `territorio/sole_rilievo.py`). Senza rete quelle montagne mancano.
 - Sole diretto e luce diffusa: modello ESRA, torbidità di Linke 2,2 d'inverno e 3,2 d'estate, che cala con la quota. La luce diffusa conta
@@ -489,6 +492,11 @@ ore di sole circa 10 minuti in meno. Contro il giorno migliore dell'8-24 dicembr
 rapporto calcolato / misurato mediano 1,03 sotto i 1.000 m e 0,95 sopra, entro ±15% in 54 su 63. Nelle 15 stazioni dove le montagne tolgono più del 7% il rapporto è 1,01
 (senza ombre sarebbe 1,14). Fuori posto la Diga del Chiotas (0,6 contro 1,7): alle coordinate della stazione le montagne coprono il sole fino a mezzogiorno
 sia nel DTM della Regione sia in Copernicus, quindi forse la posizione è imprecisa. D'estate non ci sono ancora misure in archivio per un confronto.
+
+Versione in C del 25 dic 2026: stessi valori di quella in JavaScript (differenza massima 0,004 kWh/m² sull'energia d'inverno e d'estate, sereno e con nuvole), un riquadro da 5 m in circa 0,2 s
+invece di 0,6-1,9 s nel container. Controllo da capo a fondo, `soleCalc` con i file delle nuvole pubblicati, 15-24 dicembre, 616 giornate di radiometro: misurato in media
+1,03 kWh/m², calcolato 0,98, errore medio 0,17 (0,94 a cielo sereno). Questi radiometri correggono anche le nuvole: lontano da una stazione vale l'errore di 0,21 più sotto. Le stazioni che si scostano di più:
+Rocca dell'Abisso (-0,6), Sestriere Banchetta (-0,4) e Gran Vaudala (-0,4). I radiometri sono orizzontali: l'energia sui versanti inclinati viene dal modello, senza una misura con cui confrontarla.
 
 ## Motore 3D della pagina (terreno)
 
