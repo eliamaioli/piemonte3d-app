@@ -267,7 +267,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.5}, uDP:{value:1}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:0}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
+const U = {uFD:{value:null}, uNz:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.5}, uDP:{value:1}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:0}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -322,6 +322,9 @@ uniform float uFa;uniform sampler2D uFm[4];uniform vec4 uFo[4],uFr[4];
 #endif
 #define FC (gl_FragCoord*uDP)
 uniform sampler2D uFD;uniform float uFog;
+#ifdef NUBI
+uniform sampler2D uNz;
+#endif
 float fgh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fgv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fgh(i),fgh(i+vec2(1,0)),f.x),mix(fgh(i+vec2(0,1)),fgh(i+vec2(1,1)),f.x),f.y);}
 float fgb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*fgv(p);p*=2.03;a*=.5;}return v;}
@@ -399,16 +402,25 @@ if(tv.r>tv.g)cc=mix(cc,vcol(tv.r),smoothstep(1.,3.,tv.r)*(.45+.35*smoothstep(3.,
 #endif
 if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q)/uDP,1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
-#ifdef STRATI
+#if defined(STRATI)||defined(NUBI)
 if(uCl>.5){vec4 cl=mt(vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w),1.);if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
 if(ct>cb+1.){cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-200.,ct+200.,vH));}   // only the shadow, fading gradually with height: the cloud itself is the 3D volume (no flat band along a contour)
 else cc*=1.-.18*cv;}}
+#ifdef NUBI
+float fz1=texture2D(uNz,vW*.13/32.).r,fz2=texture2D(uNz,vW*.55/32.).r;   // stesso rumore delle nuvole 3D (deckNoise), letto fuori dagli "if"
+#endif
 if(uFog>.5){vec2 q=vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w);if(q.x>.005&&q.y>.005&&q.x<.995&&q.y<.995){   // fog / low cloud: cover at 500 and 1000 m from the cloud texture, laid on the ground
 float c0=texture2D(uFD,vec2(q.x,q.y/13.)).r,c1=texture2D(uFD,vec2(q.x,(1.+q.y)/13.)).r,up=texture2D(uFD,vec2(q.x,(2.+q.y)/13.)).g;
 float cv=max(c0*(1.-smoothstep(650.,900.,vH)),c1*(1.-smoothstep(1100.,1300.,vH)));
-float n=clamp((.65*fgb(vW*.13+3.7)+.35*fgb(vW*.55+1.3))-.2,0.,.52)/.52;
+#ifdef NUBI
+float n=clamp(.9375*(.65*fz1+.35*fz2)-.2,0.,.52)/.52;
+#else
+float n=cv<.04?0.:clamp((.65*fgb(vW*.13+3.7)+.35*fgb(vW*.55+1.3))-.2,0.,.52)/.52;
+#endif
 float a=smoothstep(1.-cv-.16,1.-cv+.24,n)*smoothstep(.04,.3,cv);
 cc=mix(cc,vec3(.94,.95,.97)*(1.-.3*up),a*.72);}}
+#endif
+#ifdef STRATI
 if(uPr>.5){vec2 q=vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w);if(q.x>.005&&q.y>.005&&q.x<.995&&q.y<.995){   // forecast precipitation: see meteo-server/precip.py
 vec4 p=mt(q,2.),p2=mt(q,3.);float r=p.r*255./40.;r*=r;
 if(r>=.1){float zw=p.g*5100.,zr=p.b*5100.,zd=p.a*5100.,zf=p2.r*5100.,tm=p2.g*25.5,gr=p2.b*255.,fw=max(fwidth(vH),.02)*2.+15.;
@@ -421,24 +433,25 @@ cc=mix(cc,c,a);}}}
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
-const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uVA.value = NOZT;
+const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uNz.value = NOZT; U.uVA.value = NOZT;
 // Senza strati accesi (meteo, neve, bosco, valanghe) il terreno usa uno shader corto; STRK sono gli interruttori che chiedono quello completo
-const STRK = ['uBos', 'uCl', 'uFog', 'uHf', 'uNc', 'uNs', 'uPr', 'uRg', 'uSd', 'uSnow', 'uTF', 'uTmp', 'uTv', 'uVa', 'uVo', 'uVp', 'uWet', 'uWind']; let strati = false, keepT = 0; const keepQ = [];
+const STRK = ['uBos', 'uCl', 'uFog', 'uHf', 'uNc', 'uNs', 'uPr', 'uRg', 'uSd', 'uSnow', 'uTF', 'uTmp', 'uTv', 'uVa', 'uVo', 'uVp', 'uWet', 'uWind']; let strati = false, nubi = false, keepT = 0;   // nubi: solo ombra delle nuvole e nebbia al suolo (NUBI), terreno leggero
+ const keepQ = [];
 function stratiCheck(){
-  const on = STRK.some(k => U[k].value > 0); if (on === strati) return; strati = on;
-  const f = m => { if (on) m.defines.STRATI = 1; else delete m.defines.STRATI; m.needsUpdate = true; };
+  const on = STRK.some(k => k !== 'uCl' && k !== 'uFog' && U[k].value > 0), nb = !on && (U.uCl.value > 0 || U.uFog.value > 0); if (on === strati && nb === nubi) return; strati = on; nubi = nb;
+  const f = m => { if (on) m.defines.STRATI = 1; else delete m.defines.STRATI; if (nb) m.defines.NUBI = 1; else delete m.defines.NUBI; m.needsUpdate = true; };
   if (ov) f(ov.mat); for (const L of [L1, L2]) for (const e of L.values()) for (const v of [e.v, e.nv]) if (v) f(v.mat);
 }
-// tiene pronte le quattro varianti dello shader, così accendere una scheda non blocca la mappa per ricompilarle
+// tiene pronte le sei varianti dello shader, così accendere una scheda non blocca la mappa per ricompilarle
 function keepShaders(){
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true)); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(3), 1)); g.setDrawRange(0, 0);
-  for (const [H, s] of [[H2, false], [H1, false], [H1, true], [H2, true]]) keepQ.push(() => { const o = strati; strati = s; const m = new THREE.Mesh(g, mkMat(H, null, {ou:0, ov:0, s:1}, 0, 0, 1)); strati = o; m.frustumCulled = false; scene.add(m); dirty = Math.max(dirty, 1); });
+  for (const [H, s, n] of [[H2, false], [H1, false], [H1, true], [H2, true], [H1, false, true], [H2, false, true]]) keepQ.push(() => { const o = strati, on = nubi; strati = s; nubi = !!n; const m = new THREE.Mesh(g, mkMat(H, null, {ou:0, ov:0, s:1}, 0, 0, 1)); strati = o; nubi = on; m.frustumCulled = false; scene.add(m); dirty = Math.max(dirty, 1); });
 }
 // uv: {ou, ov, s, sv} = posizione nella foto del primo campione del riquadro e passo per campione; ox, oz, r = riquadro sulla mappa (km)
 function mkMat(h, tex, uv, ox, oz, r){
   const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE, side:THREE.DoubleSide});   // due facce: il rovescio chiude le fessure tra riquadri di dettaglio diverso
   const sv = uv.sv || uv.s, uUO = {value:new THREE.Vector4(ox - uv.ou * r / uv.s, oz - uv.ov * r / sv, uv.s / r, sv / r)};
-  m.defines = strati ? {STRATI:1} : {}; if (renderer.capabilities.isWebGL2) m.defines.SFUMA = 1; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
+  m.defines = strati ? {STRATI:1} : nubi ? {NUBI:1} : {}; if (renderer.capabilities.isWebGL2) m.defines.SFUMA = 1; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
   const fd = m.userData.fd = {uFa:{value:1}, uFm:{value:[WHITE, WHITE, WHITE, WHITE]}, uFo:{value:[0, 0, 0, 0].map(() => new THREE.Vector4())}, uFr:{value:[0, 0, 0, 0].map(() => new THREE.Vector4(1, 1, 0, 0))}, uUO};
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, fd, {uHoles:h.arr, uNH:h.n});
@@ -1860,21 +1873,18 @@ float under=step(cameraPosition.y,vW.y);          // seen from below: grey base,
 vec3 col=mix(vec3(.97,.98,1.)*lit,vec3(.50,.53,.58)*(.75+.25*(1.-above)),under);
 a*=(.34+.16*under)*fade*(L>11.5?.55:1.);
 gl_FragColor=vec4(col,a*(1.+uFew*(1.-a)));}`;   // uFew = 1: metà strati, ognuno denso come due
-// immagine del rumore: R = 4 ottave (0..NMX), G = una sola ottava larga per il bordo; NTC celle per lato, poi si ripete
+// immagine del rumore, disegnata una volta dalla scheda grafica con la stessa formula di prima, così le forme grandi restano dov'erano:
+// R = 4 ottave / NMX, G = una sola ottava larga per il bordo. NTC celle per lato (246 km), poi si ripete; le ultime 3 celle sfumano per non lasciare giunte
 function deckNoise(){
-  const S = 1024, gl2 = renderer.capabilities.isWebGL2, ch = gl2 ? 2 : 4, v = new Float32Array(S * S), d = new Uint8Array(S * S * ch);
-  let sd = 7; const rnd = () => { sd = sd * 16807 % 2147483647; return sd / 2147483647; };   // sempre la stessa sequenza: le nuvole non cambiano forma a ogni avvio
-  const oct = (n, amp, out) => {   // rumore a celle n x n che si ripete, sommato a out
-    const g = new Float32Array(n * n), i0 = new Uint16Array(S), i1 = new Uint16Array(S), w = new Float32Array(S), o = rnd() * n;
-    for (let k = 0; k < n * n; k++) g[k] = rnd() * amp;
-    for (let x = 0; x < S; x++) { const p = x * n / S + o, i = Math.floor(p), f = p - i; i0[x] = i % n; i1[x] = (i + 1) % n; w[x] = f * f * (3 - 2 * f); }
-    for (let y = 0; y < S; y++) { const a = i0[y] * n, b = i1[y] * n, q = w[y];
-      for (let x = 0; x < S; x++) { const l = i0[x], r = i1[x], u = w[x], A = g[a + l] + (g[a + r] - g[a + l]) * u, B = g[b + l] + (g[b + r] - g[b + l]) * u; out[y * S + x] += A + (B - A) * q; } }
-  };
-  for (let k = 0, a = .5; k < 4; k++, a /= 2) oct(NTC << k, a, v);
-  const e = new Float32Array(S * S); oct(17, 1, e);
-  for (let k = 0; k < S * S; k++) { d[k * ch] = Math.round(v[k] / NMX * 255); d[k * ch + 1] = Math.round(e[k] * 255); }
-  const t = new THREE.DataTexture(d, S, S, gl2 ? THREE.RGFormat : THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  const gl2 = renderer.capabilities.isWebGL2, rt = new THREE.WebGLRenderTarget(1024, 1024, {format:gl2 ? THREE.RGFormat : THREE.RGBAFormat, wrapS:THREE.RepeatWrapping, wrapT:THREE.RepeatWrapping, magFilter:THREE.LinearFilter, minFilter:THREE.LinearMipmapLinearFilter, generateMipmaps:true, depthBuffer:false});
+  const m = new THREE.ShaderMaterial({depthTest:false, depthWrite:false, blending:THREE.NoBlending, vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:`varying vec2 v;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
+vec2 f(vec2 p){return vec2(fbm(p+3.7)/${NMX},vn(p*.5385));}
+void main(){vec2 p=fract(v+.5)*${NTC}.-${NTC / 2}.,w=smoothstep(${NTC / 2 - 3}.,${NTC / 2}.,p);vec2 X=vec2(${NTC}.,0.),Y=X.yx;
+gl_FragColor=vec4(mix(mix(f(p),f(p-X),w.x),mix(f(p-Y),f(p-X-Y),w.x),w.y),0.,1.);}`});
+  const o = UPS.children[0], q = o.material; o.material = m; renderer.setRenderTarget(rt); renderer.render(UPS, UPC); renderer.setRenderTarget(null); o.material = q; m.dispose(); return rt.texture;
 }
 // texture gw x (gh*13): block L = cover at height L (R; block 12 = high clouds) and cover piled above it (G, 3 full levels = 1)
 function deckTexture(s){
@@ -1888,7 +1898,7 @@ function deckShow(s){
   const g = ZT.g, W = g.gw * g.res / 1000, H = g.gh * g.res / 1000;
   if (!DECK) {
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);   // unit square, moved and scaled around the view every frame
-    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()}; DECK.userData.r = {value:30}; DECK.userData.few = {value:0}; const uN = {value:deckNoise()};
+    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()}; DECK.userData.r = {value:30}; DECK.userData.few = {value:0}; const uN = U.uNz; uN.value = deckNoise();
     const uG = {value:new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, W, H)};
     for (let k = 0; k < NSL; k++) {
       const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uN, uFew:DECK.userData.few, uG, uC:DECK.userData.c, uR:DECK.userData.r, uZ:{value:SL0 + k * SLD}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
