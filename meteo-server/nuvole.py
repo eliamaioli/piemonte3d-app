@@ -107,7 +107,9 @@ def main():
         px = cth.reshape(-1, 3)
         d = ((px[:, None, :] - L[None]) ** 2).sum(-1)
         k, dist = d.argmin(1), d.min(1)
-        ok = (dist < 300) & (px.sum(1) > 0) & ~((px == 255).all(1))   # white / black = no height
+        # white / black = no height. The map colours are not exactly those of the legend between 1.500 and 2.300 m and above
+        # 12.700 m (distance up to ~2.400): with a limit of 300 low clouds and high cirrus were left without a height
+        ok = (dist < 3000) & (px.sum(1) > 0) & ~((px == 255).all(1))
         top = np.where(ok, hgt[k], 0).reshape(cloud.shape)
     R = np.where(cloud, 255, np.where(clear, 1, 0)).astype(np.uint8)
     G = np.clip(np.round(top / 50), 0, 255).astype(np.uint8); G[~cloud] = 0

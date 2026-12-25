@@ -151,6 +151,8 @@ Il satellite vede **la cima delle nubi, non la base**. La pagina usa la cima per
 Al tocco la pagina mostra anche il **sole misurato** dal radiometro ARPA più vicino (`radd`, 64 stazioni): radiazione misurata divisa per quella a cielo sereno. In fondo valle d'inverno un valore basso può voler dire ombra.
 
 `nuvole/n.png`: R = 255 nuvola / 1 sereno / 0 senza dato, G = quota della cima / 50 m. L'archivio va nel ramo `storico`, in `nuvole/AAAA-MM-GG/HHMM.png`, circa 2 KB a immagine.
+- Riquadri (25 dic): la quota della cima esce a blocchi di 3 x 3 pixel (~9 x 12 km). `ncStep` sfuma la copertura (0,6 pixel da 4 km) e, livello per livello, la quota di pixel che hanno nube lì (1,3 pixel): non fa la media delle altezze. Controllo del 25 dic 07:45 UTC: disegno e satellite discordano su circa 1% dei pixel; i salti netti tra celle vicine passano da 1.106 a 13.
+- Quote lette dai colori: sulla mappa alcuni colori differiscono dalla legenda (1.500-2.300 m e oltre 12.700 m). Con il limite di prima restavano senza quota 908 pixel di nube su 2.032, ora 95.
 
 ## Neve fresca 24/48/72 h (sezione Neve, `neve/hn.png` + `neve/hn.json`)
 
