@@ -50,7 +50,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #sobar .sor{display:flex;align-items:center;gap:6px}#sobar .sor b{flex:1;text-align:center;font-size:16px;font-weight:600;white-space:nowrap}
 #sobar .sor button{min-height:36px;padding:0 12px;border-radius:18px;font-size:14px}#sobar .sor .soa{width:38px;padding:0 0 3px;font-size:22px;line-height:1}
 #sobar .sbx{position:absolute;right:2px;top:-40px;min-height:0;width:32px;height:32px;border:2px solid #fff;padding:0 0 2px;border-radius:50%;background:#e03131;color:#fff;font-weight:600;box-shadow:0 1px 4px #e0313166;font-size:20px;line-height:1}
-#soD{margin:0}#soG{height:10px;border-radius:5px}#sobar .ticks span:nth-child(2){color:var(--ink)}
+#soD{margin:0;flex:1}#sobar #soV[aria-pressed=true]{background:var(--ink);color:var(--bg)}#soG{height:10px;border-radius:5px}#sobar .ticks span:nth-child(2){color:var(--ink)}
 .ic.trl{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Crect width='60' height='40' fill='%23e4e8d8'/%3E%3Cpath d='M0 40 L0 22 L14 8 L26 18 L40 4 L60 20 L60 40Z' fill='%23c9cfb4'/%3E%3Cpath d='M4 38 Q14 30 22 31 T36 22 T52 10' fill='none' stroke='%23e0302a' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M30 39 Q34 32 44 30 T58 26' fill='none' stroke='%23f0b02e' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M40 4 L46 10' fill='none' stroke='%239a1a14' stroke-width='2.4' stroke-linecap='round' stroke-dasharray='3 2'/%3E%3C/svg%3E") center/cover}
 .ic.mtr{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Crect width='60' height='40' fill='%23e4e8d8'/%3E%3Cpath d='M0 40 L0 24 L16 10 L28 20 L42 6 L60 22 L60 40Z' fill='%23c9cfb4'/%3E%3Cpath d='M6 35 Q16 27 24 29 T38 20 T52 9' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M6 35 Q16 27 24 29 T38 20 T52 9' fill='none' stroke='%231f6feb' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='52' cy='9' r='4.5' fill='%231f6feb' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center/cover}
 #mtList .mt{display:flex;align-items:stretch;gap:4px;margin:4px 0}#mtList .mt button{text-align:left;flex:1;font-size:13px;line-height:1.3;padding:6px 8px}#mtList .mt button small{display:block;color:var(--mut)}#mtList .mt .del{flex:0 0 40px;text-align:center;font-size:18px;padding:0}#mtList .mt .del.sure{flex-basis:auto;font-size:12px;background:#c62828;color:#fff}
@@ -185,7 +185,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 </div>
 <div id="sobar" hidden><button class="sbx" id="soX" aria-label="Chiudi Energia solare">×</button>
   <div class="sor"><button class="soa" id="soP" aria-label="Giorno prima">‹</button><b id="soT"></b><button class="soa" id="soN" aria-label="Giorno dopo">›</button><button id="soO">Oggi</button></div>
-  <input id="soD" type="range" min="1" max="365" step="1" aria-label="Giorno dell'anno">
+  <div class="sor"><input id="soD" type="range" min="-364" max="5" step="1" aria-label="Giorno"><button id="soV" aria-pressed="true">Nuvole</button></div>
   <div id="soG"></div><div class="ticks"><span id="soL"></span><span id="soS"></span><span id="soH"></span></div></div>
 <div id="load">Caricamento del modello del terreno…</div>
 <div class="panel">
@@ -445,7 +445,7 @@ const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1);
 const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uVA.value = NOZT;
 // Senza strati accesi (meteo, neve, bosco, valanghe) il terreno usa uno shader corto; STRK sono gli interruttori che chiedono quello completo
 const STRK = ['uBos', 'uCl', 'uFog', 'uHf', 'uNc', 'uNs', 'uPr', 'uRg', 'uSd', 'uSnow', 'uTF', 'uTmp', 'uTv', 'uVa', 'uVo', 'uVp', 'uWet', 'uWind']; let strati = false, keepT = 0; const keepQ = [];
-const SO = {on:false, day:0, res:new Map(), ext:null, load:null, wk:[], job:new Map(), t50:new Map(), stale:false};   // scheda Energia solare, più sotto
+const SO = {on:false, day:'', n:0, date:null, R:null, nuv:true, nv:null, res:new Map(), ext:null, load:null, wk:[], job:new Map(), t50:new Map(), stale:false};   // scheda Energia solare, più sotto
 function stratiCheck(){
   const on = STRK.some(k => U[k].value > 0); if (on === strati && SO.on === SO.def) return; strati = on; SO.def = SO.on;
   const f = m => { if (on) m.defines.STRATI = 1; else delete m.defines.STRATI; if (SO.on) m.defines.SOLE = 1; else delete m.defines.SOLE; m.needsUpdate = true; };
@@ -2194,7 +2194,8 @@ function soleSun(day, lat, lon){   // day = giorno dell'anno; passi di circa 20 
   const R = Math.PI / 180, g = 2 * Math.PI * (day - 1) / 365.25, ph = lat * R, cg = (lon - 9) * R * Math.sin(ph);
   const de = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
   const I0 = 1361 * (1 + .033423 * Math.cos(g - .048869)), w0 = Math.acos(Math.max(-1, Math.min(1, -Math.tan(ph) * Math.tan(de)))) - .5 * R, n = Math.ceil(2 * w0 / R / 5), dt = 2 * w0 / n / R / 15;
-  const at = w => { const s = Math.sin(ph) * Math.sin(de) + Math.cos(ph) * Math.cos(de) * Math.cos(w), c = Math.sqrt(1 - s * s), e = -Math.cos(de) * Math.sin(w), no = Math.cos(ph) * Math.sin(de) - Math.sin(ph) * Math.cos(de) * Math.cos(w), a = Math.atan2(e, no) - cg; return {s, c, ex:Math.sin(a), ey:-Math.cos(a)}; };   // ex verso est, ey verso sud
+  const eo = (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g)) * 229.18 / 60;
+  const at = w => { const s = Math.sin(ph) * Math.sin(de) + Math.cos(ph) * Math.cos(de) * Math.cos(w), c = Math.sqrt(1 - s * s), e = -Math.cos(de) * Math.sin(w), no = Math.cos(ph) * Math.sin(de) - Math.sin(ph) * Math.cos(de) * Math.cos(w), a = Math.atan2(e, no) - cg; return {s, c, ex:Math.sin(a), ey:-Math.cos(a), h:12 - lon / 15 - eo + w / R / 15}; };   // ex verso est, ey verso sud, h = ora UTC
   const no = [], mi = []; for (let i = 0; i <= n; i++) { no.push(at(-w0 + 2 * w0 * i / n)); if (i < n) mi.push(at(-w0 + 2 * w0 * (i + .5) / n)); }
   return {no, mi, dt, I0, TL:2.7 - .5 * Math.cos(g)};
 }
@@ -2230,13 +2231,27 @@ function soleOmbra(G, ex, ey, tan, P, F, out){
   return out;
 }
 // levels: griglie dalla più larga alla più fine; si calcola l'energia sull'ultima. Uscita: 2 byte per punto, energia / scala e ore di sole x 10
-function soleCalc(levels, day, lat, lon, scala){
+// nuv (facoltativo) = nuvole del giorno, griglia larga con un riquadro per ora: {k, t, w, h, nh, h0, r, x0, y0}, k = parte di energia che passa,
+// t = quota della cima (m, 0 = ignota): chi sta sopra è al sole. La diretta cala come (k - 0,38 (1 - k))^2,5 (CM SAF), il resto è luce diffusa.
+function soleCalc(levels, day, lat, lon, scala, nuv){
   levels.forEach((g, i) => { if (!i) return; const p = levels[i - 1], z = g.z; for (let j = 0, q = 0; j < g.h; j++) for (let k = 0; k < g.w; k++, q++) if (z[q] !== z[q]) z[q] = soleAt(p, p.z, (g.x0 + k * g.r - p.x0) / p.r, (g.y0 + j * g.r - p.y0) / p.r); });   // dove manca il dato: la griglia più larga
   const S = soleSun(day, lat, lon), G = levels[levels.length - 1], N = G.w * G.h, nb = 100, zb = 50;
   const col = p => Math.abs(p.ex) > Math.abs(p.ey);
   // tabelle per quota: diretta di ogni passo; diffusa e riflessa dell'intera giornata
   const B = S.mi.map(() => new Float32Array(nb)), D = new Float32Array(nb), H = new Float32Array(nb);
   S.mi.forEach((p, i) => { for (let b = 0; b < nb; b++) { const [n, d] = soleSky(S, p.s, (b + .5) * zb); B[i][b] = n * S.dt / 1000; D[b] += d * S.dt / 1000; H[b] += (n * p.s + d) * S.dt / 1000 * .2; } });
+  let V = null, DV, HV; const NV = nuv ? nuv.w * nuv.h : 0;
+  if (nuv) {   // per passo, cella di nuvole e quota: parte di diretta che passa; per cella e quota: diffusa e riflessa del giorno
+    V = []; DV = new Float32Array(NV * nb); HV = new Float32Array(NV * nb);
+    S.mi.forEach((p, i) => {
+      const v = new Float32Array(NV * nb), a = Math.max(0, Math.min(nuv.nh - 1.001, p.h - nuv.h0 - .5)), q0 = Math.floor(a), f = a - q0, qn = a - q0 < .5 ? q0 : q0 + 1, sk = []; for (let b = 0; b < nb; b++) sk.push(soleSky(S, p.s, (b + .5) * zb));
+      for (let c = 0; c < NV; c++) {
+        const k = nuv.k[q0 * NV + c] * (1 - f) + nuv.k[(q0 + 1) * NV + c] * f, t = nuv.t[qn * NV + c], kb = Math.min(1.1, Math.pow(Math.max(0, k - .38 * (1 - k)), 2.5));
+        for (let b = 0; b < nb; b++) { const su = t > 0 && (b + .5) * zb > t, K = su ? 1 : k, Q = su ? 1 : kb, n = sk[b][0] * p.s, o = c * nb + b, g = K * (n + sk[b][1]); v[o] = Q; DV[o] += Math.max(0, g - Q * n) * S.dt / 1000; HV[o] += g * S.dt / 1000 * .2; }
+      }
+      V.push(v);
+    });
+  }
   let E = new Float32Array(N), T = new Float32Array(N);
   for (const tr of [false, true]) {
     const lv = tr ? levels.map(soleT) : levels, g = lv[lv.length - 1], {z, w, h, r} = g; if (tr) { E = soleTr(E, h, w); T = soleTr(T, h, w); }
@@ -2246,32 +2261,46 @@ function soleCalc(levels, day, lat, lon, scala){
       for (let k = 0; k < w; k++) { const ka = k ? k - 1 : 0, kb = k < w - 1 ? k + 1 : k, i = jo + k, a = z[ja + ka], b = z[ja + kb], c = z[jb + ka], d = z[jb + kb];
         const gx = (b + d - a - c + 2 * (z[jo + kb] - z[jo + ka])) / ((kb - ka) * r * 4), gy = (c + d - a - b + 2 * (z[jb + k] - z[ja + k])) / hy, q = 1 / Math.sqrt(1 + gx * gx + gy * gy);
         nx[i] = -gx * q; ny[i] = -gy * q; nz[i] = q; zi[i] = Math.max(0, Math.min(nb - 1, z[i] / zb)); } }
+    // posizione di ogni colonna e riga sulla griglia delle nuvole (con righe e colonne scambiate anche il passo si scambia)
+    const pos = (n, o, c0, m, st) => { const a = new Int32Array(n), f = new Float32Array(n); for (let i = 0; i < n; i++) { const x = Math.max(0, Math.min(m - 1.001, (o + i * r - c0) / nuv.r)); a[i] = Math.floor(x) * st * nb; f[i] = x - Math.floor(x); } return [a, f]; };
+    const sa = nuv ? (tr ? nuv.w : 1) * nb : 0, sb = nuv ? (tr ? 1 : nuv.w) * nb : 0, [ca, cf] = nuv ? pos(w, g.x0, tr ? nuv.y0 : nuv.x0, tr ? nuv.h : nuv.w, tr ? nuv.w : 1) : [], [ra, rf] = nuv ? pos(h, g.y0, tr ? nuv.x0 : nuv.y0, tr ? nuv.w : nuv.h, tr ? 1 : nuv.w) : [];
+    const nv = (A, j, k, z) => { const o = ra[j] + ca[k] + z, u = cf[k], v = rf[j]; return (A[o] * (1 - u) + A[o + sa] * u) * (1 - v) + (A[o + sb] * (1 - u) + A[o + sb + sa] * u) * v; };
     const F = lv.map(q => new Float32Array(q.w * q.h)); let f0 = new Float32Array(N), last = -1;
     const ombra = p => { const ex = tr ? p.ey : p.ex, ey = tr ? p.ex : p.ey, t = p.s / p.c; for (let i = 0; i < lv.length; i++) soleOmbra(lv[i], ex, ey, t, i ? lv[i - 1] : null, i ? F[i - 1] : null, F[i]); };
     for (let i = 0; i < S.mi.length; i++) {
       const m = S.mi[i]; if (col(m) !== tr) continue;
       if (last !== i) { ombra(S.no[i]); const f = F[F.length - 1]; F[F.length - 1] = f0; f0 = f; }
-      ombra(S.no[i + 1]); const f1 = F[F.length - 1], sx = (tr ? m.ey : m.ex) * m.c, sy = (tr ? m.ex : m.ey) * m.c, sz = m.s, Bi = B[i], dt = S.dt;
-      for (let q = 0; q < N; q++) {
+      ombra(S.no[i + 1]); const f1 = F[F.length - 1], sx = (tr ? m.ey : m.ex) * m.c, sy = (tr ? m.ex : m.ey) * m.c, sz = m.s, Bi = B[i], dt = S.dt, Vi = V && V[i];
+      for (let j = 0, q = 0; j < h; j++) for (let k = 0; k < w; k++, q++) {
         const c = nx[q] * sx + ny[q] * sy + nz[q] * sz; if (c <= 0) continue;
         const a = f0[q] - z[q], b = f1[q] - z[q]; let l = 1; if (a > 0) { if (b > 0) continue; l = b / (b - a); } else if (b > 0) l = a / (a - b);   // ombra che arriva o se ne va durante il passo
-        E[q] += c * l * Bi[zi[q]]; T[q] += l * dt;
+        const d = Bi[zi[q]]; if (Vi) { const v = nv(Vi, j, k, zi[q]); E[q] += c * l * d * v; if (v * d > .12 * dt) T[q] += l * dt; } else { E[q] += c * l * d; T[q] += l * dt; }   // con le nuvole è "sole" sopra 120 W/m2 di diretta, come nelle stazioni meteo
       }
       F[F.length - 1] = f0; f0 = f1; last = i + 1;
     }
-    if (tr) for (let q = 0; q < N; q++) E[q] += D[zi[q]] * (1 + nz[q]) / 2 + H[zi[q]] * (1 - nz[q]) / 2;
+    if (tr) for (let j = 0, q = 0; j < h; j++) for (let k = 0; k < w; k++, q++) { const b = zi[q]; E[q] += (V ? nv(DV, j, k, b) : D[b]) * (1 + nz[q]) / 2 + (V ? nv(HV, j, k, b) : H[b]) * (1 - nz[q]) / 2; }
   }
   const o = new Uint8Array(N * 2), W = G.w, HH = G.h;   // E e T sono ancora con righe e colonne scambiate
   for (let j = 0; j < HH; j++) for (let k = 0; k < W; k++) { const q = k * HH + j, i = (j * W + k) * 2; o[i] = Math.min(255, Math.round(E[q] / scala * 255)); o[i + 1] = Math.round(T[q] * 10); }
   return o;
 }
-// colori: dal blu (versante nord a 45°, d'inverno solo luce diffusa) al rosso (la pendenza verso sud che quel giorno prende di più), a 2.000 m
-function soleRange(day){
-  const S = soleSun(day, 45, 7.8), en = (t, v) => { let e = 0; for (const p of S.mi) { const [n, d] = soleSky(S, p.s, 2000), c = p.s * Math.cos(t) + p.c * p.ey * Math.sin(t) * v; e += (n * Math.max(0, c) + d * (1 + Math.cos(t)) / 2 + (n * p.s + d) * .1 * (1 - Math.cos(t))) * S.dt / 1000; } return e; };
-  let hi = 0; for (let t = 0; t <= 70; t += 5) hi = Math.max(hi, en(t * Math.PI / 180, 1)); return {lo:en(Math.PI / 4, -1), hi, k:hi * 1.25};
+// giorni: SO.n = giorni da oggi, da un anno fa a 5 giorni avanti. Le nuvole vengono da meteo-server/sole.py (ramo storico i giorni finiti, ramo meteo oggi e previsione)
+const SON = [-364, 5], STOR = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/storico/', SOF = {r:'nuvole: Meteosat e radiometri', s:'nuvole: Meteosat', o:'Meteosat, poi previsione', e:'nuvole: previsione ECMWF'};
+const soleDate = n => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12); }, soleIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const soleDoy = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 864e5) + 1;
+async function soleNuv(iso){   // nuvole di un giorno, null = non ci sono
+  const x = await getJSON(MET + 'sole/indice.json'), s = x.giorni[iso]; if (!s) return null; const p = await getPx((s === 'r' || s === 's' ? STOR : MET) + 'sole/' + iso + '.png?' + (s === 'r' ? 'r' : s + x.made)), g = x.grid, n = p.w * p.h, k = new Float32Array(n), t = new Float32Array(n);
+  if (p.w !== g.w || p.h !== g.h * x.nh) return null; for (let i = 0; i < n; i++) { k[i] = p.px[i * 4] / 200; t[i] = p.px[i * 4 + 1] * 50; } return {k, t, w:g.w, h:g.h, nh:x.nh, h0:x.h0, r:g.res, x0:g.x0 + g.res / 2, y0:-g.y0 + g.res / 2, s};
 }
-const soleDate = d => new Date(2027, 0, d);   // anno non bisestile: il cursore va da 1 a 365
-const soleToday = () => { const d = new Date(); return Math.round((Date.UTC(2027, d.getMonth(), Math.min(d.getDate(), d.getMonth() === 1 ? 28 : 31)) - Date.UTC(2027, 0, 1)) / 864e5) + 1; };
+// colori: dal blu (versante nord a 45°, d'inverno solo luce diffusa) al rosso (la pendenza verso sud che quel giorno prende di più), a 2.000 m;
+// con le nuvole gli estremi sono quelli della zona di montagna più coperta e più serena, così i colori si distinguono anche in un giorno grigio
+function soleRange(day, nv){
+  const S = soleSun(day, 45, 7.8), P = S.mi.map(p => [p, ...soleSky(S, p.s, 2000)]), NV = nv ? nv.w * nv.h : 1;
+  const en = (t, v, c) => { let e = 0; for (const [p, n, d] of P) { let k = 1; if (nv) k = nv.k[Math.max(0, Math.min(nv.nh - 1, Math.floor(p.h - nv.h0))) * NV + c]; const b = n * Math.min(1.1, Math.max(0, k - .38 * (1 - k)) ** 2.5), g = k * (n * p.s + d);
+    e += (b * Math.max(0, p.s * Math.cos(t) + p.c * p.ey * Math.sin(t) * v) + Math.max(0, g - b * p.s) * (1 + Math.cos(t)) / 2 + g * .1 * (1 - Math.cos(t))) * S.dt / 1000; } return e; };
+  const lo = [], hi = []; for (let c = 0; c < NV; c++) { if (nv) { const h = hAt(ov, (nv.x0 + c % nv.w * nv.r - cx) / 1000, (nv.y0 + Math.floor(c / nv.w) * nv.r + cy) / 1000); if (!h || h[0] < 700) continue; } let m = 0; for (let t = 0; t <= 70; t += 10) m = Math.max(m, en(t * Math.PI / 180, 1, c)); hi.push(m); lo.push(en(Math.PI / 4, -1, c)); }
+  lo.sort((a, b) => a - b); hi.sort((a, b) => a - b); const at = (a, f) => a[Math.floor((a.length - 1) * f)]; return {lo:at(lo, .05), hi:Math.max(at(hi, .95), at(lo, .05) + .2), k:at(hi, 1) * 1.25};
+}
 const soleKwh = v => v.toLocaleString('it-IT', {minimumFractionDigits:1, maximumFractionDigits:1});
 function soleSet(m, q){ const f = m.userData.fd; if (!q || f.uEN.value === q.tex) return; f.uEN.value = q.tex; f.uEG.value.fromArray(q.g); f.uER.value.set(q.lo / q.k, q.hi / q.k); dirty = Math.max(dirty, 1); }
 // quote attorno al Piemonte (250 m) con sopra la panoramica della mappa
@@ -2302,7 +2331,7 @@ async function soleGriglie(v){
   return [A, B, C];
 }
 function soleWk(){   // due worker; se il giorno cambia a metà calcolo si buttano e si rifanno
-  const src = [soleSun, soleSky, soleTr, soleT, soleAt, soleOmbra, soleCalc].map(f => f.toString()).join('\n') + '\nonmessage=e=>{const m=e.data;try{const o=soleCalc(m.lv,m.day,m.lat,m.lon,m.k);postMessage({key:m.key,o},[o.buffer]);}catch(x){postMessage({key:m.key,err:String(x)});}};';
+  const src = [soleSun, soleSky, soleTr, soleT, soleAt, soleOmbra, soleCalc].map(f => f.toString()).join('\n') + '\nonmessage=e=>{const m=e.data;try{const o=soleCalc(m.lv,m.day,m.lat,m.lon,m.k,m.nv);postMessage({key:m.key,o},[o.buffer]);}catch(x){postMessage({key:m.key,err:String(x)});}};';
   const u = URL.createObjectURL(new Blob([src], {type:'text/javascript'})); SO.wk = [0, 1].map(() => { const w = new Worker(u); w.onmessage = e => soleGot(w, e.data); w.onerror = () => soleGot(w, {err:'worker'}); return w; });
 }
 function soleStop(){ for (const w of SO.wk) w.terminate(); SO.wk = []; SO.job.clear(); SO.gen = (SO.gen || 0) + 1; }
@@ -2316,7 +2345,7 @@ function soleGot(w, d){
 let lastSo = 0;
 // a ogni immagine (al massimo ogni 100 ms): assegna le texture ai riquadri e, a mappa ferma, chiede quelle che mancano: prima i riquadri vicini da 50 m (veloci), poi quelli da 5 m; la panoramica per prima solo da lontano
 function soleTick(now){
-  if (now - lastSo < 100 || !ov) return; lastSo = now; if (!SO.ext) { if (!SO.load) SO.load = soleExt().catch(() => {}).finally(() => { SO.load = null; }); return; }
+  if (now - lastSo < 100 || !ov || !SO.R) return; lastSo = now; if (!SO.ext) { if (!SO.load) SO.load = soleExt().catch(() => {}).finally(() => { SO.load = null; }); return; }
   const l = [['ov', ov]], T = ctl.target; for (const [n, L] of [['50:', L1], ['5:', L2]]) for (const [k, e] of L) if (e.v) l.push([n + k.replace('@h', ''), e.v]);
   const ok = q => q && q.day === SO.day, ask = [], big = [...SO.res.values()].filter(q => ok(q) && q.r > .01).sort((a, b) => a.r - b.r);
   for (const [k, v] of l) {
@@ -2331,35 +2360,37 @@ function soleTick(now){
   const w = SO.wk.find(a => ![...SO.job.values()].some(q => q.w === a)); if (!w) return;
   ask.sort((a, b) => a[2] - b[2]); const c = ask.find(q => !SO.job.has(q[0])); if (!c) return;
   const [key, v] = c, j = {key, v:{w:v.w, h:v.h, r:v.r, ox:v.ox, oz:v.oz, rect:v.rect}, w, day:SO.day, R:SO.R}, g = SO.gen; SO.job.set(key, j); SO.prep = true;
-  soleGriglie(v).then(lv => { if (g !== SO.gen) return; const G = lv[lv.length - 1], [lat, lon] = fromUTM(G.x0 + G.w * G.r / 2, -G.y0 - G.h * G.r / 2); w.postMessage({key, lv, day:j.day, lat, lon, k:j.R.k}, lv.map(q => q.z.buffer)); })
+  soleGriglie(v).then(lv => { if (g !== SO.gen) return; const G = lv[lv.length - 1], [lat, lon] = fromUTM(G.x0 + G.w * G.r / 2, -G.y0 - G.h * G.r / 2); w.postMessage({key, lv, day:SO.doy, lat, lon, k:j.R.k, nv:SO.nv}, lv.map(q => q.z.buffer)); })
     .catch(() => { SO.job.delete(key); SO.bad.add(key); }).finally(() => { SO.prep = false; });
 }
 SO.old = []; SO.bad = new Set();
 function soleBar(){
-  const d = soleDate(SO.day); $('soT').textContent = d.getDate() + ' ' + d.toLocaleDateString('it-IT', {month:'long'}); $('soD').value = SO.day; if (!SO.R) return;
-  $('soL').textContent = 'poca: ' + soleKwh(SO.R.lo); $('soH').textContent = 'molta: ' + soleKwh(SO.R.hi) + ' kWh/m²'; $('soS').textContent = SO.miss || !SO.ext ? 'calcolo…' : ''; $('soO').disabled = SO.day === soleToday();
+  const d = SO.date, y = d.getFullYear() !== new Date().getFullYear(); $('soT').textContent = d.getDate() + ' ' + d.toLocaleDateString('it-IT', {month:y ? 'short' : 'long'}) + (y ? ' ' + d.getFullYear() : ''); $('soD').value = SO.n; $('soV').setAttribute('aria-pressed', SO.nuv); $('soO').disabled = !SO.n;
+  $('soL').textContent = SO.R ? soleKwh(SO.R.lo) : ''; $('soH').textContent = SO.R ? soleKwh(SO.R.hi) + ' kWh/m²' : ''; $('soS').textContent = SO.miss || !SO.ext || !SO.R ? 'calcolo…' : !SO.nuv ? 'cielo sereno' : SO.nv ? SOF[SO.nv.s] : 'nuvole non disponibili: sereno';
 }
 let soT = 0;
-function soleDay(d, wait){   // wait: mentre si muove il cursore cambia solo la data, il calcolo parte quando ci si ferma
-  SO.day = (d + 364) % 365 + 1; SO.R = soleRange(SO.day); SO.miss = 1; soleBar(); clearTimeout(soT); soleStop(); SO.prep = true; const g = SO.gen;
-  soT = setTimeout(() => { if (g === SO.gen) { SO.prep = false; SO.bad.clear(); lastSo = 0; dirty = Math.max(dirty, 1); } }, wait);
+function soleDay(n, wait){   // wait: mentre si muove il cursore cambia solo la data, il calcolo parte quando ci si ferma
+  SO.n = Math.max(SON[0], Math.min(SON[1], n)); SO.date = soleDate(SO.n); SO.doy = soleDoy(SO.date); SO.R = null; SO.miss = 1; soleBar(); clearTimeout(soT); soleStop(); SO.prep = true; const g = SO.gen, iso = soleIso(SO.date);
+  soT = setTimeout(async () => { let v = null; if (SO.nuv) v = await soleNuv(iso).catch(() => null); if (g !== SO.gen) return;
+    SO.nv = v; SO.t = Date.now(); SO.day = iso + (v ? v.s === 'r' ? 'r' : v.s + SO.t : ''); SO.R = soleRange(SO.doy, v); SO.prep = false; SO.bad.clear(); lastSo = 0; dirty = Math.max(dirty, 1); soleBar(); }, wait);
 }
 // la barra sta sopra quelle di meteo, neve e valanghe quando sono aperte (m = spazio per la loro × o per l'etichetta Osservato)
 function solePos(){ let b = 10; for (const [id, m] of [['metbar', 34], ['snowbar', 44], ['valbar', 44]]) { const e = $(id); if (e.offsetHeight) b = Math.max(b, innerHeight - e.getBoundingClientRect().top + m); } $('sobar').style.bottom = b + 'px'; $('yufb').style.bottom = SO.on ? b + $('sobar').offsetHeight + 48 + 'px' : ''; }
 function soleApply(){
   $('sobar').hidden = $('soInfo').hidden = !SO.on; dirty = 3; if (!SO.on) { solePos(); if (SO.was) { soleStop(); clearTimeout(soT); SO.prep = false; } SO.was = false; return; } SO.was = true;
-  if (!SO.day) soleDay(soleToday(), 0);
-  $('soInfo').textContent = 'Energia del sole in un giorno intero a cielo sereno (kWh per m² di terreno): altezza del sole, pendenza, esposizione e ombre delle montagne. Non conta nuvole, alberi e case. Scegli il giorno sulla mappa, tocca un punto per il valore e le ore di sole.';
+  if (!SO.date) soleDay(0, 0); else if (!SO.R || soleIso(SO.date) !== soleIso(soleDate(SO.n))) soleDay(SO.n, 0);
+  $('soInfo').textContent = 'Energia del sole in un giorno intero (kWh per m² di terreno): altezza del sole, pendenza, esposizione, ombre delle montagne e nuvole di quel giorno, viste dal satellite Meteosat o previste. Il tasto Nuvole passa al cielo sereno. Non conta alberi e case. Tocca un punto per il valore e le ore di sole.';
   soleBar(); solePos();
 }
 function soleTxt(x, z){
   let b = null; for (const q of SO.res.values()) if (q.day === SO.day && (!b || q.r < b.r)) { const k = Math.round((x - q.g[0]) / q.r - .5), j = Math.round((z - q.g[1]) / q.r - .5); if (k >= 0 && j >= 0 && k < q.w && j < q.h) b = {r:q.r, i:(j * q.w + k) * 2, q}; }
   SO.tip = b && !SO.miss ? SO.day : 0; if (!b) return '<br>energia solare: calcolo in corso'; const h = b.q.px[b.i + 1] / 10;
-  return `<br>energia solare <b>${soleKwh(b.q.px[b.i] / 255 * b.q.k)} kWh/m²</b> in un giorno sereno<br>${h < .1 ? 'mai al sole' : 'sole per <b>' + Math.floor(h) + ' h ' + String(Math.floor(h % 1 * 6) * 10).padStart(2, '0') + ' min</b>'} il ${$('soT').textContent}`;
+  return `<br>energia solare <b>${soleKwh(b.q.px[b.i] / 255 * b.q.k)} kWh/m²</b> ${SO.nv ? 'con le nuvole' : 'a cielo sereno'}<br>${h < .1 ? SO.nv ? 'niente sole diretto' : 'mai al sole' : 'sole per <b>' + Math.floor(h) + ' h ' + String(Math.floor(h % 1 * 6) * 10).padStart(2, '0') + ' min</b>'} il ${$('soT').textContent}`;
 }
 { const c = Array.from({length:21}, (_, i) => { const x = i / 20 * .88 + .07, f = (a, b, c, d, e, g) => Math.round(255 * Math.min(1, Math.max(0, a + x * (b + x * (c + x * (d + x * (e + x * g))))))); return `rgb(${f(.13572138, 4.6153926, -42.66032258, 132.13108234, -152.94239396, 59.28637943)},${f(.09140261, 2.19418839, 4.84296658, -14.18503333, 4.27729857, 2.82956604)},${f(.1066733, 12.64194608, -60.58204836, 110.36276771, -89.90310912, 27.34824973)})`; }); $('soG').style.background = `linear-gradient(90deg,${c})`; }
-$('soD').addEventListener('input', e => soleDay(+e.target.value, 350)); $('soP').onclick = () => soleDay(SO.day - 1, 350); $('soN').onclick = () => soleDay(SO.day + 1, 350); $('soO').onclick = () => soleDay(soleToday(), 0); $('soX').onclick = () => setMode('photo');
-setInterval(() => { if (SO.on) solePos(); }, 1000);
+$('soD').addEventListener('input', e => soleDay(+e.target.value, 350)); $('soP').onclick = () => soleDay(SO.n - 1, 350); $('soN').onclick = () => soleDay(SO.n + 1, 350); $('soO').onclick = () => soleDay(0, 0); $('soX').onclick = () => setMode('photo');
+$('soV').onclick = () => { SO.nuv = !SO.nuv; soleDay(SO.n, 0); };
+setInterval(() => { if (!SO.on) return; solePos(); if (SO.nuv && SO.n >= 0 && SO.R && !SO.miss && Date.now() - SO.t > 36e5) soleDay(SO.n, 0); }, 1000);   // oggi e previsione: ogni ora le nuvole nuove
 // ---- places for a yurt (Mappe del territorio > Yurta, Eli 15 dic 2026): made once by territorio/yurta.py.
 // Flat (<= 3 degrees, a 10 x 10 m square fits a yurt of radius 4 m) at 1850-2200 m, not in dense forest, forest within 150 m,
 // trail within 100 m reachable without slopes over 25 degrees, no water/buildings/avalanche paths. Markers from far away
@@ -2544,13 +2575,17 @@ function vpAt(X, Y){   // bits of the estimate under the point
   if (VP.win && U.uVn.value) { const c = Math.floor((X - VA.x0) / 10), r = Math.floor((VA.y0 - Y) / 10); if (c >= 0 && r >= 0 && c < 2000 && r < 2000) return VP.win[r * 2000 + c]; }
   const k = cellAt(VA.d.v100, X, Y); return k < 0 ? 0 : VP.ov[k];
 }
+function vpText(){   // also when the bulletin has already loaded the data
+  const v = VP.d.verifica || {};
+  $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove arrivano le valanghe frequenti partite da lì (più lontano dove il terreno le incanala e le lascia correre, come nelle valanghe vere); spunta la casella per vedere anche fin dove arrivano quelle rare ed eccezionali, il caso peggiore.`
+      + (v.ritrovate ? ` Provata su ${v.valli || 'valli'} tenute da parte: ritrova ${Math.round(v.ritrovate / 10)} valanghe note su 10 segnando come distacco il ${Math.round(v.terreno)}% del terreno di montagna.` : '')
+      + ` Non dice se oggi c'è pericolo. Tocca la mappa per il livello.<br><b>${VP.d.avviso}</b>`;
+}
 function vpApply(){
   $('vpOn').setAttribute('aria-pressed', VP.on); $('vpbox').hidden = !VP.on; U.uVp.value = VP.on && VP.ov ? 1 : 0;
-  if (VP.on && !VP.ov && !VP.load) { $('vpInfo').textContent = 'Scarico le possibili valanghe…';
-    VP.load = vpLoad().then(() => { const v = VP.d.verifica || {};
-      $('vpInfo').innerHTML = `<b>Viola</b>: dove il terreno somiglia a quello da cui sono partite le valanghe documentate da Arpa Piemonte (quota, pendenza, forma e posizione sul versante). <b>Righe blu</b>: fin dove arrivano le valanghe frequenti partite da lì (più lontano dove il terreno le incanala e le lascia correre, come nelle valanghe vere); spunta la casella per vedere anche fin dove arrivano quelle rare ed eccezionali, il caso peggiore.`
-        + (v.ritrovate ? ` Provata su ${v.valli || 'valli'} tenute da parte: ritrova ${Math.round(v.ritrovate / 10)} valanghe note su 10 segnando come distacco il ${Math.round(v.terreno)}% del terreno di montagna.` : '')
-        + ` Non dice se oggi c'è pericolo. Tocca la mappa per il livello.<br><b>${VP.d.avviso}</b>`; vpApply(); })
+  if (VP.on && VP.d) vpText();
+  else if (VP.on && !VP.load) { $('vpInfo').textContent = 'Scarico le possibili valanghe…';
+    VP.load = vpLoad().then(vpApply)
       .catch(err => { $('vpInfo').textContent = 'Possibili valanghe non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }
   dirty = 3;
 }

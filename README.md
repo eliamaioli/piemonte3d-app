@@ -15,7 +15,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 | Scheda | Calcolo | File letti dalla pagina | Cosa mostra |
 |---|---|---|---|
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
-| Energia solare | nella pagina (worker `soleCalc`); `territorio/sole_rilievo.py` per le montagne oltre confine | quote della mappa nel telefono; `territorio/sole/rilievo.json`, `rilievo.png` | energia del sole nel giorno scelto, dal blu al rosso, fino a 5 m |
+| Energia solare | nella pagina (worker `soleCalc`); `meteo-server/sole.py` per le nuvole; `territorio/sole_rilievo.py` per le montagne oltre confine | quote della mappa nel telefono; `territorio/sole/rilievo.json`, `rilievo.png`; ramo `meteo`: `sole/indice.json` e `sole/AAAA-MM-GG.png` (oggi e previsione); ramo `storico`: `sole/AAAA-MM-GG.png` (giorni finiti) | energia del sole nel giorno scelto con le nuvole di quel giorno, dal blu al rosso, fino a 5 m |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
 | Topografia valanghifera | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
@@ -468,8 +468,9 @@ modifica Java, che spetta a Eli (vedi Issue #52).
 
 ## Energia solare (Mappe del territorio > Energia solare, 25 dic 2026)
 
-Energia (kWh/m² di terreno, sul piano del versante) che ogni punto riceve dal sole in tutto il giorno scelto, **a cielo sereno**.
-Conta altezza del sole, pendenza, esposizione, quota e ombre delle montagne; non conta nuvole, alberi, case e neve (riflesso del suolo fisso al 20%).
+Energia (kWh/m² di terreno, sul piano del versante) che ogni punto riceve dal sole in tutto il giorno scelto, **con le nuvole di quel giorno** (tasto Nuvole
+acceso) o a cielo sereno (spento). Il cursore va da un anno fa a 5 giorni avanti; dove le nuvole mancano la barra lo scrive e il valore è a cielo sereno.
+Conta altezza del sole, pendenza, esposizione, quota e ombre delle montagne; non conta alberi, case e neve (riflesso del suolo fisso al 20%).
 
 - Si calcola sul telefono in due worker (`soleCalc`), riquadro per riquadro con le quote della mappa (5 m, 50 m, 250 m), solo a mappa ferma
   e solo mentre la scheda è accesa. Prima i riquadri da 50 m vicini, poi quelli da 5 m; intanto si vede il colore del riquadro più largo.
@@ -500,3 +501,18 @@ sia nel DTM della Regione sia in Copernicus, quindi forse la posizione è imprec
 - Tempi veri (HMD XR21, prova 5): lettura di una foto ~0,1 s, apertura a 4096 px 0,6-1,2 s, quote da 5 m fino a 1,4 s. Per questo le foto si aprono prima a 2048 px con `ImageDecoder`, il riquadro compare subito sul rilievo da 50 m (`provv`) e riceve quote (`takeOver`) e foto intera (`fullTex`) quando sono pronte. I quarti di riquadro servono solo con le foto HD accese.
 - Gesti: un dito tiene il punto toccato sotto il dito (scia a tempo, `flingStep`); due dita: zoom e rotazione attorno al punto tra le dita, oppure inclinazione. Si misurano dall'inizio del gesto, quindi non dipendono da quota, distanza o immagini al secondo. La mappa segue le dita a ogni immagine con un ritardo di ~30 ms (`gestStep`) e si ferma dolcemente. `recenter` riporta il centro della vista sul terreno. `OrbitControls` resta per mouse e touchpad.
 - Le curve di livello sono a tasto (`#cvOn`), spente di partenza. Ombre del rilievo: `uRel` 0,5.
+
+### Le nuvole (`meteo-server/sole.py`, ogni ora)
+
+- Il file di un giorno dice, ogni ora e ogni 4 km, che parte dell'energia passa (k = energia con le nuvole / energia a cielo sereno) e la quota della cima delle nuvole.
+- Giorni finiti: Meteosat (EUMETView, © EUMETSAT), maschera e cima delle nuvole due volte l'ora; quanto sole passa dipende dalla cima (`TRASP`), poi si corregge
+  col rapporto misurato / calcolato dei radiometri ARPA vicini. L'archivio dei radiometri parte dall'8 dic 2026: i giorni prima hanno solo il satellite.
+- Oggi: satellite fino all'ultima immagine, poi previsione. Prossimi 5 giorni: radiazione prevista da ECMWF IFS (copia Open-Meteo su AWS).
+- Ogni giro riempie anche 12 giorni mancanti dell'ultimo anno (`ARRETRATI`): per l'anno intero servono circa 30 giri.
+- Nella pagina (`soleNuv`, `soleCalc`): la luce diretta cala come (k - 0,38 (1 - k))^2,5 (CM SAF), il resto è diffusa. Chi sta sopra la cima delle nuvole è a cielo sereno
+  (non per la previsione, che non dà la cima). Con le nuvole le ore di sole contano sopra 120 W/m² di diretta.
+- La scala dei colori va dalla zona di montagna più coperta alla più serena di quel giorno: due giorni diversi hanno scale diverse.
+
+Verifica sui radiometri ARPA, 8-24 dic 2026, energia del giorno (kWh/m²): errore medio 0,76 a cielo sereno, 0,30 col solo Meteosat, 0,21 con Meteosat e
+radiometri (ogni stazione stimata senza usare sé stessa). Previsione del giorno prima, 18-23 dic: ECMWF 0,30, AROME 0,50 (non usato).
+`TRASP` è tarata solo su dicembre: rifare il confronto quando l'archivio ha giorni estivi.
