@@ -4,7 +4,7 @@ La pagina calcola da sola il sole a cielo sereno (pendenza, ombre); qui si prepa
 diviso energia a cielo sereno, su una griglia di 4 km (circa il pixel di Meteosat in Piemonte), un'ora per riquadro.
 - Giorni passati: Meteosat (EUMETView, (c) EUMETSAT), maschera delle nuvole e quota della cima, due immagini l'ora. Ogni nube lascia
   passare una parte del sole secondo la quota della cima (TRASP, tarata sui radiometri ARPA). Dove c'e' l'archivio dei radiometri
-  la giornata si corregge col rapporto misurato / calcolato delle stazioni vicine (~25 km, 20 m in pianta per metro di dislivello).
+  si corregge ora per ora con le stazioni vicine (correggi).
 - Oggi: Meteosat fino all'ultima immagine, poi la previsione.
 - Prossimi giorni: radiazione prevista da ECMWF IFS (copia Open-Meteo su AWS, si leggono solo i pezzi che servono). AROME 2,5 km e' stato provato
   e scartato: 18-23 dic 2026, previsione del giorno prima, errore medio 0,50 kWh/m2 contro 0,30 di ECMWF (non vede le nubi basse).
@@ -27,6 +27,7 @@ H0, NH = 3, 18                                              # prima ora UTC e nu
 INDIETRO = int(os.environ.get('SOLE_INDIETRO', 10))          # giorni passati che la pagina mostra
 TRASP = ([0, 1500, 3000, 5000, 8000, 11000], [.30, .25, .33, .27, .37, .67])   # quota della cima (m) -> parte di sole che passa
 IGNOTA = .32                                                # nuvola senza quota della cima
+VERSIONE = 2                                                # da alzare quando cambia il calcolo dei giorni finiti
 S3 = 'https://openmeteo.s3.amazonaws.com/data_spatial/ecmwf_ifs/'
 D1 = datetime.timedelta(days=1)
 XC, YC = X0 + GR * (np.arange(GW) + .5), Y0 - GR * (np.arange(GH) + .5)
@@ -193,16 +194,29 @@ def giorno_stazioni(day, st, K, T):
     return np.array(r, float).reshape(-1, 7)
 
 
-def fattore(R, x, y, z, salta=None):
-    """correzione dai radiometri nei punti x, y, z: exp della media pesata di log(misurato / calcolato)"""
-    ok = (R[:, 6] >= 4) & (R[:, 4] > .05) & (R[:, 3] < 1.35 * R[:, 5])        # via i sensori sopra il cielo sereno
-    if salta is not None:
-        ok[salta] = False
-    if not ok.any():
-        return np.ones(np.shape(x))
-    q = R[ok]; L = np.log(np.clip(q[:, 3] / q[:, 4], .2, 3))
-    w = np.exp(-((np.asarray(x)[..., None] - q[:, 0]) ** 2 + (np.asarray(y)[..., None] - q[:, 1]) ** 2 + (20 * (np.asarray(z)[..., None] - q[:, 2])) ** 2) / (2 * 25000. ** 2))
-    return np.exp((w * L).sum(-1) / (w.sum(-1) + .2))
+def correggi(day, st, K, T):
+    """K corretto ora per ora coi radiometri. Ogni stazione al sole da' il suo k (quello che riproduce il misurato); la differenza dal satellite si
+    sparge in due passi, prima larga (40 km) poi stretta (12 km). None = troppo poche stazioni. Tolta la stazione stessa, 8-24 dic 2026: errore del
+    giorno 0,214 kWh/m2 e dell'ora 41 W/m2 (solo satellite 0,30 e 57; con un solo fattore per tutto il giorno, com'era prima, 0,226 e 53)."""
+    R = giorno_stazioni(day, st, K, T); c = np.linspace(0, 1.1, 111); q = []
+    if not len(R) or (R[:, 6] >= 4).sum() < 15:
+        return None
+    for (x, y, z, v), g in zip(st, R):
+        if g[6] < 4 or g[3] > 1.35 * g[5]:                                     # pochi dati, o sensore sopra il cielo sereno
+            continue
+        la, lo = latlon(x, y); k, t = bil(K, np.float64(x), np.float64(y)), bil(T, np.float64(x), np.float64(y)); hz = orizzonte(x, y, z); d = np.full(NH, np.nan)
+        for h in range(NH):
+            o = v[H0 + h + 1] if H0 + h + 1 < 24 else np.nan; s, az = sole(day, H0 + h + (np.arange(6) + .5) / 6, la, lo); gb, gd = sereno(day, s, z)
+            lit = s / np.sqrt(1 - s * s) > hz[np.round(az / 2).astype(int) % 180]
+            if not np.isfinite(o) or (gb + gd).mean() < 40 or (gb * lit).mean() < .8 * gb.mean() or t[h] > 0 and z > t[h]:
+                continue                                                      # sole basso, stazione in ombra o sopra le nuvole
+            b, e = divide(c, gb.mean(), gd.mean()); d[h] = c[np.argmin(np.abs(b * (gb * lit).mean() / gb.mean() + e - o))] - k[h]
+        q.append((x, y, z, d))
+    X = np.array([a[:3] for a in q]); d = np.array([a[3] for a in q]); ok = np.isfinite(d); d = np.where(ok, d, 0); XX, YY = np.meshgrid(XC, YC); C = np.stack([XX, YY, quota_celle()], -1).reshape(-1, 3)
+    peso = lambda A, L, V: np.exp(-((A[:, None, 0] - X[:, 0]) ** 2 + (A[:, None, 1] - X[:, 1]) ** 2 + (V * (A[:, None, 2] - X[:, 2])) ** 2) / (2 * L * L))   # V = metri in pianta per metro di dislivello
+    media = lambda w, e: (w @ (e * ok)) / (w @ ok.astype(float) + .3)
+    largo = lambda A: media(peso(A, 40e3, 5), d); D = largo(C) + media(peso(C, 12e3, 10), d - largo(X))
+    return np.where(np.isnan(K), K, np.clip(K + D.T.reshape(K.shape), .03, 1.05))
 
 
 # ---- previsione: radiazione dei modelli (Open-Meteo su AWS), letta a pezzi
@@ -298,10 +312,7 @@ def passato(day):
     K, T = satellite(day)
     if np.isnan(K).any():
         return None
-    R = giorno_stazioni(day, misure(day), K, T); ok = len(R) and (R[:, 6] >= 4).sum() >= 15
-    if ok:
-        XX, YY = np.meshgrid(XC, YC); K = np.clip(K * fattore(R, XX, YY, quota_celle()), .03, 1.05)
-    salva(os.path.join(ST, 'sole', f'{day}.png'), K, T); return 'r' if ok else 's'
+    C = correggi(day, misure(day), K, T); salva(os.path.join(ST, 'sole', f'{day}.png'), K if C is None else C, T); return 's' if C is None else 'r'
 
 
 def main():
@@ -311,6 +322,8 @@ def main():
         fatti = json.load(open(fi))
     except Exception:
         fatti = {}
+    if fatti.pop('versione', 1) != VERSIONE:                 # formula cambiata: i giorni mostrati si rifanno
+        fatti = {k: v for k, v in fatti.items() if k < str(oggi - INDIETRO * D1)}
     t0 = time.time(); primo = oggi - INDIETRO * D1
     # giorni finiti: l'ultimo si rifa' quando arrivano i radiometri, poi quelli che mancano dal piu' recente
     da = [d for d in (oggi - n * D1 for n in range(1, INDIETRO + 1)) if str(d) not in fatti or fatti[str(d)] == 's' and (oggi - d).days <= 3]; n = 0
@@ -320,16 +333,14 @@ def main():
         s = passato(d); n += 1
         if s:
             fatti[str(d)] = s
-    os.makedirs(os.path.dirname(fi), exist_ok=True); json.dump(fatti, open(fi, 'w'), separators=(',', ':'), sort_keys=True)
+    os.makedirs(os.path.dirname(fi), exist_ok=True); json.dump({**fatti, 'versione': VERSIONE}, open(fi, 'w'), separators=(',', ':'), sort_keys=True)
     # oggi e i prossimi giorni
     vivi = {}; G = [oggi + k * D1 for k in range(7)]       # 5 giorni avanti, piu' uno: dopo mezzanotte in Italia e' gia' domani
     try:
         P = previsione(G, now)
     except Exception as e:
         print('  sole: ECMWF non raggiungibile', e); P = {}
-    K, T = satellite(oggi, now); R = giorno_stazioni(oggi, misure(oggi), K, T)
-    if len(R) and (R[:, 6] >= 4).sum() >= 15:
-        XX, YY = np.meshgrid(XC, YC); K = np.clip(K * fattore(R, XX, YY, quota_celle()), .03, 1.05)
+    K, T = satellite(oggi, now); C = correggi(oggi, misure(oggi), K, T); K = K if C is None else C
     K = np.where(np.isnan(K), P[oggi], K) if oggi in P else K; P[oggi] = K
     for f in os.listdir(D):
         if f.endswith('.png'):
@@ -337,7 +348,7 @@ def main():
     for d, k in P.items():
         if not np.isnan(k).any():
             salva(os.path.join(D, f'{d}.png'), k, T if d == oggi else np.zeros_like(T)); vivi[str(d)] = 'o' if d == oggi else 'e'
-    json.dump({'made': f'{now:%Y-%m-%dT%H:%MZ}', 'grid': {'x0': X0, 'y0': Y0, 'res': GR, 'w': GW, 'h': GH}, 'h0': H0, 'nh': NH,
+    json.dump({'made': f'{now:%Y-%m-%dT%H:%MZ}', 'grid': {'x0': X0, 'y0': Y0, 'res': GR, 'w': GW, 'h': GH}, 'h0': H0, 'nh': NH, 'v': VERSIONE,
                'giorni': {**{k: v for k, v in fatti.items() if k >= str(primo)}, **vivi}}, open(os.path.join(D, 'indice.json'), 'w'), separators=(',', ':'))
     print(f'  sole: {n} giorni passati rifatti, {len(fatti)} in archivio, vivi {vivi}, {time.time() - t0:.0f} s')
     return 0

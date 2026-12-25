@@ -2295,21 +2295,21 @@ const soleDoy = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDa
 const SOC = new Map(); let soI = null, soIt = 0;   // nuvole già lette; elenco dei giorni, riletto ogni 10 minuti
 async function soleNuv(iso){   // nuvole di un giorno, null = non ci sono
   if (!soI || Date.now() - soIt > 6e5) { soIt = Date.now(); soI = getJSON(MET + 'sole/indice.json'); soI.catch(() => { soI = null; }); }
-  const x = await soI, s = x.giorni[iso]; if (!s) return null; const id = iso + s + (s === 'r' ? '' : x.made); let q = SOC.get(id); if (!q) { SOC.set(id, q = soleNuv1(x, s, iso, id)); q.catch(() => SOC.delete(id)); if (SOC.size > 20) SOC.delete(SOC.keys().next().value); } return q;
+  const x = await soI, s = x.giorni[iso]; if (!s) return null; const id = iso + s + (s === 'r' ? x.v || '' : x.made); let q = SOC.get(id); if (!q) { SOC.set(id, q = soleNuv1(x, s, iso, id)); q.catch(() => SOC.delete(id)); if (SOC.size > 20) SOC.delete(SOC.keys().next().value); } return q;
 }
 async function soleNuv1(x, s, iso, id){
-  const p = await getPx((s === 'r' || s === 's' ? STOR : MET) + 'sole/' + iso + '.png?' + (s === 'r' ? 'r' : s + x.made)), g = x.grid, n = p.w * p.h, k = new Float32Array(n), t = new Float32Array(n);
+  const p = await getPx((s === 'r' || s === 's' ? STOR : MET) + 'sole/' + iso + '.png?' + (s === 'r' ? 'r' + (x.v || '') : s + x.made)), g = x.grid, n = p.w * p.h, k = new Float32Array(n), t = new Float32Array(n);
   if (p.w !== g.w || p.h !== g.h * x.nh) return null; for (let i = 0; i < n; i++) { k[i] = p.px[i * 4] / 200; t[i] = p.px[i * 4 + 1] * 50; } return {k, t, w:g.w, h:g.h, nh:x.nh, h0:x.h0, r:g.res, x0:g.x0 + g.res / 2, y0:-g.y0 + g.res / 2, s, id};
 }
 // colori: dal blu (versante nord a 45°, d'inverno solo luce diffusa) al rosso (la pendenza verso sud che quel giorno prende di più), a 2.000 m;
-// con le nuvole gli estremi sono quelli della zona di montagna più coperta e più serena, così i colori si distinguono anche in un giorno grigio
+// con le nuvole gli estremi sono quelli delle zone più coperte e più serene (la pianura conta in piano), così i colori si distinguono anche in un giorno grigio
 function soleRange(day, nv){
   if (nv && nv.R) return nv.R;
   const S = soleSun(day, 45, 7.8), P = S.mi.map(p => [p, ...soleSky(S, p.s, 2000)]), NV = nv ? nv.w * nv.h : 1;
   const en = (t, v, c) => { let e = 0; for (const [p, n, d] of P) { let k = 1; if (nv) k = nv.k[Math.max(0, Math.min(nv.nh - 1, Math.floor(p.h - nv.h0))) * NV + c]; const b = n * Math.min(1.1, Math.max(0, k - .38 * (1 - k)) ** 2.5), g = k * (n * p.s + d);
     e += (b * Math.max(0, p.s * Math.cos(t) + p.c * p.ey * Math.sin(t) * v) + Math.max(0, g - b * p.s) * (1 + Math.cos(t)) / 2 + g * .1 * (1 - Math.cos(t))) * S.dt / 1000; } return e; };
-  const lo = [], hi = []; for (let c = 0; c < NV; c++) { if (nv) { const h = hAt(ov, (nv.x0 + c % nv.w * nv.r - cx) / 1000, (nv.y0 + Math.floor(c / nv.w) * nv.r + cy) / 1000); if (!h || h[0] < 700) continue; } let m = 0; for (let t = 0; t <= 70; t += 10) m = Math.max(m, en(t * Math.PI / 180, 1, c)); hi.push(m); lo.push(en(Math.PI / 4, -1, c)); }
-  lo.sort((a, b) => a - b); hi.sort((a, b) => a - b); const at = (a, f) => a[Math.floor((a.length - 1) * f)]; const R = {lo:at(lo, .05), hi:Math.max(at(hi, .95), at(lo, .05) + .2), k:at(hi, 1) * 1.25}; if (nv) nv.R = R; return R;
+  const lo = [], hi = []; for (let c = 0; c < NV; c++) { let mt = 1; if (nv) { const h = hAt(ov, (nv.x0 + c % nv.w * nv.r - cx) / 1000, (nv.y0 + Math.floor(c / nv.w) * nv.r + cy) / 1000); if (!h) continue; mt = h[0] >= 700; } let m = 0; for (let t = 0; t <= (mt ? 70 : 0); t += 10) m = Math.max(m, en(t * Math.PI / 180, 1, c)); hi.push(m); lo.push(en(mt ? Math.PI / 4 : 0, -1, c)); }
+  lo.sort((a, b) => a - b); hi.sort((a, b) => a - b); const at = (a, f) => a[Math.floor((a.length - 1) * f)]; const R = {lo:at(lo, .05), hi:Math.max(at(hi, .98), at(lo, .05) + .2), k:at(hi, 1) * 1.25 + .1}; if (nv) nv.R = R; return R;
 }
 const soleKwh = v => v.toLocaleString('it-IT', {minimumFractionDigits:1, maximumFractionDigits:1});
 function soleSet(m, q){ const f = m.userData.fd; if (!q || f.uEN.value === q.tex) return; f.uEN.value = q.tex; f.uEG.value.fromArray(q.g); f.uER.value.set(q.lo / q.k, q.hi / q.k); dirty = Math.max(dirty, 1); }
