@@ -469,7 +469,7 @@ modifica Java, che spetta a Eli (vedi Issue #52).
 ## Energia solare (Mappe del territorio > Energia solare, 25 dic 2026)
 
 Energia (kWh/m² di terreno, sul piano del versante) che ogni punto riceve dal sole in tutto il giorno scelto, **con le nuvole di quel giorno** (tasto Nuvole
-acceso) o a cielo sereno (spento). Il cursore va da un anno fa a 5 giorni avanti; dove le nuvole mancano la barra lo scrive e il valore è a cielo sereno.
+acceso) o a cielo sereno (spento). Il cursore va da 10 giorni fa a 5 giorni avanti; dove le nuvole mancano la barra lo scrive e il valore è a cielo sereno.
 Conta altezza del sole, pendenza, esposizione, quota e ombre delle montagne; non conta alberi, case e neve (riflesso del suolo fisso al 20%).
 
 - Si calcola sul telefono in due worker (`soleCalc`), riquadro per riquadro con le quote della mappa (5 m, 50 m, 250 m), solo a mappa ferma
@@ -508,7 +508,7 @@ sia nel DTM della Regione sia in Copernicus, quindi forse la posizione è imprec
 - Giorni finiti: Meteosat (EUMETView, © EUMETSAT), maschera e cima delle nuvole due volte l'ora; quanto sole passa dipende dalla cima (`TRASP`), poi si corregge
   col rapporto misurato / calcolato dei radiometri ARPA vicini. L'archivio dei radiometri parte dall'8 dic 2026: i giorni prima hanno solo il satellite.
 - Oggi: satellite fino all'ultima immagine, poi previsione. Prossimi 5 giorni: radiazione prevista da ECMWF IFS (copia Open-Meteo su AWS).
-- Ogni giro riempie anche 12 giorni mancanti dell'ultimo anno (`ARRETRATI`): per l'anno intero servono circa 30 giri.
+- La pagina arriva a 10 giorni fa: ogni giro calcola i giorni che mancano (`INDIETRO`), quindi il primo giro li riempie tutti. I file più vecchi restano nell'archivio.
 - Nella pagina (`soleNuv`, `soleCalc`): la luce diretta cala come (k - 0,38 (1 - k))^2,5 (CM SAF), il resto è diffusa. Chi sta sopra la cima delle nuvole è a cielo sereno
   (non per la previsione, che non dà la cima). Con le nuvole le ore di sole contano sopra 120 W/m² di diretta.
 - La scala dei colori va dalla zona di montagna più coperta alla più serena di quel giorno: due giorni diversi hanno scale diverse.

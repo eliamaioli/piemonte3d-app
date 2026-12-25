@@ -12,7 +12,7 @@ diviso energia a cielo sereno, su una griglia di 4 km (circa il pixel di Meteosa
 File (UTC): AAAA-MM-GG.png, 51 colonne, 67 righe per ognuna delle 18 ore dalle 03 alle 20: R = k x 200, G = quota della cima / 50 m
 (0 = niente cima nota; chi sta sopra la cima e' al sole). Giorni finiti nel ramo storico (sole/), oggi e previsione nel ramo meteo (sole/),
 con sole/indice.json: {"giorni": {"AAAA-MM-GG": "r" satellite + radiometri | "s" solo satellite | "o" oggi | "e" ECMWF}}.
-Ogni giro riempie anche qualche giorno mancante dell'ultimo anno (ARRETRATI).
+La pagina arriva a 10 giorni fa (Eli, 25 dic 2026): ogni giro calcola quelli che mancano; i file piu' vecchi restano in archivio.
 exit 0 = nuovo, 1 = niente di nuovo."""
 import concurrent.futures, datetime, gzip, io, json, math, os, sys, threading, time, urllib.request
 import numpy as np
@@ -24,7 +24,7 @@ ST = os.environ.get('STORICO') or os.path.join(OUT, 'storico')
 HERE = os.path.dirname(os.path.abspath(__file__))
 X0, Y0, GW, GH, GR = nuvole.X0, nuvole.Y0, nuvole.GW, nuvole.GH, nuvole.GR
 H0, NH = 3, 18                                              # prima ora UTC e numero di ore
-ARRETRATI = int(os.environ.get('SOLE_ARRETRATI', 12))
+INDIETRO = int(os.environ.get('SOLE_INDIETRO', 10))          # giorni passati che la pagina mostra
 TRASP = ([0, 1500, 3000, 5000, 8000, 11000], [.30, .25, .33, .27, .37, .67])   # quota della cima (m) -> parte di sole che passa
 IGNOTA = .32                                                # nuvola senza quota della cima
 S3 = 'https://openmeteo.s3.amazonaws.com/data_spatial/ecmwf_ifs/'
@@ -311,20 +311,18 @@ def main():
         fatti = json.load(open(fi))
     except Exception:
         fatti = {}
-    t0 = time.time(); primo = oggi - 366 * D1
-    # giorni finiti: l'ultimo si rifa' quando arrivano i radiometri, poi gli arretrati dal piu' recente
-    da = [d for d in (oggi - n * D1 for n in range(1, 367)) if str(d) not in fatti or fatti[str(d)] == 's' and (oggi - d).days <= 3]; n = 0
-    for d in da[:ARRETRATI]:
+    t0 = time.time(); primo = oggi - INDIETRO * D1
+    # giorni finiti: l'ultimo si rifa' quando arrivano i radiometri, poi quelli che mancano dal piu' recente
+    da = [d for d in (oggi - n * D1 for n in range(1, INDIETRO + 1)) if str(d) not in fatti or fatti[str(d)] == 's' and (oggi - d).days <= 3]; n = 0
+    for d in da:
         if time.time() - t0 > 420:
             break
         s = passato(d); n += 1
         if s:
             fatti[str(d)] = s
-        elif (oggi - d).days > 10:
-            fatti[str(d)] = '-'                              # nessuna immagine in archivio
     os.makedirs(os.path.dirname(fi), exist_ok=True); json.dump(fatti, open(fi, 'w'), separators=(',', ':'), sort_keys=True)
     # oggi e i prossimi giorni
-    vivi = {}; G = [oggi + k * D1 for k in range(6)]
+    vivi = {}; G = [oggi + k * D1 for k in range(7)]       # 5 giorni avanti, piu' uno: dopo mezzanotte in Italia e' gia' domani
     try:
         P = previsione(G, now)
     except Exception as e:
@@ -340,8 +338,8 @@ def main():
         if not np.isnan(k).any():
             salva(os.path.join(D, f'{d}.png'), k, T if d == oggi else np.zeros_like(T)); vivi[str(d)] = 'o' if d == oggi else 'e'
     json.dump({'made': f'{now:%Y-%m-%dT%H:%MZ}', 'grid': {'x0': X0, 'y0': Y0, 'res': GR, 'w': GW, 'h': GH}, 'h0': H0, 'nh': NH,
-               'giorni': {**{k: v for k, v in fatti.items() if v != '-' and k >= str(primo)}, **vivi}}, open(os.path.join(D, 'indice.json'), 'w'), separators=(',', ':'))
-    print(f'  sole: {n} giorni passati rifatti, {sum(v != "-" for v in fatti.values())} in archivio, vivi {vivi}, {time.time() - t0:.0f} s')
+               'giorni': {**{k: v for k, v in fatti.items() if k >= str(primo)}, **vivi}}, open(os.path.join(D, 'indice.json'), 'w'), separators=(',', ':'))
+    print(f'  sole: {n} giorni passati rifatti, {len(fatti)} in archivio, vivi {vivi}, {time.time() - t0:.0f} s')
     return 0
 
 

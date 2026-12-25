@@ -185,7 +185,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 </div>
 <div id="sobar" hidden><button class="sbx" id="soX" aria-label="Chiudi Energia solare">×</button>
   <div class="sor"><button class="soa" id="soP" aria-label="Giorno prima">‹</button><b id="soT"></b><button class="soa" id="soN" aria-label="Giorno dopo">›</button><button id="soO">Oggi</button></div>
-  <div class="sor"><input id="soD" type="range" min="-364" max="5" step="1" aria-label="Giorno"><button id="soV" aria-pressed="true">Nuvole</button></div>
+  <div class="sor"><input id="soD" type="range" min="-10" max="5" step="1" aria-label="Giorno"><button id="soV" aria-pressed="true">Nuvole</button></div>
   <div id="soG"></div><div class="ticks"><span id="soL"></span><span id="soS"></span><span id="soH"></span></div></div>
 <div id="load">Caricamento del modello del terreno…</div>
 <div class="panel">
@@ -2283,8 +2283,8 @@ function soleCalc(levels, day, lat, lon, scala, nuv){
   for (let j = 0; j < HH; j++) for (let k = 0; k < W; k++) { const q = k * HH + j, i = (j * W + k) * 2; o[i] = Math.min(255, Math.round(E[q] / scala * 255)); o[i + 1] = Math.round(T[q] * 10); }
   return o;
 }
-// giorni: SO.n = giorni da oggi, da un anno fa a 5 giorni avanti. Le nuvole vengono da meteo-server/sole.py (ramo storico i giorni finiti, ramo meteo oggi e previsione)
-const SON = [-364, 5], STOR = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/storico/', SOF = {r:'nuvole: Meteosat e radiometri', s:'nuvole: Meteosat', o:'Meteosat, poi previsione', e:'nuvole: previsione ECMWF'};
+// giorni: SO.n = giorni da oggi, da 10 giorni fa a 5 giorni avanti. Le nuvole vengono da meteo-server/sole.py (ramo storico i giorni finiti, ramo meteo oggi e previsione)
+const SON = [-10, 5], STOR = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/storico/', SOF = {r:'nuvole: Meteosat e radiometri', s:'nuvole: Meteosat', o:'Meteosat, poi previsione', e:'nuvole: previsione ECMWF'};
 const soleDate = n => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12); }, soleIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const soleDoy = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 864e5) + 1;
 async function soleNuv(iso){   // nuvole di un giorno, null = non ci sono
