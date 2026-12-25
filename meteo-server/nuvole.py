@@ -8,7 +8,8 @@ a sea of clouds. Thin cirrus counts as cloud for the mask even when the sun stil
 Also the ARPA radiation sensors (radd, 64 stations): measured / clear-sky radiation of the last hour = how much sun
 really gets through (0 = covered, 1 = full sun), shown on tap.
 
-nuvole/meta.json + nuvole/n.png (51 x 67, 4 km): R = 255 cloud / 1 clear / 0 no data, G = top height / 50 m (0 = unknown).
+nuvole/meta.json + nuvole/n.png (51 x 67, 4 km): R = 255 cloud / 1 clear / 0 no data, G = top height / 50 m (0 = unknown),
+B = thin cirrus seen by MTG, 1 no .. 255 yes (0 = unknown: no sun or no image).
 exit 0 = new, 1 = nothing new."""
 import os, sys, json, datetime, io, math, re
 import scarica
@@ -54,6 +55,19 @@ def sun(lat, lon, t):
     doy = t.timetuple().tm_yday; dec = math.radians(23.44) * math.sin(2 * math.pi * (284 + doy) / 365)
     ha = math.radians((t.hour + t.minute / 60 + lon / 15 - 12) * 15); la = math.radians(lat)
     return math.sin(la) * math.sin(dec) + math.cos(la) * math.cos(dec) * math.cos(ha)
+
+
+def cirrus(t):
+    """Thin cirrus from the MTG "cloud type" image: red = 1.38 um (light sent back only by high clouds, the ground is hidden by the water vapour),
+    green = visible, blue = 1.6 um. Red bright = high cloud; green and blue both bright = thick cloud. Only with the sun up (elevation > ~6 deg)."""
+    out = np.zeros((GH, GW), np.uint8)
+    if sun(44.9, 7.9, t) < .11:
+        return out
+    a = png('mtg_fd:rgb_cloudtype', t)
+    if a is None or a.max() < 60:
+        return out
+    v = np.clip((a[..., 0] - 140) / 60, 0, 1) * np.clip((170 - np.minimum(a[..., 1], a[..., 2])) / 50, 0, 1)
+    return (1 + np.round(v * 254)).astype(np.uint8)
 
 
 def radiation(h):
@@ -123,7 +137,8 @@ def main():
         top = np.where(ok, hgt[k], 0).reshape(cloud.shape)
     R = np.where(cloud, 255, np.where(clear, 1, 0)).astype(np.uint8)
     G = np.clip(np.round(top / 50), 0, 255).astype(np.uint8); G[~cloud] = 0
-    im = np.dstack([R, G, np.zeros_like(R)])
+    B = cirrus(t); B[~cloud] = 0
+    im = np.dstack([R, G, B])
     Image.fromarray(im, 'RGB').save(os.path.join(D, 'n.png'), optimize=True)
     h = f'{(t - datetime.timedelta(minutes=t.minute)):%Y-%m-%dT%H}:00'
     rad = radiation(h)

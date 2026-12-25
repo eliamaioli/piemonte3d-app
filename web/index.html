@@ -1647,8 +1647,8 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
         if (k >= 0) { const v = NC.px[k * 2], tp = NC.px[k * 2 + 1] * 50;
           let rl = ''; const best = nearest(NC.meta.rad, p.X, p.Y, p.e, 3, 15000, q => q[5] != null);
           if (best) rl = `<br><small>radiometro ${best[0]} (${best[3]} m): ${best[5] >= .75 ? 'sole pieno' : best[5] >= .4 ? 'sole velato' : 'coperto o in ombra'}</small>`;
-          const s3 = NC.d3 && NC.d3.s, g = ZT.g, rs = s3 && g.gw * g.res / s3.cw, kv = s3 ? Math.floor((g.y0 - p.Y) / rs) * s3.cw + Math.floor((p.X - g.x0) / rs) : -1;
-          snx = (v === 255 && tp >= 3000 && tp <= 6000 && s3 && s3.vel[kv] > .5 ? '<br>velo di <b>cirri</b> (quota del satellite incerta)' : v === 255 ? (tp ? (p.e > tp + 50 ? `<br>sopra le nuvole (cima ~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m)` : tp > 12500 ? '<br>nuvole, cima <b>oltre 12.000 m</b> (cirri)' : `<br>nuvole, cima <b>~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m</b>${tp > 6000 ? ' (cirri)' : ''}`) : '<br>nuvole') : v === 1 ? '<br>sereno (satellite)' : '') + rl + snx;} }
+          const s3 = NC.d3 && NC.d3.s;
+          snx = (v === 255 && s3 && s3.vel[k] > .5 ? '<br>velo di <b>cirri</b> (quota del satellite incerta)' : v === 255 ? (tp ? (p.e > tp + 50 ? `<br>sopra le nuvole (cima ~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m)` : tp > 12500 ? '<br>nuvole, cima <b>oltre 12.000 m</b> (cirri)' : `<br>nuvole, cima <b>~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m</b>${tp > 6000 ? ' (cirri)' : ''}`) : '<br>nuvole') : v === 1 ? '<br>sereno (satellite)' : '') + rl + snx;} }
       if (WI.on && WI.meta) { const w = wiAt(p.X, p.Y); if (w) { snx = (w.s < 3 ? '<br>vento <b>calmo</b>' : `<br>vento <b>${Math.round(w.s)} km/h da ${dirTxt(w.dir)}</b>, raffiche ${Math.round(w.g)}`) + snx;
         const best = nearest(WI.meta.st, p.X, p.Y, p.e, 4, 10000);   // near and at a similar height
         if (best) snx = snx.replace(/(raffiche \d+|<b>calmo<\/b>)/, `$1<br><small>anemometro ${best[0]} (${best[3]} m): ${Math.round(best[4] * 3.6)} km/h${best[5] != null ? ' da ' + dirTxt(best[5]) : ''}${best[6] != null ? ', raffiche ' + Math.round(best[6] * 3.6) : ''}</small>`); } }
@@ -1953,7 +1953,7 @@ function ztDay(s){
   document.querySelectorAll('#metDays span, #tlR s').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   const lead = s.now ? 0 : Math.max(1, Math.round((s.t - Date.now()) / 36e5));
   $('mtag').textContent = s.now ? '● OSSERVATO' : 'PREVISIONE +' + (lead < 48 ? lead + ' h' : Math.round(lead / 24) + ' giorni'); $('mtag').className = s.now ? '' : 'fc';
-  if (s.now) { const n = new Date(); $('ztHv').innerHTML = `Adesso · ${DOW[n.getDay()]} ${n.getDate()} ${MON[n.getMonth()]} ${hm(n)} <small class="obs">MISURATO</small>`; return; }
+  if (s.now) { const n = new Date(); $('ztHv').innerHTML = `Adesso · ${DOW[n.getDay()]} ${n.getDate()} ${MON[n.getMonth()]} ${hm(n)} <small class="obs">${NC.on && NC.meta ? 'SATELLITE DELLE ' + hm(new Date(NC.meta.t + 'Z')) : 'MISURATO'}</small>`; return; }
   $('ztHv').innerHTML = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]} · ${String(s.t.getHours()).padStart(2, '0')}:00 <small class="${s.src === 'AROME' ? '' : 'ec'}">${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 9 km'}</small>`;
 }
 function ztApply(fromRuler){
@@ -2953,11 +2953,11 @@ const NC = {on:false, meta:null, tex:null, px:null, load:null};
 async function ncLoad(){
   const m = await getJSON(MET + 'nuvole/meta.json', 3e5);
   if (NC.meta && NC.meta.made === m.made && NC.tex) return;
-  const {w, h, px} = await getPx(MET + 'nuvole/n.png?' + m.made), n = w * h, d = new Uint8Array(n * 4), P = new Uint8Array(n * 2);
+  const {w, h, px} = await getPx(MET + 'nuvole/n.png?' + m.made), n = w * h, d = new Uint8Array(n * 4), P = new Uint8Array(n * 2), C = new Uint8Array(n);
   // R = cloud (0/255), G = top x cloud (so that linear filtering gives top = G / R), height coded / 50 m -> / 12750 m
-  for (let i = 0; i < n; i++) { const cl = px[i * 4] === 255; d[i * 4] = cl ? 255 : 0; d[i * 4 + 1] = cl ? px[i * 4 + 1] : 0; d[i * 4 + 3] = 255; P[i * 2] = px[i * 4]; P[i * 2 + 1] = px[i * 4 + 1]; }
+  for (let i = 0; i < n; i++) { const cl = px[i * 4] === 255; d[i * 4] = cl ? 255 : 0; d[i * 4 + 1] = cl ? px[i * 4 + 1] : 0; d[i * 4 + 3] = 255; P[i * 2] = px[i * 4]; P[i * 2 + 1] = px[i * 4 + 1]; C[i] = px[i * 4 + 2]; }
   NC.tex = dataTex(NC.tex, d, w, h); gridU(U.uNG.value, m.grid);
-  NC.meta = m; NC.px = P;
+  NC.meta = m; NC.px = P; NC.ci = C;
 }
 function ncTxt(){
   const m = NC.meta; if (!m) return;
@@ -2993,21 +2993,25 @@ function ncStep(){
   const SM = .6, ST = 1.3, alt = a => 500 + a * 500, N = g.gw * g.gh, W = M.cw, H = M.ch, NCc = W * H, NL = M.cl.length / NCc, rs = g.gw * g.res / W;   // sfumature in pixel da 4 km: nube e cima
   const cop = blur(k => nube(k) ? 1 : 0, SM), man = blur(k => P[k * 2] === 0 ? 1 : 0, SM), K = blur(k => nube(k) ? 1 : 0, ST);   // coperto, dato mancante, pixel con nube intorno
   const ign = blur(k => nube(k) && !T(k) ? 1 : 0, ST), alti = blur(k => nube(k) && T(k) > 6000 ? 1 : 0, ST), not = blur(k => nube(k) && T(k) ? 1 : 0, ST), cima = blur(k => nube(k) ? T(k) : 0, ST);
-  // Velo di cirri: attraverso i cirri sottili il satellite vede anche il suolo e assegna una cima troppo bassa (3-6 km). Se lì il modello ha
-  // nubi alte e niente a quella quota, il velo si disegna in alto e non come nube media (vel). Controllato con MTG il 25 dic.
-  const medio = k => T(k) >= 3000 && T(k) <= 6000, medi = blur(k => nube(k) && medio(k) ? 1 : 0, ST), vel = new Float32Array(NCc), lim = x => Math.min(1, Math.max(0, x)), piu = x => Math.min(1, 1.7 * x);   // piu: al confine tra due quote le nubi si sovrappongono, niente fessure
-  const zero = new Float32Array(n), sotto = [], strato = [], stratoM = []; for (let a = 0; a < NL; a++) { sotto.push(blur(k => nube(k) && T(k) && alt(a) <= T(k) + 250 ? 1 : 0, ST)); const qf = k => nube(k) && T(k) && alt(a) <= T(k) + 250 && alt(a) >= T(k) - 1000; strato.push(alt(a) > 3250 && alt(a) < 5000 ? zero : blur(k => qf(k) && !medio(k) ? 1 : 0, ST)); stratoM.push(alt(a) < 2000 ? zero : blur(k => qf(k) && medio(k) ? 1 : 0, ST)); }
+  // Velo di cirri: attraverso i cirri sottili Meteosat vede anche il suolo e assegna una cima troppo bassa (3-6 km). vel = quanto è velo, da 0 a 1,
+  // per pixel del satellite: di giorno misurato da MTG (canale B di n.png), senza sole dal modello (nubi alte e niente fino a quella quota).
+  const lim = x => Math.min(1, Math.max(0, x)), medio = k => T(k) >= 3000 && T(k) <= 6000, vel = new Float32Array(n);
+  for (let k = 0; k < n; k++) { if (!nube(k) || !medio(k)) continue; if (NC.ci[k]) { vel[k] = (NC.ci[k] - 1) / 254; continue; }
+    const X = G.x0 + (k % w + .5) * G.res - g.x0, Y = g.y0 - G.y0 + (Math.floor(k / w) + .5) * G.res, c = Math.floor(X / rs), r = Math.floor(Y / rs); if (c < 0 || r < 0 || c >= W || r >= H) continue;
+    let mx = 0; for (let a = 0; a < NL && alt(a) <= T(k) + 250; a++) mx = Math.max(mx, M.cl[a * NCc + r * W + c]);
+    vel[k] = lim((M.hc[Math.floor(Y / g.res) * g.gw + Math.floor(X / g.res)] - 30) / 30) * lim((40 - mx) / 20); }
+  const velo = blur(k => vel[k], ST), piu = x => Math.min(1, 1.7 * x);   // piu: al confine tra due quote le nubi si sovrappongono, niente fessure
+  const zero = new Float32Array(n), sotto = [], strato = [], stratoM = []; for (let a = 0; a < NL; a++) { sotto.push(blur(k => nube(k) && T(k) && alt(a) <= T(k) + 250 ? 1 : 0, ST)); const qf = k => nube(k) && T(k) && alt(a) <= T(k) + 250 && alt(a) >= T(k) - 1000; strato.push(alt(a) > 3250 && alt(a) < 5000 ? zero : blur(k => qf(k) && !medio(k) ? 1 : 0, ST)); stratoM.push(alt(a) < 2000 ? zero : blur(k => qf(k) && medio(k) ? 1 - vel[k] : 0, ST)); }
   let i0, i1, i2, i3, w0, w1, w2, w3; const qui = (X, Y) => { const x = Math.min(w - 1, Math.max(0, (X - G.x0) / G.res - .5)), y = Math.min(h - 1, Math.max(0, (G.y0 - Y) / G.res - .5)), c = Math.min(w - 2, x | 0), r = Math.min(h - 2, y | 0), u = x - c, v = y - r;
     i0 = r * w + c; i1 = i0 + 1; i2 = i0 + w; i3 = i2 + 1; w0 = (1 - u) * (1 - v); w1 = u * (1 - v); w2 = (1 - u) * v; w3 = u * v; }, V = f => f[i0] * w0 + f[i1] * w1 + f[i2] * w2 + f[i3] * w3;
   const o = {now:true, t, src:M.src, vel, cw:W, ch:H, cl:new Float32Array(M.cl), v:M.v, iv:M.iv, b:new Float32Array(M.b), tp:new Float32Array(M.tp), c:new Float32Array(M.c), hc:new Float32Array(M.hc)};
   for (let k = 0; k < NCc; k++) { qui(g.x0 + (k % W + .5) * rs, g.y0 - (Math.floor(k / W) + .5) * rs);
     const c = V(cop), q = V(man), z = Math.max(V(K), 1e-3), u = V(ign) / z, md = []; let mx = 0;
     for (let a = 0; a < NL; a++) { md[a] = o.cl[a * NCc + k] * Math.min(1, V(sotto[a]) / z + u); mx = Math.max(mx, md[a]); }   // strati del modello, tolti sopra la cima misurata
-    const kc = Math.floor(Math.floor(k / W) * rs / g.res) * g.gw + Math.floor((k % W) * rs / g.res); vel[k] = lim((o.hc[kc] - 30) / 30) * lim((40 - mx) / 20);
     const f = 80 * lim((50 - mx) / 30);   // dove il modello non ha la nube vista dal satellite: 1.000 m sotto la cima
-    for (let a = 0; a < NL; a++) o.cl[a * NCc + k] = Math.min(100, c * Math.max(md[a], f * piu((V(strato[a]) + V(stratoM[a]) * (1 - vel[k])) / z)) + q * o.cl[a * NCc + k]); }
+    for (let a = 0; a < NL; a++) o.cl[a * NCc + k] = Math.min(100, c * Math.max(md[a], f * piu((V(strato[a]) + V(stratoM[a])) / z)) + q * o.cl[a * NCc + k]); }
   for (let k = 0; k < N; k++) { qui(g.x0 + (k % g.gw + .5) * g.res, g.y0 - (Math.floor(k / g.gw) + .5) * g.res);
-    const c = V(cop), q = V(man), z = Math.max(V(K), 1e-3), ve = vel[Math.min(H - 1, Math.floor((Math.floor(k / g.gw) + .5) * g.res / rs)) * W + Math.min(W - 1, Math.floor((k % g.gw + .5) * g.res / rs))] * V(medi) / z, al = piu(V(alti) / z + ve), u = V(ign) / z, kn = V(not), Tm = kn > .02 ? V(cima) / kn : 0;
+    const c = V(cop), q = V(man), z = Math.max(V(K), 1e-3), ve = V(velo) / z, al = piu(V(alti) / z + ve), u = V(ign) / z, kn = V(not), Tm = kn > .02 ? V(cima) / kn : 0;
     o.c[k] = Math.min(100, c * Math.max(o.c[k], 70) + q * o.c[k]); o.hc[k] = Math.min(100, c * Math.max(o.hc[k] * Math.min(1, al + u), 70 * al) + q * o.hc[k]);
     if (c + q < .05) { o.b[k] = 0; o.tp[k] = 0; } else if (Tm && c > q) { o.tp[k] = Tm; if (!(o.b[k] > 0 && o.b[k] < Tm - 100)) o.b[k] = Math.max(0, Tm - 1000); } }
   NC.d3 = {key, s:o}; return o;
