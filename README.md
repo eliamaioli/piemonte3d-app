@@ -396,15 +396,15 @@ Rifare il calcolo (servono g5/ della mappa, t5/ e sx/ di `terreno.py`, la cartel
 `celle`, `bosco`, `verifica`, `arrivo`, `mappa` (vedi l'intestazione dello script); circa un'ora su 4 core. Solo per le prove:
 `suolo`, `verde scarica` / `verde celle` (prima di `verifica`, aggiungono le colonne del suolo) e `confini` (dopo `arrivo`).
 
-## Scheda Valanghe (Mappe del territorio > Valanghe, 17 dic 2026)
+## Scheda Valanghe (Neve > Valanghe, 17 dic 2026)
 
-Nella tendina c'è un solo tasto, **Valanghe**. Accende una barra sulla mappa (come quella della neve) con quattro opzioni:
+Nella tendina c'è un solo tasto, **Valanghe**, accanto a Neve (dal 25 dic 2026; prima era in "Mappe del territorio"). Accende una barra sulla mappa (come quella della neve) con quattro opzioni:
 **Bollettino** (accesa all'apertura), **Valanghe storiche**, **Possibili valanghe** (la Topografia valanghifera: script e file
 mantengono il nome `potenziali`) e **Quantificazione del rischio** (per ora vuota). Le prime tre si accendono e si spengono una
 per una; sotto le opzioni ci sono legende e note di quelle accese; la × spegne tutto. La barra sale sopra la barra della neve e
 quella del meteo quando sono aperte.
 
-## Bollettino valanghe (Mappe del territorio > Valanghe > Bollettino, 17 dic 2026)
+## Bollettino valanghe (Neve > Valanghe > Bollettino, 17 dic 2026)
 
 Il bollettino del giorno, disegnato solo sul terreno da cui possono partire valanghe (distacco della topografia valanghifera)
 e, a righe, dove arrivano: arrivo frequente con grado 1-2, anche raro con grado 3, anche eccezionale con grado 4 o più.
