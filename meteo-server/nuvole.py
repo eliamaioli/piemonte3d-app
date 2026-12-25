@@ -10,7 +10,7 @@ really gets through (0 = covered, 1 = full sun), shown on tap.
 
 nuvole/meta.json + nuvole/n.png (51 x 67, 4 km): R = 255 cloud / 1 clear / 0 no data, G = top height / 50 m (0 = unknown).
 exit 0 = new, 1 = nothing new."""
-import os, sys, json, datetime, io, math
+import os, sys, json, datetime, io, math, re
 import scarica
 import numpy as np
 from PIL import Image
@@ -32,6 +32,16 @@ def png(layer, t):
     if not b.startswith(b'\x89PNG'):
         return None                                     # WMS error (time not there yet)
     return np.array(Image.open(io.BytesIO(b)).convert('RGB')).astype(int)
+
+
+def latest(layer):
+    """time of the newest image. Asked for a time it does not have yet, the WMS answers with the image before, without saying so:
+    the page showed the 08:30 clouds as 08:45"""
+    try:
+        b = get(f'https://view.eumetsat.int/geoserver/msg_fes/{layer}/wms?service=WMS&version=1.3.0&request=GetCapabilities').decode('utf8', 'replace')
+        return datetime.datetime.strptime(re.search(r'<Dimension name="time" default="(\d{4}-\d\d-\d\dT\d\d:\d\d)', b).group(1), '%Y-%m-%dT%H:%M')
+    except Exception:
+        return None
 
 
 def legend():
@@ -82,7 +92,7 @@ def radiation(h):
 
 def main():
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, second=0, microsecond=0)
-    t = now.replace(minute=now.minute // 15 * 15)
+    t = min([now.replace(minute=now.minute // 15 * 15)] + [x for x in map(latest, ('clm', 'cth')) if x])
     for _ in range(8):                                   # newest image the WMS already has (usually ~15-30 min late)
         clm = png('msg_fes:clm', t)
         if clm is not None:
