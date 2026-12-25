@@ -279,7 +279,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 {
 const $ = id => document.getElementById(id);
 const ZMAX = 4650, MAXH = 24;
-const U = {uFD:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.5}, uDP:{value:1}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:0}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
+const U = {uFD:{value:null}, uNz:{value:null}, uFog:{value:0}, uNS:{value:null}, uNs:{value:0}, uNSs:{value:new THREE.Vector2(1, 1)}, uWet:{value:0}, uMix:{value:0}, uBright:{value:1.08}, uRel:{value:0.5}, uDP:{value:1}, uSat:{value:1.3}, uFlat:{value:0}, uFT:{value:20}, uThr:{value:1500}, uZmax:{value:ZMAX}, uStep:{value:50}, uPal:{value:1}, uCont:{value:0}, uCI:{value:50}, uSlope:{value:0}, uAsp:{value:0}, uTF:{value:0}, uTh:{value:.5}, uCl:{value:0}, uPr:{value:0}, uMT:{value:null}, uMh:{value:.5}, uZG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSnow:{value:0}, uSN:{value:null}, uSF:{value:null}, uSG:{value:new THREE.Vector4(0, 0, 1, 1)}, uFG:{value:new THREE.Vector4(0, 0, 1, 1)}, uSP:{value:new THREE.Vector4(30, 1200, 870, 20)}, uTmp:{value:0}, uTA:{value:null}, uWind:{value:0}, uWSc:{value:4}, uNc:{value:0}, uNT:{value:null}, uHf:{value:0}, uHN:{value:null}, uTv:{value:0}, uTV:{value:null}, uRg:{value:0}, uRG:{value:null}, uSd:{value:0}, uSD:{value:null}, uSDs:{value:new THREE.Vector2(1, 1)}, uRGs:{value:new THREE.Vector2(1, 1)}, uHW:{value:new THREE.Vector3(1, 0, 0)}, uNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uWV:{value:null}, uWG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTG:{value:new THREE.Vector4(0, 0, 1, 1)}, uTP:{value:new THREE.Vector4(0, 0, 0, 1000)}, uBos:{value:0}, uBO:{value:null}, uBG:{value:new THREE.Vector4(0, 0, 1, 1)}, uBn:{value:0}, uBN:{value:null}, uBNG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVa:{value:0}, uVn:{value:0}, uVA:{value:null}, uVp:{value:0}, uVpA:{value:3}, uVo:{value:0}, uVR:{value:new THREE.Vector4(0, 0, 0, 0)}, uVB:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVP:{value:Array.from({length:15}, () => new THREE.Vector4())}, uVG:{value:new THREE.Vector4(0, 0, 1, 1)}, uVN:{value:new THREE.Vector4(0, 0, 1, 1)}, uVX:{value:new THREE.Vector4(1, 1, 0, 0)}};
 const st = {ex:1, nm:{peak:true, place:true, hut:true, water:true}, trl:false};
 let NGRID = null, NAMES = [], nmEls = [], trailIdx = new Set();
 const TCOL = {U:0xc08a5a, T:0xf0b02e, E:0xe0302a, EE:0x9a1a14, EEA:0x1e1e1e};
@@ -334,6 +334,9 @@ uniform float uFa;uniform sampler2D uFm[4];uniform vec4 uFo[4],uFr[4];
 #endif
 #define FC (gl_FragCoord*uDP)
 uniform sampler2D uFD;uniform float uFog;
+#ifdef NUBI
+uniform sampler2D uNz;
+#endif
 float fgh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float fgv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fgh(i),fgh(i+vec2(1,0)),f.x),mix(fgh(i+vec2(0,1)),fgh(i+vec2(1,1)),f.x),f.y);}
 float fgb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*fgv(p);p*=2.03;a*=.5;}return v;}
@@ -419,16 +422,25 @@ if(tv.r>tv.g)cc=mix(cc,vcol(tv.r),smoothstep(1.,3.,tv.r)*(.45+.35*smoothstep(3.,
 #endif
 if(uCont>.5){float q=vH/uCI;float fw=max(fwidth(q)/uDP,1e-4);float l=1.-min(abs(fract(q-.5)-.5)/fw,1.);l*=1.-smoothstep(.25,.7,fw);float mj=abs(mod(floor(q+.5),5.))<.5?.75:.35;cc=mix(cc,vec3(.06),l*mj);}
 if(uFlat>.5&&vH>=uThr&&vS<=uFT+.5)cc=vec3(.05,.42,1.);
-#ifdef STRATI
+#if defined(STRATI)||defined(NUBI)
 if(uCl>.5){vec4 cl=mt(vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w),1.);if(cl.a>.5){float cb=cl.r*5100.,ct=cl.g*5100.,cv=cl.b;
 if(ct>cb+1.){cc*=1.-cv*(.12+.38*smoothstep(300.,3000.,ct-cb))*(1.-smoothstep(cb-200.,ct+200.,vH));}   // only the shadow, fading gradually with height: the cloud itself is the 3D volume (no flat band along a contour)
 else cc*=1.-.18*cv;}}
+#ifdef NUBI
+float fz1=texture2D(uNz,vW*.13/32.).r,fz2=texture2D(uNz,vW*.55/32.).r;   // stesso rumore delle nuvole 3D (deckNoise), letto fuori dagli "if"
+#endif
 if(uFog>.5){vec2 q=vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w);if(q.x>.005&&q.y>.005&&q.x<.995&&q.y<.995){   // fog / low cloud: cover at 500 and 1000 m from the cloud texture, laid on the ground
 float c0=texture2D(uFD,vec2(q.x,q.y/13.)).r,c1=texture2D(uFD,vec2(q.x,(1.+q.y)/13.)).r,up=texture2D(uFD,vec2(q.x,(2.+q.y)/13.)).g;
 float cv=max(c0*(1.-smoothstep(650.,900.,vH)),c1*(1.-smoothstep(1100.,1300.,vH)));
-float n=clamp((.65*fgb(vW*.13+3.7)+.35*fgb(vW*.55+1.3))-.2,0.,.52)/.52;
+#ifdef NUBI
+float n=clamp(.9375*(.65*fz1+.35*fz2)-.2,0.,.52)/.52;
+#else
+float n=cv<.04?0.:clamp((.65*fgb(vW*.13+3.7)+.35*fgb(vW*.55+1.3))-.2,0.,.52)/.52;
+#endif
 float a=smoothstep(1.-cv-.16,1.-cv+.24,n)*smoothstep(.04,.3,cv);
 cc=mix(cc,vec3(.94,.95,.97)*(1.-.3*up),a*.72);}}
+#endif
+#ifdef STRATI
 if(uPr>.5){vec2 q=vec2((vW.x-uZG.x)/uZG.z,(vW.y-uZG.y)/uZG.w);if(q.x>.005&&q.y>.005&&q.x<.995&&q.y<.995){   // forecast precipitation: see meteo-server/precip.py
 vec4 p=mt(q,2.),p2=mt(q,3.);float r=p.r*255./40.;r*=r;
 if(r>=.1){float zw=p.g*5100.,zr=p.b*5100.,zd=p.a*5100.,zf=p2.r*5100.,tm=p2.g*25.5,gr=p2.b*255.,fw=max(fwidth(vH),.02)*2.+15.;
@@ -441,25 +453,26 @@ cc=mix(cc,c,a);}}}
 diffuseColor.rgb=cc;`;
 function holesU(){ return {arr:{value:Array.from({length:MAXH}, () => new THREE.Vector4())}, n:{value:0}}; }
 const WHITE = new THREE.DataTexture(new Uint8Array([200, 200, 195, 255]), 1, 1); WHITE.needsUpdate = true;
-const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uVA.value = NOZT;
+const NOZT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NOZT.needsUpdate = true; U.uMT.value = NOZT; U.uSN.value = NOZT; U.uSF.value = NOZT; U.uTA.value = NOZT; U.uWV.value = NOZT; U.uNT.value = NOZT; U.uHN.value = NOZT; U.uTV.value = NOZT; U.uRG.value = NOZT; U.uSD.value = NOZT; U.uNS.value = NOZT; U.uFD.value = NOZT; U.uNz.value = NOZT; U.uVA.value = NOZT;
 // Senza strati accesi (meteo, neve, bosco, valanghe) il terreno usa uno shader corto; STRK sono gli interruttori che chiedono quello completo
-const STRK = ['uBos', 'uCl', 'uFog', 'uHf', 'uNc', 'uNs', 'uPr', 'uRg', 'uSd', 'uSnow', 'uTF', 'uTmp', 'uTv', 'uVa', 'uVo', 'uVp', 'uWet', 'uWind']; let strati = false, keepT = 0; const keepQ = [];
+const STRK = ['uBos', 'uCl', 'uFog', 'uHf', 'uNc', 'uNs', 'uPr', 'uRg', 'uSd', 'uSnow', 'uTF', 'uTmp', 'uTv', 'uVa', 'uVo', 'uVp', 'uWet', 'uWind']; let strati = false, nubi = false, keepT = 0; const keepQ = [];
 const SO = {on:false, day:'', n:0, date:null, R:null, nuv:true, nv:null, res:new Map(), ext:null, load:null, wk:[], job:new Map(), t50:new Map(), stale:false};   // scheda Energia solare, più sotto
 function stratiCheck(){
-  const on = STRK.some(k => U[k].value > 0); if (on === strati && SO.on === SO.def) return; strati = on; SO.def = SO.on;
-  const f = m => { if (on) m.defines.STRATI = 1; else delete m.defines.STRATI; if (SO.on) m.defines.SOLE = 1; else delete m.defines.SOLE; m.needsUpdate = true; };
+  const on = STRK.some(k => k !== 'uCl' && k !== 'uFog' && U[k].value > 0), nb = !on && (U.uCl.value > 0 || U.uFog.value > 0);   // nb: accese solo le nuvole, bastano la loro ombra e la nebbia (NUBI) sul terreno leggero
+  if (on === strati && nb === nubi && SO.on === SO.def) return; strati = on; nubi = nb; SO.def = SO.on;
+  const f = m => { if (on) m.defines.STRATI = 1; else delete m.defines.STRATI; if (nb) m.defines.NUBI = 1; else delete m.defines.NUBI; if (SO.on) m.defines.SOLE = 1; else delete m.defines.SOLE; m.needsUpdate = true; };
   if (ov) f(ov.mat); for (const L of [L1, L2]) for (const e of L.values()) for (const v of [e.v, e.nv]) if (v) f(v.mat);
 }
-// tiene pronte le quattro varianti dello shader, così accendere una scheda non blocca la mappa per ricompilarle
+// tiene pronte le sei varianti dello shader, così accendere una scheda non blocca la mappa per ricompilarle
 function keepShaders(){
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true)); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(3), 1)); g.setDrawRange(0, 0);
-  for (const [H, s] of [[H2, false], [H1, false], [H1, true], [H2, true]]) keepQ.push(() => { const o = strati; strati = s; const m = new THREE.Mesh(g, mkMat(H, null, {ou:0, ov:0, s:1}, 0, 0, 1)); strati = o; m.frustumCulled = false; scene.add(m); dirty = Math.max(dirty, 1); });
+  for (const [H, s, n] of [[H2, false], [H1, false], [H1, true], [H2, true], [H1, false, true], [H2, false, true]]) keepQ.push(() => { const o = strati, on = nubi; strati = s; nubi = !!n; const m = new THREE.Mesh(g, mkMat(H, null, {ou:0, ov:0, s:1}, 0, 0, 1)); strati = o; nubi = on; m.frustumCulled = false; scene.add(m); dirty = Math.max(dirty, 1); });
 }
 // uv: {ou, ov, s, sv} = posizione nella foto del primo campione del riquadro e passo per campione; ox, oz, r = riquadro sulla mappa (km)
 function mkMat(h, tex, uv, ox, oz, r){
   const m = new THREE.MeshLambertMaterial({color:0xffffff, map:tex || WHITE, side:THREE.DoubleSide});   // due facce: il rovescio chiude le fessure tra riquadri di dettaglio diverso
   const sv = uv.sv || uv.s, uUO = {value:new THREE.Vector4(ox - uv.ou * r / uv.s, oz - uv.ov * r / sv, uv.s / r, sv / r)};
-  m.defines = strati ? {STRATI:1} : {}; if (SO.def) m.defines.SOLE = 1; if (renderer.capabilities.isWebGL2) m.defines.SFUMA = 1; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
+  m.defines = strati ? {STRATI:1} : nubi ? {NUBI:1} : {}; if (SO.def) m.defines.SOLE = 1; if (renderer.capabilities.isWebGL2) m.defines.SFUMA = 1; if (h !== H2) m.defines.BUCHI = 1;   // il dettaglio massimo non ha buchi: senza "discard" la scheda grafica salta i punti nascosti
   const fd = m.userData.fd = {uFa:{value:1}, uFm:{value:[WHITE, WHITE, WHITE, WHITE]}, uFo:{value:[0, 0, 0, 0].map(() => new THREE.Vector4())}, uFr:{value:[0, 0, 0, 0].map(() => new THREE.Vector4(1, 1, 0, 0))}, uUO, uEN:{value:NOZT}, uEG:{value:new THREE.Vector4(0, 0, 1, 1)}, uER:{value:new THREE.Vector2(0, 0)}};
   if (SO.on) soleSet(m, SO.res.get('ov@' + SO.day));
   m.onBeforeCompile = s => {
@@ -1080,6 +1093,7 @@ let dirty = 3, dirtyNm = true, lastMove = 0, tapTip = false; const camP = new TH
 const poke = () => { dirty = 3; dirtyNm = true; };
 ['input', 'click', 'change'].forEach(t => document.addEventListener(t, poke, true)); addEventListener('resize', poke);
 let resT = 0, resN = 0, resS = 0, readyT = 0;
+let deckFew = false;   // nuvole 3D in movimento: 12 strati invece di 24 (deckFollow)
 let resL = 0;   // quante immagini in ritardo (oltre 22 ms) nelle ultime 12
 function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo cala la risoluzione (e poi il dettaglio delle maglie), se avanza tempo risalgono. Dopo un calo non si riprova per un minuto.
   if (!resT) { resT = now; resN = resS = resL = 0; return; }
@@ -1105,6 +1119,7 @@ function resAuto(now){   // ogni 12 immagini in movimento: se 4 sono in ritardo 
   const mov = (now || 0) - lastMove < 200 || !!fly;
   if (mov) resAuto(now); else { resT = 0; if (keepQ.length && now - lastMove > 600 && now - keepT > 400) { keepT = now; keepQ.shift()(); } }   // uno alla volta e solo a mappa ferma
   const lo = mov || anim || warm.length || upq.some(q => !q.bg) || ready.length || fades.length || nitide.length, rs = lo ? RES.mov : RES.full;
+  if (!!lo !== deckFew) { deckFew = !!lo; if (window.deckFollow && DECK && DECK.visible) dirty = Math.max(dirty, 1); }
   if (rs !== RES.cur) { if (!lo) dirty = 1; setRes(rs); dirty = Math.max(dirty, 1); }
   if (dirty > 0) { stratiCheck(); lodMesh(lo ? RES.q * Math.max(1, 1.5 / rs) : 1); window.routeTick && routeTick(); window.deckFollow && deckFollow(); drawScene(); placeMe(); moveNames(); compass(); dirty--; }
   if (XF && RF) drawMix(now || 0);
@@ -1632,7 +1647,8 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
         if (k >= 0) { const v = NC.px[k * 2], tp = NC.px[k * 2 + 1] * 50;
           let rl = ''; const best = nearest(NC.meta.rad, p.X, p.Y, p.e, 3, 15000, q => q[5] != null);
           if (best) rl = `<br><small>radiometro ${best[0]} (${best[3]} m): ${best[5] >= .75 ? 'sole pieno' : best[5] >= .4 ? 'sole velato' : 'coperto o in ombra'}</small>`;
-          snx = (v === 255 ? (tp ? (p.e > tp + 50 ? `<br>sopra le nuvole (cima ~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m)` : `<br>nuvole, cima <b>~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m</b>${tp > 6000 ? ' (cirri)' : ''}`) : '<br>nuvole') : v === 1 ? '<br>sereno (satellite)' : '') + rl + snx;} }
+          const s3 = NC.d3 && NC.d3.s;
+          snx = (v === 255 && s3 && s3.vel[k] > .5 ? '<br>velo di <b>cirri</b> (quota del satellite incerta)' : v === 255 ? (tp ? (p.e > tp + 50 ? `<br>sopra le nuvole (cima ~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m)` : tp > 12500 ? '<br>nuvole, cima <b>oltre 12.000 m</b> (cirri)' : `<br>nuvole, cima <b>~${(Math.round(tp / 100) * 100).toLocaleString('it-IT')} m</b>${tp > 6000 ? ' (cirri)' : ''}`) : '<br>nuvole') : v === 1 ? '<br>sereno (satellite)' : '') + rl + snx;} }
       if (WI.on && WI.meta) { const w = wiAt(p.X, p.Y); if (w) { snx = (w.s < 3 ? '<br>vento <b>calmo</b>' : `<br>vento <b>${Math.round(w.s)} km/h da ${dirTxt(w.dir)}</b>, raffiche ${Math.round(w.g)}`) + snx;
         const best = nearest(WI.meta.st, p.X, p.Y, p.e, 4, 10000);   // near and at a similar height
         if (best) snx = snx.replace(/(raffiche \d+|<b>calmo<\/b>)/, `$1<br><small>anemometro ${best[0]} (${best[3]} m): ${Math.round(best[4] * 3.6)} km/h${best[5] != null ? ' da ' + dirTxt(best[5]) : ''}${best[6] != null ? ', raffiche ' + Math.round(best[6] * 3.6) : ''}</small>`); } }
@@ -1852,6 +1868,7 @@ const DOW = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], MON = ['gen', 'fe
 let DECK = null;
 const CL0 = 500, CLD = 500, CLN = 13;           // cover at 500..6000 m every 500 m, then high clouds (above 6 km) drawn at 6500-7000 m
 const NSL = 24, SLD = 250, SL0 = 1250;             // flat slices every 250 m between 1.250 and 7.000 m; fog and low clouds below are drawn on the terrain (uFog)
+const NTC = 32, NMX = .9375;
 const DECKV = `uniform vec3 uC;uniform float uZ;varying vec3 vW;
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -1859,26 +1876,40 @@ void main(){vec3 p=position;p.xz=uC.xy+p.xz*uC.z;p.y=uZ/1000.;vW=p;
 gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 #include <logdepthbuf_vertex>
 }`;
-const DECKF = `uniform sampler2D uD;uniform vec4 uG;uniform vec3 uC;uniform float uZ,uR;varying vec3 vW;
+// Forma delle nuvole: rumore calcolato una volta sola in un'immagine ripetibile, letta 2 volte per punto (prima erano 9 rumori calcolati per ogni punto di ogni strato).
+// Le letture stanno prima dei "discard": dopo, la scheda grafica non sa più scegliere la copia ridotta giusta.
+const DECKF = `uniform sampler2D uD,uN;uniform vec4 uG;uniform vec3 uC;uniform float uZ,uR,uFew;varying vec3 vW;
 #include <common>
 #include <logdepthbuf_pars_fragment>
-float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
 void main(){
 #include <logdepthbuf_fragment>
+vec4 n1=texture2D(uN,(vW.xz*.13+vec2(uZ*.0006,-uZ*.00045))/${NTC}.);float n2=texture2D(uN,(vW.xz*.55+vec2(-uZ*.0021,uZ*.0017))/${NTC}.).r;
 vec2 uv=vec2((vW.x-uG.x)/uG.z,(vW.z-uG.y)/uG.w);if(uv.x<.01||uv.y<.01||uv.x>.99||uv.y>.99)discard;
-float dh=distance(vW.xz,uC.xy)*(.85+.3*vn(vW.xz*.07));float fade=1.-smoothstep(uR*.5,uR,dh);if(fade<.01)discard;   // horizontal, irregular edge (no circles)
-float L=clamp((uZ-${CL0}.)/${CLD}.,0.,${CLN - 1}.),L0=floor(L),L1=min(L0+1.,${CLN - 1}.);
-vec4 a0=texture2D(uD,vec2(uv.x,(L0+uv.y)/${CLN}.)),a1=texture2D(uD,vec2(uv.x,(L1+uv.y)/${CLN}.));vec4 d=mix(a0,a1,L-L0);
+float dh=distance(vW.xz,uC.xy)*(.85+.3*n1.g);float fade=1.-smoothstep(uR*.5,uR,dh);if(fade<.01)discard;   // horizontal, irregular edge (no circles)
+float L=clamp((uZ-${CL0}.)/${CLD}.,0.,${CLN - 1}.),L0=floor(L);
+vec4 d=texture2D(uD,vec2(uv.x,(L0+uv.y)/${CLN}.));if(L>L0)d=mix(d,texture2D(uD,vec2(uv.x,(L0+1.+uv.y)/${CLN}.)),L-L0);
 float cv=d.r;if(cv<.04)discard;
-float n=clamp((.65*fbm(vW.xz*.13+vec2(uZ*.0006,-uZ*.00045)+3.7)+.35*fbm(vW.xz*.55+vec2(-uZ*.0021,uZ*.0017))-.2)/.52,0.,1.);   // large shapes change slowly with height, small ones faster: edges differ between heights (no walls)
+float n=clamp((${NMX}*(.65*n1.r+.35*n2)-.2)/.52,0.,1.);   // large shapes change slowly with height, small ones faster: edges differ between heights (no walls)
 float a=smoothstep(1.-cv-.16,1.-cv+.24,n)*smoothstep(.04,.3,cv);if(a<.02)discard;
 float above=d.g;                                   // cloud above this point: darker underneath, bright on top
 float lit=(1.-.55*above)*(.88+.12*smoothstep(1.-cv,1.-cv+.4,n));
 float under=step(cameraPosition.y,vW.y);          // seen from below: grey base, so it stands out against the sky
 vec3 col=mix(vec3(.97,.98,1.)*lit,vec3(.50,.53,.58)*(.75+.25*(1.-above)),under);
-gl_FragColor=vec4(col,a*(.34+.16*under)*fade*(L>11.5?.55:1.));}`;
+a*=(.34+.16*under)*fade*(L>11.5?.55:1.);
+gl_FragColor=vec4(col,a*(1.+uFew*(1.-a)));}`;   // uFew = 1: metà strati, ognuno denso come due
+// immagine del rumore, disegnata una volta dalla scheda grafica con la stessa formula di prima, così le forme grandi restano dov'erano:
+// R = 4 ottave / NMX, G = una sola ottava larga per il bordo. NTC celle per lato (246 km), poi si ripete; le ultime 3 celle sfumano per non lasciare giunte
+function deckNoise(){
+  const gl2 = renderer.capabilities.isWebGL2, rt = new THREE.WebGLRenderTarget(1024, 1024, {format:gl2 ? THREE.RGFormat : THREE.RGBAFormat, wrapS:THREE.RepeatWrapping, wrapT:THREE.RepeatWrapping, magFilter:THREE.LinearFilter, minFilter:THREE.LinearMipmapLinearFilter, generateMipmaps:true, depthBuffer:false});
+  const m = new THREE.ShaderMaterial({depthTest:false, depthWrite:false, blending:THREE.NoBlending, vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:`varying vec2 v;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
+vec2 f(vec2 p){return vec2(fbm(p+3.7)/${NMX},vn(p*.5385));}
+void main(){vec2 p=fract(v+.5)*${NTC}.-${NTC / 2}.,w=smoothstep(${NTC / 2 - 3}.,${NTC / 2}.,p);vec2 X=vec2(${NTC}.,0.),Y=X.yx;
+gl_FragColor=vec4(mix(mix(f(p),f(p-X),w.x),mix(f(p-Y),f(p-X-Y),w.x),w.y),0.,1.);}`});
+  const o = UPS.children[0], q = o.material; o.material = m; renderer.setRenderTarget(rt); renderer.render(UPS, UPC); renderer.setRenderTarget(null); o.material = q; m.dispose(); return rt.texture;
+}
 // texture gw x (gh*13): block L = cover at height L (R; block 12 = high clouds) and cover piled above it (G, 3 full levels = 1)
 function deckTexture(s){
   const g = ZT.g, W = s.cw, H = s.ch, N = W * H, f = g.gw / W, d = new Uint8Array(N * CLN * 4);   // high clouds (hc) are on the 2,5 km grid
@@ -1891,10 +1922,10 @@ function deckShow(s){
   const g = ZT.g, W = g.gw * g.res / 1000, H = g.gh * g.res / 1000;
   if (!DECK) {
     const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);   // unit square, moved and scaled around the view every frame
-    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()}; DECK.userData.r = {value:30};
+    DECK = new THREE.Group(); DECK.userData.tex = {value:null}; DECK.userData.c = {value:new THREE.Vector3()}; DECK.userData.r = {value:30}; DECK.userData.few = {value:0}; const uN = U.uNz; uN.value = deckNoise();
     const uG = {value:new THREE.Vector4((g.x0 - cx) / 1000, -(g.y0 - cy) / 1000, W, H)};
     for (let k = 0; k < NSL; k++) {
-      const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uG, uC:DECK.userData.c, uR:DECK.userData.r, uZ:{value:SL0 + k * SLD}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
+      const mat = new THREE.ShaderMaterial({uniforms:{uD:DECK.userData.tex, uN, uFew:DECK.userData.few, uG, uC:DECK.userData.c, uR:DECK.userData.r, uZ:{value:SL0 + k * SLD}}, vertexShader:DECKV, fragmentShader:DECKF, transparent:true, depthWrite:false, side:THREE.DoubleSide});
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.userData.z = SL0 + k * SLD; DECK.add(m);
     }
     scene.add(DECK);
@@ -1913,7 +1944,8 @@ function deckFollow(){
   const ah = top ? 0 : R * .45;
   DECK.userData.c.value.set(ctl.target.x + dfw.x * ah, ctl.target.z + dfw.z * ah, S); DECK.userData.r.value = top ? 1e6 : R;
   const camZ = cam.position.y * 1000;
-  DECK.children.forEach((m, k) => { m.visible = D < 120 || k % 2 === 0; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
+  const far = D >= 120, few = deckFew && !far; DECK.userData.few.value = few ? 1 : 0;   // gli strati dispari cadono sulle quote del modello: una lettura in meno
+  DECK.children.forEach((m, k) => { m.visible = far ? k % 2 === 0 : !few || k % 2 === 1; m.renderOrder = 3 + (1e4 - Math.abs(m.userData.z - camZ)) / 1e5; });   // farther slices first
 }
 // day pill, ruler band and title for step s (cheap: also called at every ruler move)
 function ztDay(s){
@@ -1921,7 +1953,7 @@ function ztDay(s){
   document.querySelectorAll('#metDays span, #tlR s').forEach(x => x.classList.toggle('on', x.dataset.k === k));
   const lead = s.now ? 0 : Math.max(1, Math.round((s.t - Date.now()) / 36e5));
   $('mtag').textContent = s.now ? '● OSSERVATO' : 'PREVISIONE +' + (lead < 48 ? lead + ' h' : Math.round(lead / 24) + ' giorni'); $('mtag').className = s.now ? '' : 'fc';
-  if (s.now) { const n = new Date(); $('ztHv').innerHTML = `Adesso · ${DOW[n.getDay()]} ${n.getDate()} ${MON[n.getMonth()]} ${hm(n)} <small class="obs">MISURATO</small>`; return; }
+  if (s.now) { const n = new Date(); $('ztHv').innerHTML = `Adesso · ${DOW[n.getDay()]} ${n.getDate()} ${MON[n.getMonth()]} ${hm(n)} <small class="obs">${NC.on && NC.meta ? 'SATELLITE DELLE ' + hm(new Date(NC.meta.t + 'Z')) : 'MISURATO'}</small>`; return; }
   $('ztHv').innerHTML = `${DOW[s.t.getDay()]} ${s.t.getDate()} ${MON[s.t.getMonth()]} · ${String(s.t.getHours()).padStart(2, '0')}:00 <small class="${s.src === 'AROME' ? '' : 'ec'}">${s.src === 'AROME' ? 'AROME 2,5 km' : 'ECMWF 9 km'}</small>`;
 }
 function ztApply(fromRuler){
@@ -2921,11 +2953,11 @@ const NC = {on:false, meta:null, tex:null, px:null, load:null};
 async function ncLoad(){
   const m = await getJSON(MET + 'nuvole/meta.json', 3e5);
   if (NC.meta && NC.meta.made === m.made && NC.tex) return;
-  const {w, h, px} = await getPx(MET + 'nuvole/n.png?' + m.made), n = w * h, d = new Uint8Array(n * 4), P = new Uint8Array(n * 2);
+  const {w, h, px} = await getPx(MET + 'nuvole/n.png?' + m.made), n = w * h, d = new Uint8Array(n * 4), P = new Uint8Array(n * 2), C = new Uint8Array(n);
   // R = cloud (0/255), G = top x cloud (so that linear filtering gives top = G / R), height coded / 50 m -> / 12750 m
-  for (let i = 0; i < n; i++) { const cl = px[i * 4] === 255; d[i * 4] = cl ? 255 : 0; d[i * 4 + 1] = cl ? px[i * 4 + 1] : 0; d[i * 4 + 3] = 255; P[i * 2] = px[i * 4]; P[i * 2 + 1] = px[i * 4 + 1]; }
+  for (let i = 0; i < n; i++) { const cl = px[i * 4] === 255; d[i * 4] = cl ? 255 : 0; d[i * 4 + 1] = cl ? px[i * 4 + 1] : 0; d[i * 4 + 3] = 255; P[i * 2] = px[i * 4]; P[i * 2 + 1] = px[i * 4 + 1]; C[i] = px[i * 4 + 2]; }
   NC.tex = dataTex(NC.tex, d, w, h); gridU(U.uNG.value, m.grid);
-  NC.meta = m; NC.px = P;
+  NC.meta = m; NC.px = P; NC.ci = C;
 }
 function ncTxt(){
   const m = NC.meta; if (!m) return;
@@ -2951,20 +2983,37 @@ function ncStep(){
     let b = null; for (const x of st) if (x.cl && Math.abs(x.t - t) <= lim * 36e5 && (!b || Math.abs(x.t - t) < Math.abs(b.t - t))) b = x; if (b) { M = b; break; } }
   if (!M) return null;
   const key = m.made + '|' + M.src + +M.t; if (NC.d3 && NC.d3.key === key) return NC.d3.s;
-  const g = ZT.g, G = m.grid, sat = (X, Y) => { const c = Math.floor((X - G.x0) / G.res), r = Math.floor((G.y0 - Y) / G.res);
-    if (c < 0 || r < 0 || c >= G.w || r >= G.h) return [0, 0]; const k = r * G.w + c; return [NC.px[k * 2], NC.px[k * 2 + 1] * 50]; };
-  const N = g.gw * g.gh, W = M.cw, H = M.ch, NCc = W * H, NL = M.cl.length / NCc, rs = g.gw * g.res / W, alt = a => 500 + a * 500;
-  const o = {now:true, t, src:M.src, cw:W, ch:H, cl:new Float32Array(M.cl), v:M.v, iv:M.iv, b:new Float32Array(M.b), tp:new Float32Array(M.tp), c:new Float32Array(M.c), hc:new Float32Array(M.hc)};
-  for (let k = 0; k < NCc; k++) { const X = g.x0 + (k % W + .5) * rs, Y = g.y0 - (Math.floor(k / W) + .5) * rs, [f, T] = sat(X, Y);
-    if (f === 1) { for (let a = 0; a < NL; a++) o.cl[a * NCc + k] = 0; continue; }
-    if (f !== 255 || !T) continue;
-    let mx = 0; for (let a = 0; a < NL; a++) { if (alt(a) > T + 250) o.cl[a * NCc + k] = 0; else mx = Math.max(mx, o.cl[a * NCc + k]); }
-    if (mx < 50) for (let a = 0; a < NL; a++) if (alt(a) <= T + 250 && alt(a) >= T - 1000) o.cl[a * NCc + k] = Math.max(o.cl[a * NCc + k], 80); }
-  for (let k = 0; k < N; k++) { const X = g.x0 + (k % g.gw + .5) * g.res, Y = g.y0 - (Math.floor(k / g.gw) + .5) * g.res, [f, T] = sat(X, Y);
-    if (f === 1) { o.c[k] = 0; o.hc[k] = 0; o.b[k] = 0; o.tp[k] = 0; continue; }
-    if (f !== 255) continue;
-    o.c[k] = Math.max(o.c[k], 70); if (!T) continue;
-    o.hc[k] = T > 6000 ? Math.max(o.hc[k], 70) : 0; o.tp[k] = T; if (!(o.b[k] > 0 && o.b[k] < T - 100)) o.b[k] = Math.max(0, T - 1000); }
+  // Il satellite dà la nube ogni ~4 km e la quota della cima a blocchi di 3 x 3 pixel (~9 x 12 km). Usati così com'erano, da lontano si
+  // vedevano i riquadri. Qui ogni quota riceve la quota di pixel vicini che hanno nube lì (pesi gaussiani): niente bordi dritti e niente
+  // altezze medie inventate tra una nube a 5 km e un cirro a 11 km.
+  const g = ZT.g, G = m.grid, w = G.w, h = G.h, n = w * h, P = NC.px, T = k => P[k * 2 + 1] * 50, nube = k => P[k * 2] === 255;
+  const blur = (f, s) => { const r = Math.ceil(s * 2.5), q = [], a = new Float32Array(n), b = new Float32Array(n); for (let d = -r; d <= r; d++) q.push(Math.exp(-d * d / (2 * s * s)));
+    const pass = (I, O, st, len, at) => { for (let k = 0; k < n; k++) { const c = at(k); let v = 0, z = 0; for (let d = -r; d <= r; d++) if (c + d >= 0 && c + d < len) { v += I[k + d * st] * q[d + r]; z += q[d + r]; } O[k] = v / z; } };
+    for (let k = 0; k < n; k++) a[k] = f(k); pass(a, b, 1, w, k => k % w); pass(b, a, w, h, k => k / w | 0); return a; };
+  const SM = .6, ST = 1.3, alt = a => 500 + a * 500, N = g.gw * g.gh, W = M.cw, H = M.ch, NCc = W * H, NL = M.cl.length / NCc, rs = g.gw * g.res / W;   // sfumature in pixel da 4 km: nube e cima
+  const cop = blur(k => nube(k) ? 1 : 0, SM), man = blur(k => P[k * 2] === 0 ? 1 : 0, SM), K = blur(k => nube(k) ? 1 : 0, ST);   // coperto, dato mancante, pixel con nube intorno
+  const ign = blur(k => nube(k) && !T(k) ? 1 : 0, ST), alti = blur(k => nube(k) && T(k) > 6000 ? 1 : 0, ST), not = blur(k => nube(k) && T(k) ? 1 : 0, ST), cima = blur(k => nube(k) ? T(k) : 0, ST);
+  // Velo di cirri: attraverso i cirri sottili Meteosat vede anche il suolo e assegna una cima troppo bassa (3-6 km). vel = quanto è velo, da 0 a 1,
+  // per pixel del satellite: di giorno misurato da MTG (canale B di n.png), senza sole dal modello (nubi alte e niente fino a quella quota).
+  const lim = x => Math.min(1, Math.max(0, x)), medio = k => T(k) >= 3000 && T(k) <= 6000, vel = new Float32Array(n);
+  for (let k = 0; k < n; k++) { if (!nube(k) || !medio(k)) continue; if (NC.ci[k]) { vel[k] = (NC.ci[k] - 1) / 254; continue; }
+    const X = G.x0 + (k % w + .5) * G.res - g.x0, Y = g.y0 - G.y0 + (Math.floor(k / w) + .5) * G.res, c = Math.floor(X / rs), r = Math.floor(Y / rs); if (c < 0 || r < 0 || c >= W || r >= H) continue;
+    let mx = 0; for (let a = 0; a < NL && alt(a) <= T(k) + 250; a++) mx = Math.max(mx, M.cl[a * NCc + r * W + c]);
+    vel[k] = lim((M.hc[Math.floor(Y / g.res) * g.gw + Math.floor(X / g.res)] - 30) / 30) * lim((40 - mx) / 20); }
+  const velo = blur(k => vel[k], ST), piu = x => Math.min(1, 1.7 * x);   // piu: al confine tra due quote le nubi si sovrappongono, niente fessure
+  const zero = new Float32Array(n), sotto = [], strato = [], stratoM = []; for (let a = 0; a < NL; a++) { sotto.push(blur(k => nube(k) && T(k) && alt(a) <= T(k) + 250 ? 1 : 0, ST)); const qf = k => nube(k) && T(k) && alt(a) <= T(k) + 250 && alt(a) >= T(k) - 1000; strato.push(alt(a) > 3250 && alt(a) < 5000 ? zero : blur(k => qf(k) && !medio(k) ? 1 : 0, ST)); stratoM.push(alt(a) < 2000 ? zero : blur(k => qf(k) && medio(k) ? 1 - vel[k] : 0, ST)); }
+  let i0, i1, i2, i3, w0, w1, w2, w3; const qui = (X, Y) => { const x = Math.min(w - 1, Math.max(0, (X - G.x0) / G.res - .5)), y = Math.min(h - 1, Math.max(0, (G.y0 - Y) / G.res - .5)), c = Math.min(w - 2, x | 0), r = Math.min(h - 2, y | 0), u = x - c, v = y - r;
+    i0 = r * w + c; i1 = i0 + 1; i2 = i0 + w; i3 = i2 + 1; w0 = (1 - u) * (1 - v); w1 = u * (1 - v); w2 = (1 - u) * v; w3 = u * v; }, V = f => f[i0] * w0 + f[i1] * w1 + f[i2] * w2 + f[i3] * w3;
+  const o = {now:true, t, src:M.src, vel, cw:W, ch:H, cl:new Float32Array(M.cl), v:M.v, iv:M.iv, b:new Float32Array(M.b), tp:new Float32Array(M.tp), c:new Float32Array(M.c), hc:new Float32Array(M.hc)};
+  for (let k = 0; k < NCc; k++) { qui(g.x0 + (k % W + .5) * rs, g.y0 - (Math.floor(k / W) + .5) * rs);
+    const c = V(cop), q = V(man), z = Math.max(V(K), 1e-3), u = V(ign) / z, md = []; let mx = 0;
+    for (let a = 0; a < NL; a++) { md[a] = o.cl[a * NCc + k] * Math.min(1, V(sotto[a]) / z + u); mx = Math.max(mx, md[a]); }   // strati del modello, tolti sopra la cima misurata
+    const f = 80 * lim((50 - mx) / 30);   // dove il modello non ha la nube vista dal satellite: 1.000 m sotto la cima
+    for (let a = 0; a < NL; a++) o.cl[a * NCc + k] = Math.min(100, c * Math.max(md[a], f * piu((V(strato[a]) + V(stratoM[a])) / z)) + q * o.cl[a * NCc + k]); }
+  for (let k = 0; k < N; k++) { qui(g.x0 + (k % g.gw + .5) * g.res, g.y0 - (Math.floor(k / g.gw) + .5) * g.res);
+    const c = V(cop), q = V(man), z = Math.max(V(K), 1e-3), ve = V(velo) / z, al = piu(V(alti) / z + ve), u = V(ign) / z, kn = V(not), Tm = kn > .02 ? V(cima) / kn : 0;
+    o.c[k] = Math.min(100, c * Math.max(o.c[k], 70) + q * o.c[k]); o.hc[k] = Math.min(100, c * Math.max(o.hc[k] * Math.min(1, al + u), 70 * al) + q * o.hc[k]);
+    if (c + q < .05) { o.b[k] = 0; o.tp[k] = 0; } else if (Tm && c > q) { o.tp[k] = Tm; if (!(o.b[k] > 0 && o.b[k] < Tm - 100)) o.b[k] = Math.max(0, Tm - 1000); } }
   NC.d3 = {key, s:o}; return o;
 }
 layer(NC, 'ncOn', 'ncInfo', ncLoad, ncApply, 'Scarico le nuvole…', 'Nuvole non disponibili', 3e5);

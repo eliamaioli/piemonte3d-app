@@ -8,9 +8,10 @@ a sea of clouds. Thin cirrus counts as cloud for the mask even when the sun stil
 Also the ARPA radiation sensors (radd, 64 stations): measured / clear-sky radiation of the last hour = how much sun
 really gets through (0 = covered, 1 = full sun), shown on tap.
 
-nuvole/meta.json + nuvole/n.png (51 x 67, 4 km): R = 255 cloud / 1 clear / 0 no data, G = top height / 50 m (0 = unknown).
+nuvole/meta.json + nuvole/n.png (51 x 67, 4 km): R = 255 cloud / 1 clear / 0 no data, G = top height / 50 m (0 = unknown),
+B = thin cirrus seen by MTG, 1 no .. 255 yes (0 = unknown: no sun or no image).
 exit 0 = new, 1 = nothing new."""
-import os, sys, json, datetime, io, math
+import os, sys, json, datetime, io, math, re
 import scarica
 import numpy as np
 from PIL import Image
@@ -34,6 +35,16 @@ def png(layer, t):
     return np.array(Image.open(io.BytesIO(b)).convert('RGB')).astype(int)
 
 
+def latest(layer):
+    """time of the newest image. Asked for a time it does not have yet, the WMS answers with the image before, without saying so:
+    the page showed the 08:30 clouds as 08:45"""
+    try:
+        b = get(f'https://view.eumetsat.int/geoserver/msg_fes/{layer}/wms?service=WMS&version=1.3.0&request=GetCapabilities').decode('utf8', 'replace')
+        return datetime.datetime.strptime(re.search(r'<Dimension name="time" default="(\d{4}-\d\d-\d\dT\d\d:\d\d)', b).group(1), '%Y-%m-%dT%H:%M')
+    except Exception:
+        return None
+
+
 def legend():
     """colour bar of the CTH legend: x 148..635, ticks 320 m at x 148,5 and +3920 m every 122 px"""
     L = np.array(Image.open(io.BytesIO(get(LEG))).convert('RGBA')).astype(int)[20, 148:636, :3]
@@ -44,6 +55,19 @@ def sun(lat, lon, t):
     doy = t.timetuple().tm_yday; dec = math.radians(23.44) * math.sin(2 * math.pi * (284 + doy) / 365)
     ha = math.radians((t.hour + t.minute / 60 + lon / 15 - 12) * 15); la = math.radians(lat)
     return math.sin(la) * math.sin(dec) + math.cos(la) * math.cos(dec) * math.cos(ha)
+
+
+def cirrus(t):
+    """Thin cirrus from the MTG "cloud type" image: red = 1.38 um (light sent back only by high clouds, the ground is hidden by the water vapour),
+    green = visible, blue = 1.6 um. Red bright = high cloud; green and blue both bright = thick cloud. Only with the sun up (elevation > ~6 deg)."""
+    out = np.zeros((GH, GW), np.uint8)
+    if sun(44.9, 7.9, t) < .11:
+        return out
+    a = png('mtg_fd:rgb_cloudtype', t)
+    if a is None or a.max() < 60:
+        return out
+    v = np.clip((a[..., 0] - 140) / 60, 0, 1) * np.clip((170 - np.minimum(a[..., 1], a[..., 2])) / 50, 0, 1)
+    return (1 + np.round(v * 254)).astype(np.uint8)
 
 
 def radiation(h):
@@ -82,7 +106,7 @@ def radiation(h):
 
 def main():
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, second=0, microsecond=0)
-    t = now.replace(minute=now.minute // 15 * 15)
+    t = min([now.replace(minute=now.minute // 15 * 15)] + [x for x in map(latest, ('clm', 'cth')) if x])
     for _ in range(8):                                   # newest image the WMS already has (usually ~15-30 min late)
         clm = png('msg_fes:clm', t)
         if clm is not None:
@@ -107,11 +131,14 @@ def main():
         px = cth.reshape(-1, 3)
         d = ((px[:, None, :] - L[None]) ** 2).sum(-1)
         k, dist = d.argmin(1), d.min(1)
-        ok = (dist < 300) & (px.sum(1) > 0) & ~((px == 255).all(1))   # white / black = no height
+        # white / black = no height. The map colours are not exactly those of the legend between 1.500 and 2.300 m and above
+        # 12.700 m (distance up to ~2.400): with a limit of 300 low clouds and high cirrus were left without a height
+        ok = (dist < 3000) & (px.sum(1) > 0) & ~((px == 255).all(1))
         top = np.where(ok, hgt[k], 0).reshape(cloud.shape)
     R = np.where(cloud, 255, np.where(clear, 1, 0)).astype(np.uint8)
     G = np.clip(np.round(top / 50), 0, 255).astype(np.uint8); G[~cloud] = 0
-    im = np.dstack([R, G, np.zeros_like(R)])
+    B = cirrus(t); B[~cloud] = 0
+    im = np.dstack([R, G, B])
     Image.fromarray(im, 'RGB').save(os.path.join(D, 'n.png'), optimize=True)
     h = f'{(t - datetime.timedelta(minutes=t.minute)):%Y-%m-%dT%H}:00'
     rad = radiation(h)
