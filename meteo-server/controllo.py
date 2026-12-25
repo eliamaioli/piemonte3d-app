@@ -5,9 +5,10 @@ Run by temp.py, that downloads all the stations every hour (7 days of hourly val
 - out of range (e.g. temperature beyond -45..+40 degC, snow depth beyond -10..800 cm, rain over 50 mm in one hour);
 - stuck sensor: the same temperature for 6+ hours (humidity 24+ h) while the stations around change;
 - spike: a jump out and back in one hour (temperature > 5 degC, snow depth > 20 cm) that the stations around do not have;
+- snow depth: more than 60 cm above the usual value of the sensor while the ones around have not risen;
 - frozen anemometer: 0 m/s for 12+ hours while the anemometers within 30 km have > 3 m/s;
-- rain gauge: a whole day at 0 while the gauges within 15 km have >= 5 mm (blocked or frozen), or >= 10 mm while they
-  have < 1 mm (isolated, broken);
+- rain gauge: a whole day at 0 while the gauges within 15 km have >= 15 mm (blocked or frozen), or >= 40 mm while they
+  have < 1 mm (isolated, broken). ARPA publishes the rain of 10 minutes once an hour: the day is the sum x 6;
 - radiometer: sun at night, or much more than every radiometer around.
 A temperature that stays far from its neighbours day and night is only reported ('note'), not removed: in the valleys
 and on the hills of Piemonte real cold pools and inversions give 5-9 degC (checked 8-14 Dec 2026 against the profile).
@@ -128,17 +129,26 @@ def controlla(S):
                 if len(cols) < 18:
                     continue
                 with np.errstate(invalid='ignore'):
-                    tot = np.where(np.isnan(Mv[:, cols]).mean(1) > .25, np.nan, np.nansum(Mv[:, cols], 1))
+                    tot = np.where(np.isnan(Mv[:, cols]).mean(1) > .25, np.nan, 6 * np.nansum(Mv[:, cols], 1))   # every value is the rain of 10 minutes in one hour: x 6
                 for i in range(len(ids)):
                     o = [j for j in nb[i] if np.isfinite(tot[j])]
                     if len(o) < 3 or not np.isfinite(tot[i]):
                         continue
                     m = float(np.median(tot[o]))
-                    if tot[i] == 0 and m >= 5:
+                    if tot[i] == 0 and m >= 15:
                         mark(i, cols, f'{d}: 0 mm con le vicine a {m:.0f} mm (bloccato o gelato?)')
-                    elif tot[i] >= 10 and m < 1:
+                    elif tot[i] >= 40 and m < 1:
                         mark(i, cols, f'{d}: {tot[i]:.0f} mm con le vicine a {m:.1f} mm')
         if key == 'hs':
+            # hours at a false depth (Niquidetto, 20 Dec 2026: 180 cm for 7 hours with 25 on the ground): over 60 cm more than its
+            # usual value while the sensors around have not risen
+            with np.errstate(invalid='ignore'):
+                dv = Mv - np.array([np.nanmedian(v) if np.isfinite(v).any() else np.nan for v in Mv])[:, None]
+            for i in range(len(ids)):
+                for h in np.where(np.nan_to_num(dv[i]) > 60)[0]:
+                    o = dv[nb[i], h] if len(nb[i]) else np.zeros(0); o = o[np.isfinite(o)]
+                    if len(o) and dv[i, h] - np.median(o) > 60:
+                        mark(i, h, 'altezza falsa')
             for i in range(len(ids)):
                 if np.nanmin(Mv[i], initial=0) < -2:
                     note.setdefault(key, {})[ids[i]] = f'{st[ids[i]][0]}: zero spostato ({np.nanmin(Mv[i]):.0f} cm senza neve), valori negativi letti come 0'

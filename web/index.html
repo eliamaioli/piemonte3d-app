@@ -1630,7 +1630,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
           NS.k = k; snx = (k ? `<br>neve: <b style="color:${NSC[k]}">${NSN[k]}</b> · ${NSD[k]}<br>spessore ~${hs < 10 ? hs : Math.round(hs / 5) * 5} cm${hn >= 1 ? `, fresca 72 h ~${hn} cm` : ''} · stima ${oraDati(NS.meta.t)}` : `<br>neve: <b>niente neve</b> (${oraDati(NS.meta.t)})`) + snx; } }
       if (RG.on && RG.meta) { const k = cellAt(RG.meta.grid, p.X, p.Y);
         if (k >= 0) { const i = k * 4, cy_ = RG.px[i], st = RG.px[i + 1], v = RG.px[i + 2] / 10;
-          const t = st === 3 ? `<b style="color:#0f9c8c">bagnata ${oraDati(RG.meta.t)}</b>, fusi ~${v < 1 ? '<1' : Math.round(v)} mm d'acqua nelle ultime 24 h` : st === 2 ? `<b>crosta di rigelo</b>${v >= 1 ? ' ~' + Math.round(v) + ' cm (stima grossolana)' : ' sottile'}` : st === 1 ? 'asciutta, mai fusa in 7 giorni' : '';
+          const t = st === 3 ? `<b style="color:#0f9c8c">bagnata ${oraDati(RG.meta.t)}</b>, fusi ~${v < 1 ? '<1' : Math.round(v)} mm d'acqua nelle ultime 24 h` : st === 2 ? `<b>crosta di rigelo</b>${v >= 1 ? ' ~' + Math.round(v) + ' cm (stima grossolana)' : ' sottile'}` : st === 1 ? cy_ ? 'asciutta, neve nuova sopra la vecchia crosta' : 'asciutta, mai fusa in 7 giorni' : '';
           let rd = ''; if (RG.wet && RG.radar && RG.radar.passes.length) { const w = RG.wet[k], q = new Date(RG.radar.passes[RG.radar.passes.length - 1].t);
             if (w) rd = `<br><small>controllo radar Sentinel-1 (${q.getDate()} ${MON[q.getMonth()]} ${q.getHours() < 12 ? 'all\'alba' : 'di sera'}): ${w === 2 ? 'bagnata' : 'asciutta'}</small>`; }
           if (t) snx = `<br>superficie: ${t}${cy_ ? ` · ${cy_} ${cy_ === 1 ? 'ciclo' : 'cicli'} di fusione e rigelo in 7 giorni` : ''}` + rd + snx; } }
@@ -1638,7 +1638,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
         if (k >= 0) { const i = k * 4, dp = TV.px[i], er = TV.px[i + 1], h = TV.px[i + 2];
           let t = dp >= 2 ? `accumulo <b>~${dp} cm</b>` : er >= 2 ? `erosione <b>~${er} cm</b>` : '<b>niente di rilevante</b>';
           const best = nearest(TV.meta.st, p.X, p.Y, p.e, 4, 15000, q => q[4] != null);
-          snx = `<br>neve ventata 72 h: ${t}${h ? `, trasporto per ~${h} ore` : ''}` + (best ? `<br><small>anemometro ${best[0]} (${best[3]} m): ${best[4]} ore oltre 18 km/h, massimo ${Math.round(best[5] * 3.6)} km/h</small>` : '') + snx; } }
+          snx = `<br>neve ventata 72 h: ${t}${h ? `, trasporto per ~${h} ore` : ''}` + (best ? `<br><small>anemometro ${best[0]} (${best[3]} m): ${best[4]} ore oltre 18 km/h, massimo ${Math.round(best[5] * 3.6)} km/h${best[6] ? ', raffiche ' + Math.round(best[6] * 3.6) : ''}${best[7] ? ' (forse gelato: quelli vicini misurano molto di più)' : ''}</small>` : '') + snx; } }
       if (HF.on && HF.meta) { const k = cellAt(HF.meta.grid, p.X, p.Y), L = [24, 48, 72][HF.w];
         if (k >= 0) { const v = HF.px[k * 4 + HF.w]; snx = `<br>neve fresca ${L} h <b>${v < 1 ? 'nessuna' : '~' + v + ' cm'}</b>` + snx;
           const best = nearest(HF.meta.st, p.X, p.Y, p.e, 3, 10000);
@@ -2018,7 +2018,7 @@ function prNow(){
 const prStep = () => { const s = ZT.steps[ZT.i]; return s && s.now ? ZT.pnow : s; };
 function pnTxt(){
   const m = PN.meta, t = m ? new Date(m.t + 'Z') : null, h2 = d => String(d.getHours()).padStart(2, '0') + ':00';
-  $('mvP').innerHTML = !m ? '<br>Scarico le precipitazioni dell\'ultima ora…' : `<br><b>Precipitazioni adesso</b>: l'ora fino alle ${h2(t)}, modello AROME HD 1,3 km corretto con ${m.st.length} pluviometri ARPA `
+  $('mvP').innerHTML = !m ? '<br>Scarico le precipitazioni dell\'ultima ora…' : `<br><b>Precipitazioni adesso</b>: l'ora fino alle ${h2(t)}, modello AROME HD 1,3 km corretto con ${m.st.length} pluviometri ARPA (la neve con i nivometri) `
     + `(${m.st.filter(x => x[4] >= .2).length} bagnati). Non c'è un radar pubblico: fra un pluviometro e l'altro la forma è quella del modello. Il tipo viene dagli strati del modello, spostati con la temperatura misurata.`;
 }
 // what falls at height z in grid cell k of step s: 1 dry snow, 2 wet snow, 3 mixed, 4 rain, 5 freezing rain, 6 ice pellets (+ graupel apart)
@@ -2085,7 +2085,7 @@ function wpTxt(X, Y){
 function prTxt(X, Y, e){
   const s = prStep(), k = prCell(X, Y); if (!s || !s.pr || k < 0) return '';
   const r = s.pr[k], m = v => (Math.round(v / 50) * 50).toLocaleString('it-IT') + ' m', ora = String(s.t.getHours()).padStart(2, '0') + ':00';
-  const pg = s.now && PN.meta ? nearest(PN.meta.st, X, Y, e, 2, 15000) : null, gtx = pg ? `<br><small>pluviometro ${pg[0]} (${pg[3]} m): ${pg[4].toLocaleString('it-IT')} mm nell'ora</small>` : '';
+  const pg = s.now && PN.meta ? nearest(PN.meta.st, X, Y, e, 2, 15000) : null, gtx = pg ? `<br><small>pluviometro ${pg[0]} (${pg[3]} m): ${pg[4].toLocaleString('it-IT')} mm/h</small>` : '';
   if (r < .1) return `<br>precipitazione ${s.now ? 'nell\'ultima ora (' + ora + ')' : 'alle ' + ora}: <b>nessuna</b>` + gtx;
   const ty = prType(s, k, e), gr = s.gr[k] >= 30 && e > s.zr[k];
   let t = `<br>${s.now ? 'ultima ora (fino alle ' + ora + ')' : 'alle ' + ora} qui: <b>${PRN[ty]}${gr ? ' con graupel' : ''}</b>, ${r < 1 ? r.toLocaleString('it-IT', {maximumFractionDigits:1}) : Math.round(r)} mm/h`;
@@ -3054,8 +3054,8 @@ function oraDati(u){ const t = new Date(u + 'Z'); return (dayKey(t) === dayKey(n
 function hfTxt(){
   const m = HF.meta; if (!m) return; const L = [24, 48, 72][HF.w];
   const mx = m.st.reduce((a, s) => s[4 + HF.w] > a[1] ? [s, s[4 + HF.w]] : a, [null, 0]);
-  $('hfInfo').innerHTML = `Neve caduta nelle <b>ultime ${L} ore</b> (fino a ${oraDati(m.t)}): precipitazione del modello AROME HD corretta ora per ora con i pluviometri ARPA, trasformata in neve con la temperatura di ogni quota (rifatta dai termometri ARPA). `
-    + `I nivometri servono da controllo: conto solo i loro aumenti nelle ore in cui sta davvero precipitando, perché da soli oscillano di 10-20 cm al giorno. `
+  $('hfInfo').innerHTML = `Neve caduta nelle <b>ultime ${L} ore</b> (fino a ${oraDati(m.t)}): precipitazione del modello AROME HD trasformata in neve con la temperatura di ogni quota (rifatta dai termometri ARPA) e corretta con quanto è salita la neve ai nivometri ARPA vicini. `
+    + `Dei nivometri conto solo le salite nelle ore in cui sta davvero precipitando, perché da soli oscillano di 10-20 cm al giorno. `
     + (mx[0] ? `Massimo misurato: <b>${mx[0][0]}</b> (${mx[0][3]} m) +${Math.round(mx[1])} cm.` : `Nessun nivometro ha misurato neve fresca in ${L} ore.`) + ' Tocca la mappa per il valore.';
 }
 function hfApply(){
@@ -3076,8 +3076,8 @@ const tvLoad = () => snowLoad(TV, 'tv');
 function tvTxt(){
   const m = TV.meta; if (!m) return;
   const e = Object.entries(m.esposizioni_caricate || {}).filter(a => a[1] >= 1).sort((a, b) => b[1] - a[1]);
-  $('tvInfo').innerHTML = `Dove il vento delle <b>ultime 72 ore</b> (fino a ${oraDati(m.t)}) ha tolto neve (blu) e dove l'ha depositata (rosa-viola): vento AROME HD corretto sul terreno, `
-    + `neve sollevabile solo se fresca o vecchia e asciutta (mai sopra 0 °C), soglia del vento da 18 km/h su neve fresca a ~30 km/h su neve vecchia, crosta mai. `
+  $('tvInfo').innerHTML = `Dove il vento delle <b>ultime 72 ore</b> (fino a ${oraDati(m.t)}) ha tolto neve (blu) e dove l'ha depositata (rosa-viola): vento e raffiche AROME HD corretti sul terreno, `
+    + `neve sollevabile solo se fresca o vecchia e asciutta (non se il sole l'ha già fusa in superficie), soglia del vento da 18 km/h su neve fresca a ~30 km/h su neve vecchia, crosta mai. `
     + (e.length ? `Versanti più caricati sopra 1.800 m: <b>${e.slice(0, 3).map(a => a[0]).join(', ')}</b>. ` : `In queste 72 ore nessun versante risulta caricato in modo esteso. `)
     + `Gli anemometri ARPA servono da controllo, non correggono la mappa. Tocca la mappa per il valore.`;
 }
@@ -3107,8 +3107,8 @@ function nsApply(){
 layer(NS, 'nsOn', 'nsInfo', nsLoad, nsApply, 'Scarico la neve…', 'Neve non disponibile');
 
 // ---- melt-freeze (Rigelo e croste): energy balance of the snow surface hour by hour for 7 days (air temperature from
-// the ARPA thermometers, sun on the slope with the shadows of the mountains, clouds from the ARPA radiometers and AROME HD,
-// wind, humidity): dry (no melt in 7 days), refrozen crust, wet now (meteo-server/rigelo.py)
+// the ARPA thermometers, sun on the slope with the shadows of the mountains, clouds of Energia solare, wind, humidity):
+// dry (no melt in 7 days, or new snow on top), refrozen crust, wet now (meteo-server/rigelo.py)
 const RG = {on:false, meta:null, tex:null, px:null, load:null};
 async function rgLoad(){
   if (!await snowLoad(RG, 'rg', true, U.uRGs.value)) return;
@@ -3124,7 +3124,7 @@ async function rgLoad(){
 function rgTxt(){
   const m = RG.meta; if (!m) return; const s = m.sopra_1500 || {};
   $('rgInfo').innerHTML = `Stato della superficie della neve <b>${oraDati(m.t)}</b>, dal bilancio di energia ora per ora degli ultimi ${m.giorni} giorni: `
-    + `temperatura dell'aria dai termometri ARPA, sole sul versante con le ombre delle montagne, nuvole misurate dai ${m.radiometri} radiometri ARPA, vento e umidità. `
+    + `temperatura dell'aria dai termometri ARPA, sole sul versante con le ombre delle montagne, nuvole della scheda Energia solare (Meteosat e radiometri ARPA), vento e umidità. `
     + `Al sole la neve fonde anche con l'aria sotto zero, di notte col cielo sereno rigela anche sopra zero. `
     + `Neve sopra 1.500 m: <b>${s.bagnata}%</b> bagnata, <b>${s.crosta}%</b> crosta di rigelo, ${s.asciutta}% asciutta. Tocca la mappa per i cicli.`;
 }
@@ -3143,7 +3143,7 @@ const sdLoad = () => snowLoad(SD, 'sd', true, U.uSDs.value);
 function sdTxt(){
   const m = SD.meta; if (!m) return; const s = m.sopra_1800 || {}, dd = m.da.split('-');
   $('sdInfo').innerHTML = `Possibili strati deboli nel manto, ricostruiti ora per ora dal ${+dd[2]}/${+dd[1]} fino a ${oraDati(m.t)} con il bilancio di energia della superficie: `
-    + `<b>brina di superficie</b> nelle notti serene, calme e umide; <b>cristalli sfaccettati</b> dove il manto è sottile e il freddo in superficie crea un gradiente forte (oltre 0,1 °C/cm per almeno 2 giorni); <b>croste</b> di rigelo. `
+    + `<b>brina di superficie</b> nelle notti serene, calme e umide; <b>cristalli sfaccettati</b> dove il manto è sottile e il freddo in superficie crea un gradiente forte (verso 0,2 °C/cm per almeno 2 giorni); <b>croste</b> di rigelo. `
     + `Diventano strati deboli quando una nevicata li copre (brina ≥2 cm, sfaccettati ≥10 cm, croste ≥5 cm). `
     + `Neve sopra 1.800 m: brina sepolta ${s.brina_sepolta}%, sfaccettati sepolti ${s.sfaccettati_sepolti}%, crosta sepolta ${s.crosta_sepolta}%, superficie sfaccettata ${s.superficie_sfaccettata}%, brina in superficie ${s.brina_superficie}%. `
     + `Sono indizi dal modello, non osservazioni: solo profili e test sul posto li confermano.`;

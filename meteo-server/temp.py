@@ -124,6 +124,10 @@ def main():
         except Exception:
             on = -1
         now = datetime.datetime.now(datetime.timezone.utc)
+        if d == f'{now:%Y-%m-%d}':                               # working copy with the last hours for the snow layers (comune.giorno_stazioni), not archived
+            dw = os.environ.get('STAZIONI_OGGI', '/tmp/stazioni'); os.makedirs(dw, exist_ok=True)
+            with gzip.open(os.path.join(dw, d + '.json.gz'), 'wt', compresslevel=1) as g:
+                json.dump(rec, g, separators=(',', ':'))
         if d == f'{now:%Y-%m-%d}' and on >= 0 and now.hour % 6 and not FORCE:
             continue
         if n > on or (n == on and FORCE):

@@ -5,7 +5,8 @@ e sopra la quota limite, problemi valanghivi con esposizioni e quote.
 La pagina lo mette sul terreno da cui possono partire valanghe (Topografia valanghifera, territorio/valanghe/potenziali/),
 con la carta delle microzone territorio/valanghe/microzone.png (territorio/valanghe_microzone.py).
 (La "Previsione meteo valanghe", un grado atteso dal meteo previsto, e' rimandata: e' nel ramo riccardo/valanghe-modello-meteo.)
-Uscita: valanghe/oggi.json; si riscrive solo se cambia il bollettino."""
+Uscita: valanghe/oggi.json; si riscrive solo se cambia il bollettino. Ogni bollettino resta anche nell'archivio (ramo storico,
+bollettino/AAAA-MM-GG.json): i problemi "neve ventata", "strati deboli" e "neve bagnata" servono a controllare le schede neve."""
 import os, sys, json, datetime
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -56,6 +57,11 @@ def main():
             print('  valanghe: bollettino', d, 'non disponibile', str(e)[:60])
     if not bol:
         print('  valanghe: nessun bollettino, lascio il file com\'era'); return 1
+    if os.environ.get('STORICO'):
+        a = os.path.join(os.environ['STORICO'], 'bollettino'); os.makedirs(a, exist_ok=True)
+        for d, z in bol.items():
+            if z:
+                json.dump(z, open(os.path.join(a, d + '.json'), 'w'), separators=(',', ':'), sort_keys=True)
     new = {'giorni': giorni, 'bollettino': bol, 'fonte': 'Bollettino valanghe: Arpa Piemonte / AINEVA (CC BY 4.0)'}
     try:
         old = json.load(open(f)); old.pop('t', None)
