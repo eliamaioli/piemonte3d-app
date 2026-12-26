@@ -497,7 +497,8 @@ Niente calcolo e niente file nel repository: tutto resta nel telefono (`localSto
 
 - **Vista ripresa.** Ogni 3 secondi, e quando l'app va in secondo piano, la pagina salva il punto guardato e la posizione della
   camera (`p3d_vista`). Alla riapertura la mappa riparte da lì invece che dalla vista di tutto il Piemonte.
-- **I miei punti** (Sentieri > I miei punti). Si tocca la mappa e nel riquadro c'è «＋ salva come punto»; nella tendina c'è
+- **I miei punti** (Sentieri > I miei punti). Si tiene premuto il dito sulla mappa (~0,5 s, `ptLong`); toccando uno spillo il riquadro mostra il nome
+  e «Elimina» (secondo tocco per conferma). Nella tendina c'è
   anche «Salva la mia posizione» (GPS). Il nome di partenza è «Vicino a …» (il nome OSM più vicino) e si cambia con ✎.
   Sulla mappa sono spilli arancioni con il nome, nascosti dietro le montagne come i nomi; toccando uno spillo il riquadro
   mostra il suo nome. File nel telefono: `p3d_punti` = `[{id, n: nome, X, Y: UTM 32N in metri, q: quota in metri}, ...]`.
