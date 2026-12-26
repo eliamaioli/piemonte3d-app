@@ -463,6 +463,30 @@ scarica da `main` (cache di un giorno) la prima volta che si accende uno sport. 
 **Limite.** Nell'app il link alla scheda non si apre: `shouldOverrideUrlLoading` blocca gli indirizzi esterni. Serve una
 modifica Java, che spetta a Eli (vedi Issue #52).
 
+## Scheda SOS (tasto rosso sotto il GPS, 26 dic 2026, Issue #62 idea 1)
+
+Il tasto **SOS** apre a tutto schermo quello che l'operatore del 112 chiede se la posizione automatica del telefono non arriva.
+Funziona senza rete.
+- **Posizione**: la scheda accende il GPS da sola (alta precisione, nessuna posizione vecchia) e dice in chiaro come sta: verde
+  se è recente e precisa; gialla se cerca il segnale o è sui ±20-50 m; rossa se manca, se il permesso è negato, se è più vecchia
+  di 2 minuti o peggio di ±50 m. Mentre cerca usa l'ultima posizione del GPS della mappa, se c'è, e lo scrive.
+- **Coordinate**: gradi decimali grandi, la stessa cosa scritta come si legge al telefono («quarantaquattro virgola sei sei…»),
+  gradi primi secondi, UTM 32T. Quota dal DTM (e quota GPS se il telefono la dà).
+- **Vicino a**: cima, colle, lago o rifugio più vicino dei nomi della mappa; località e paese più vicini (paese = località OSM
+  importanti), con distanza, direzione e dislivello.
+- **Rifugi e bivacchi più vicini**: i 3 più vicini, più il primo con il telefono entro 25 km se nessuno dei 3 ce l'ha.
+  File `territorio/rifugi.json` fatto da `python3 territorio/rifugi.py territorio/rifugi.json` (Overpass, OpenStreetMap ODbL,
+  `tourism=alpine_hut` e `wilderness_hut` nel Piemonte con un margine oltre confine):
+  `{"v":1,"fonte","fatto","r":[[tipo "r"|"b", nome, x, y UTM 32N, quota|null, telefono|""], ...]}`, circa 75 kB.
+  La pagina lo scarica 15 s dopo l'avvio, una volta alla settimana, e lo tiene nel telefono (`p3d_rifugi`); se non c'è mai stata
+  rete usa i rifugi dei nomi della mappa, senza telefono, e lo dice. Il 26 dic: 1.270 rifugi e bivacchi, 577 con telefono.
+- **Radio**: nessuna fonte pubblica dà frequenze dei rifugi piemontesi o del Soccorso Alpino. La scheda indica solo PMR446
+  canale 8 sottotono 16 (Rete Radio Montana, non ufficiale) e il Canale E 161,300 MHz (Valle d'Aosta, Svizzera, Alta Savoia;
+  in Piemonte non risulta), con questi avvisi.
+- **Copia i dati**: copia tutto come testo, da incollare in un messaggio. Si chiude con ✕, «Chiudi» o il tasto indietro.
+
+Tasto 112, SMS di posizione e "trovami" richiedono Java: restano a Eli (Issue #62).
+
 ## Pulizia delle schede (15 dic 2026)
 - Pagina: un solo blocco per scaricare, decodificare, accendere e aggiornare le schede meteo e neve (prima 9 copie quasi uguali);
   una sola ricerca della stazione più vicina per il tocco; tolti i 5 tasti nascosti "Neve in dettaglio", 3 uniform dello shader
