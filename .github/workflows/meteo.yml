@@ -35,21 +35,28 @@ jobs:
         run: |
           F=${{ github.event_name == 'push' && '--force' || '' }}
           N=0
-          if timeout 20m python3 arome.py ../out $F; then N=1; fi
-          if timeout 15m python3 temp.py ../out $F; then N=1; fi
-          if timeout 15m python3 vento.py ../out $F; then N=1; fi
-          if timeout 10m python3 nuvole.py ../out $F; then N=1; fi
-          if timeout 10m python3 pioggia.py ../out $F; then N=1; fi
-          if timeout 15m python3 ecmwf.py ../out $F; then N=1; fi
-          if timeout 15m python3 sole.py ../out; then N=1; fi
-          if timeout 45m python3 radar.py ../out $F; then N=1; fi
-          if timeout 15m python3 neve.py ../out $F; then N=1; fi
-          if timeout 20m python3 nevefresca.py ../out $F; then N=1; fi
-          if timeout 25m python3 rigelo.py ../out $F; then N=1; fi
-          if timeout 15m python3 trasporto.py ../out $F; then N=1; fi
-          if timeout 5m python3 sci.py ../out $F; then N=1; fi
-          if timeout 5m python3 valanghe.py ../out $F; then N=1; fi
-          timeout 10m python3 storico.py ../out ../arch || true
+          # al massimo 80 minuti di calcolo in tutto (il lavoro ne ha 100): restano il tempo per salvare la cache e pubblicare.
+          # Ogni script ha il suo limite, ma mai oltre il tempo rimasto; finito il tempo gli altri si saltano e restano i loro file di prima.
+          T_END=$(( $(date +%s) + 80 * 60 ))
+          run() { local lim=$1 left=$(( T_END - $(date +%s) )); shift
+            if [ $left -lt 120 ]; then echo "::warning::tempo finito, salto $1"; return 1; fi
+            if [ $left -lt $(( lim * 60 )) ]; then lim=$(( left / 60 )); fi
+            timeout ${lim}m python3 "$@"; }
+          if run 20 arome.py ../out $F; then N=1; fi
+          if run 15 temp.py ../out $F; then N=1; fi
+          if run 15 vento.py ../out $F; then N=1; fi
+          if run 10 nuvole.py ../out $F; then N=1; fi
+          if run 10 pioggia.py ../out $F; then N=1; fi
+          if run 15 ecmwf.py ../out $F; then N=1; fi
+          if run 15 sole.py ../out; then N=1; fi
+          if run 45 radar.py ../out $F; then N=1; fi
+          if run 15 neve.py ../out $F; then N=1; fi
+          if run 20 nevefresca.py ../out $F; then N=1; fi
+          if run 25 rigelo.py ../out $F; then N=1; fi
+          if run 15 trasporto.py ../out $F; then N=1; fi
+          if run 5 sci.py ../out $F; then N=1; fi
+          if run 5 valanghe.py ../out $F; then N=1; fi
+          run 10 storico.py ../out ../arch || true
           if [ -d ../out/.git ] && [ -n "$(git -C ../out status --porcelain)" ]; then N=1; fi
           echo new=$N >> $GITHUB_OUTPUT
       - name: salva la cache del radar

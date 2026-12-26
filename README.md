@@ -66,6 +66,8 @@ le cartelle `arome/` ed `ecmwf/`:
 
 Ogni ora della previsione è una fascia di righe delle immagini. Si pubblica solo quando c'è una corsa nuova.
 Per rifare il calcolo subito: Actions → meteo → Run workflow.
+Tempo: ogni script ha il suo limite (`run <minuti> script.py`), ma il calcolo in tutto non supera 80 minuti (il lavoro ne ha 100):
+finito il tempo gli script rimasti si saltano con un avviso e si pubblica quello che è pronto; le schede saltate tengono i file dell'ora prima.
 
 ## Copertura nevosa, prima "Neve al suolo" (ramo `meteo`, cartella `neve/`)
 
