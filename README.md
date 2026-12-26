@@ -478,6 +478,13 @@ Niente calcolo e niente file nel repository: tutto resta nel telefono (`localSto
   vengono dal DTM, i punti fuori dalla mappa interrompono la linea, punti più vicini di 5 m saltati, al massimo circa 8.000
   punti per traccia (la memoria della pagina è di pochi MB).
 
+- **Disegna un percorso** (Sentieri > Le mie tracce). Ogni tocco sulla mappa mette un punto; fra due punti la linea va dritta e
+  prende la quota del DTM ogni 20 m, così km, salita, discesa e profilo sono subito quelli veri. «Togli l'ultimo punto» e «Annulla»;
+  «Fine e salva» lo mette fra le tracce con `dis: 1`.
+- **Linea a puntini.** I percorsi disegnati (previsti) sono sempre a puntini, quelli registrati o importati continui; il tasto
+  «Linea a puntini» mette a puntini tutte le tracce (`p3d_puntini`). Puntini di misura fissa sullo schermo, disegnati dallo shader
+  con la distanza lungo la linea (stessa geometria di `thick()`): niente lavoro a ogni immagine e nessuna texture.
+
 **Limite.** Il tasto usa `<input type="file">`: nel browser funziona, nell'app si apre la scelta del file solo se il
 `WebChromeClient` dell'app gestisce `onShowFileChooser`. Se nell'app il tasto non fa nulla serve quella modifica Java (spetta a Eli).
 
