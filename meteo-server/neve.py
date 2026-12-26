@@ -51,6 +51,8 @@ def utm32(lon, lat):
 def stations():
     lst = json.loads(get(ARPA + 'nivo.geojson'))['features']
     ter = json.load(open(os.path.join(HERE, 'neve_stazioni.json')))
+    import controllo
+    bad = controllo.scarti(os.environ.get('STORICO') or os.path.join(OUT, 'storico'), 'hs')      # false values (controllo.py)
 
     def one(f):
         s = f['properties']['sensor']
@@ -63,7 +65,7 @@ def stations():
     out = []
     for d in feats:
         p = d['properties']; ser = p.get('nivo') or {}
-        ks = sorted(k for k in ser if ser[k].get('value') is not None)
+        ks = sorted(k for k in ser if ser[k].get('value') is not None and k[:13] + ':00' not in bad.get(p['sensor'], ()))
         if not ks:
             continue
         last = datetime.datetime.fromisoformat(ks[-1])

@@ -3,16 +3,17 @@
 Why not simply the increase of the snow sensors: on 8-14 Dec 2026, with no precipitation at all, the ARPA snow depth
 sensors moved every day by up to 15-25 cm (20-38 stations over 5 cm a day): wind, settling, sensor noise. So:
 
-1. Stations (ARPA nivometri): snow depth smoothed (running median of 5 hours); an hourly increase counts as fresh
-   snow ONLY in hours when it is really precipitating at the station: AROME HD precipitation there >= 0,1 mm in the
+1. Stations (ARPA nivometri): snow depth smoothed (running median of 5 hours); a rise of 3 cm or more (salite)
+   counts as fresh snow ONLY in hours when it is really precipitating at the station: AROME HD precipitation there >= 0,1 mm in the
    hour (or the hour before/after) or an ARPA rain gauge within 10 km >= 0,2 mm, and air not warmer than +3 degC.
 2. Map (100 m): sum over the hours of AROME HD precipitation x share of snow x depth per mm of water:
    share of snow from the air temperature at the height of every pixel (temperature rebuilt from the ARPA
    thermometers, see temp.py): all snow below -0,5 degC, all rain above +1,5 degC;
    depth from the new snow density of Hedstrom & Pomeroy (1998): rho = 67,9 + 51,3 exp(T / 2,6) kg/m3.
-3. Precipitation corrected hour by hour with the ARPA rain gauges (comune.Nevicata, the same snowfall used by
-   Neve ventata, Rigelo and Strati deboli). Until 14 Dec 2026 the map was scaled with the snow sensors instead:
-   with their daily noise it left up to 26 cm in 72 h in Piemonte while the gauges were dry.
+3. Precipitation corrected hour by hour with the measurements (comune.Nevicata, the same snowfall used by
+   Neve ventata, Rigelo and Strati deboli): the snow with the snow sensors over 24 hours, the rain with the gauges.
+   From 14 to 25 Dec 2026 the snow was corrected with the rain gauges, which freeze below 0 degC: on 20 Dec the map
+   had 1-4 cm where the sensors had risen by 15-25 cm.
 
 Needs the archive (STORICO): temp/ (hourly temperatures) and precip/ (AROME HD hourly precipitation). Hours of
 precipitation missing in the archive are fetched from the Open-Meteo copy of AROME HD on AWS and archived.
@@ -43,6 +44,13 @@ X0, Y0, RES, W, H = 313250, 5146100, 100, 2038, 2670
 GX0, GY0, GR, GW, GH = 313250, 5146100, 2500, 84, 108
 S3 = 'https://openmeteo.s3.amazonaws.com/data_spatial/meteofrance_arome_france_hd/'
 I0, I1, J0, J1 = int((43.7 - 37.5) / .01), int((46.6 - 37.5) / .01), int((6.4 + 12) / .01), int((9.4 + 12) / .01)
+
+
+def adesso():
+    """ora piena UTC del calcolo; ORA=AAAA-MM-GGTHH:00 rifa' un'ora passata dall'archivio (prove)"""
+    if os.environ.get('ORA'):
+        return datetime.datetime.fromisoformat(os.environ['ORA'])
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
 
 
 def get(u, tries=3, timeout=120):
@@ -108,6 +116,19 @@ def arpa(p):
         return [r for r in ex.map(one, fs) if r]
 
 
+def salite(h, piove, soglia=3):
+    """neve fresca (cm) dal nivometro: somma delle salite vere, da un minimo al massimo che segue, contando solo le ore in cui
+    precipita; un'oscillazione sotto la soglia non conta (sommando ogni piccolo aumento, 72 ore davano il doppio)"""
+    g = np.r_[0, np.cumsum(np.where(piove[1:], np.diff(h), 0))]      # snow depth moved only by the precipitating hours
+    tot = 0.; lo = hi = g[0]
+    for v in g[1:]:
+        if v > hi:
+            hi = v
+        elif v < hi - soglia or v < lo:                             # fine della salita
+            tot += hi - lo if hi - lo >= soglia else 0; lo = hi = v
+    return float(tot + (hi - lo if hi - lo >= soglia else 0))
+
+
 def dem():
     fn = os.path.join(CACHE, 'dem100.npy')
     if os.path.exists(fn):
@@ -118,7 +139,7 @@ def dem():
 
 
 def main():
-    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
+    now = adesso()
     hours = [now - datetime.timedelta(hours=k) for k in range(72, -1, -1)]     # oldest first, last = now
     D = os.path.join(OUT, 'neve'); os.makedirs(D, exist_ok=True)
     try:
@@ -161,7 +182,7 @@ def main():
         cold, warm = Tz < -8, Tz >= -3
         ty[0] += np.where(cold, hn, 0); ty[2] += np.where(warm, hn, 0); ty[1] += np.where(~cold & ~warm, hn, 0)
         hol += np.where(warm & (light >= 5), hn, 0); light += np.where(Tz < -3, hn, 0)
-        rain = map_coordinates(P, [fi, fj], order=1) * NV.factor(t) * np.clip((Tz + .5) / 2, 0, 1)
+        rain = map_coordinates(P, [fi, fj], order=1) * NV.factor(t, 'pioggia') * np.clip((Tz + .5) / 2, 0, 1)
         ros += np.where(old_snow | (light + ty[2] >= 2), rain, 0)
         onGr += np.where(gr >= 1, hn, 0)
         fg = os.path.join(ST, 'graupel', f'{t:%Y-%m-%d}', f'{t:%H}.png')
@@ -193,9 +214,8 @@ def main():
             a = Pst.get(hours[i]); a = a[n] if a is not None else 0
             gate[i] = g or a >= .1
         gate = gate | np.r_[gate[1:], False] | np.r_[False, gate[:-1]]
-        inc = np.maximum(np.diff(hs), 0) * gate[1:]
         naive = np.maximum(np.diff(hs), 0)
-        r = [round(float(inc[-w:].sum()), 1) for w in (24, 48, 72)]
+        r = [round(salite(hs[-w - 1:], gate[-w - 1:]), 1) for w in (24, 48, 72)]
         st.append([name, int(x), int(y), int(z)] + r + [round(float(naive[-24:].sum()), 1)])
     # the map is no longer scaled with the snow sensors (too noisy): the rain gauges correct the precipitation
     im = np.clip(np.round(acc), 0, 255).astype(np.uint8).transpose(1, 2, 0)

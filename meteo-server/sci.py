@@ -49,7 +49,7 @@ def main():
     tv = load('tv') if os.path.exists(os.path.join(D, 'tv.png')) else np.zeros_like(rg)
     sd = load('sd')[..., 2] if os.path.exists(os.path.join(D, 'sd.png')) else np.zeros_like(cyc)
     dep, er = tv[..., 0], tv[..., 1]
-    hs_t = np.maximum(hs, hn)
+    hs_t = np.maximum(hs, hn * .8)                                # the fresh snow of 72 h has already settled by ~20 %
     c = np.full(Zf.shape, 11, np.uint8)
     rules = [(sd & 4) > 0, 10], [(sd & 1) > 0, 9], [st == 2, 8], [(st == 2) & ((cyc >= 3) | (val >= 40)), 7], \
         [er >= 3, 6], [(hn >= 5) & (st == 1), 5], [dep >= 5, 4], [(st == 3) & (cyc >= 2), 3], [(st == 3) & (cyc < 2), 2], \

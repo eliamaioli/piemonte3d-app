@@ -164,7 +164,7 @@ Al tocco la pagina mostra anche il **sole misurato** dal radiometro ARPA più vi
 
 `meteo-server/nevefresca.py` gira ogni ora. Il primo problema è che l'aumento dei nivometri da solo non basta: dall'8 al 14 dic 2026, senza nessuna precipitazione, i sensori ARPA si sono mossi ogni giorno fino a 15-25 cm, per vento, assestamento e rumore.
 
-**Stazioni.** L'altezza neve viene prima smussata con una mediana mobile su 5 ore. Un aumento orario conta come neve fresca solo se in quell'ora precipita davvero, cioè se vale almeno una di queste due condizioni, anche nell'ora prima o dopo:
+**Stazioni.** L'altezza neve viene prima smussata con una mediana mobile su 5 ore. Conta la somma delle salite di almeno 3 cm (dal minimo al massimo che segue; sommando ogni piccolo aumento, 72 ore davano il doppio), e un aumento orario conta solo se in quell'ora precipita davvero, cioè se vale almeno una di queste due condizioni, anche nell'ora prima o dopo:
 - AROME HD alla stazione segna almeno 0,1 mm;
 - un pluviometro ARPA entro 10 km segna almeno 0,2 mm.
 
@@ -174,7 +174,7 @@ Con questo filtro, il 14 dic il massimo in 24 h è 3 cm (Passo del Moro), contro
 - la quota di neve sul totale, che dipende dalla temperatura di ogni quota rifatta dai termometri: tutta neve sotto -0,5 °C, tutta pioggia sopra +1,5 °C;
 - i centimetri per mm d'acqua, dalla densità della neve nuova di Hedstrom & Pomeroy: 67,9 + 51,3·exp(T/2,6) kg/m³.
 
-Poi la mappa viene corretta con le stazioni, usando il rapporto misurato/calcolato distribuito su circa 20 km.
+Poi la mappa viene corretta con le stazioni, usando il rapporto misurato/calcolato distribuito su circa 20 km (`comune.Nevicata`, vedi "Revisione delle schede neve" del 25 dic 2026).
 
 **Archivio.** Le precipitazioni orarie di AROME HD sono nel ramo `storico`, in `precip/AAAA-MM-GG/HH.png` (0,1 mm). Le ore che mancano vengono scaricate dalla copia Open-Meteo su AWS.
 
@@ -183,33 +183,35 @@ Nella pagina è la scheda **Neve fresca** della sezione Neve, con le finestre 24
 ## Neve ventata 72 h (sezione Neve, `neve/tv.png` + `neve/tv.json`)
 `meteo-server/trasporto.py` gira ogni ora e rifà il bilancio delle ultime 72 ore a passi di 3 ore, sul DTM a 100 m, come SnowTran-3D in piccolo.
 - Vento: AROME HD a 10 m (archivio `storico/vento/`, oppure la copia Open-Meteo su AWS) con la correzione del terreno di MicroMet già usata per lo strato Vento.
-- Neve che il vento può sollevare: la neve fresca di ogni passo (come in `nevefresca.py`) e fino a 3 cm di neve vecchia, solo dove la superficie è sciolta. Dal 14 dic 2026 lo stato della superficie viene dal bilancio di energia di `rigelo.py` (che gira prima e lascia lo stato ogni 3 ore in `/tmp/rg_lift.npz`): neve fusa dall'ultima nevicata = crosta o bagnata, non si muove. Così un versante al sole fa crosta anche con l'aria sotto zero e uno in ombra resta sciolto anche con l'aria sopra zero. Dove manca, vale la vecchia regola (aria sopra 0 °C = crosta).
+- Neve che il vento può sollevare: la neve fresca di ogni passo (come in `nevefresca.py`) e fino a 3 cm di neve vecchia, solo dove la superficie è sciolta. Dal 14 dic 2026 lo stato della superficie viene dal bilancio di energia di `rigelo.py` (che gira prima e lascia lo stato ogni 3 ore in `/tmp/rg_lift.npz`): almeno 0,3 mm fusi dall'ultima nevicata = crosta o bagnata, non si muove; con 2 cm di neve nuova sopra torna sciolta. Così un versante al sole fa crosta anche con l'aria sotto zero e uno in ombra resta sciolto anche con l'aria sopra zero. Dove manca, vale la vecchia regola (aria sopra 0 °C = crosta).
 - Soglia del vento a 10 m: 5 m/s (18 km/h) su neve di meno di 24 ore, poi verso Li & Pomeroy (1997) per la neve vecchia asciutta (~8-9 m/s); mai su crosta.
-- Trasporto Q = 2,2e-6 (U^4,04 - Ut^4,04) kg/m/s (Pomeroy & Male 1992) lungo il vento, che segue la capacità del vento con un ritardo di ~200 m. Dove Q cresce la neve viene tolta, dove cala (sottovento alle creste, conche, cambi di pendenza) viene depositata come lastra da 250 kg/m3.
-- `tv.png`: R = accumulo netto cm, G = erosione netta cm, B = ore di trasporto. `tv.json`: versanti caricati sopra 1.800 m per esposizione, anemometri (ore oltre 18 km/h, massimo).
+- Trasporto Q = 2,2e-6 (U^4,04 - Ut^4,04) kg/m/s (Pomeroy & Male 1992), medio sulle raffiche: scarto = (raffica − media) / 3 dal campo delle raffiche di AROME HD. In montagna la media dell'ora resta spesso sotto la soglia mentre le raffiche portano via la neve. Niente trasporto nel bosco (carta del bosco, dal 30 % di chiome).
+- Dove va la neve: indice di riparo di Winstral (l'angolo più alto verso il terreno entro 300 m sopravento, `riparo()`). Sul terreno esposto (creste, versanti sopravento) il vento si carica in 100 m (`FETCH`, tarato sui nivometri del 21 dic 2026); la neve cade dove il terreno è riparato (sottovento alle creste, conche), prima nei punti più vicini (`porta()`, exp(-d / 200 m)), mai oltre 45-55° di pendenza. È una lastra da 250 kg/m3 e non supera mai la neve tolta.
+- `tv.png`: R = accumulo netto cm, G = erosione netta cm, B = ore di trasporto. `tv.json`: versanti caricati sopra 1.800 m per esposizione, anemometri (ore oltre 18 km/h, massimo, raffica, 1 se forse gelato).
 - Gli anemometri ARPA non correggono la mappa: anche un solo fattore regionale per passo (misurato / calcolato sopra 1.500 m) peggiorava l'errore lascia-una-fuori (12-14 dic 2026: 2,31 -> 2,36 m/s). Il fattore resta in `tv.json` come controllo.
-- Non ancora verificato su un episodio vero (neve fresca + vento): il 12-14 dic 2026 la neve era quasi tutta crostata e i nivometri non mostrano accumuli legati al vento.
+- Primo episodio vero: 20-21 dic 2026, vedi "Revisione delle schede neve".
 
 ## Rigelo e croste (sezione Neve, `neve/rg.png` + `neve/rg.json`)
 `meteo-server/rigelo.py` gira ogni ora e ricalcola, ora per ora per gli ultimi 7 giorni sul DTM a 100 m, l'energia che riceve la superficie della neve a 0 °C. Non basta la linea dello zero termico: al sole la neve fonde anche con l'aria sotto zero, e di notte col cielo sereno rigela anche con l'aria sopra zero.
 - Aria: temperatura ricostruita dai termometri ARPA (archivio di `temp.py`); umidità mediana delle stazioni sopra 1.000 m; vento AROME HD.
-- Sole: posizione del sole, pendenza ed esposizione, ombre delle montagne (orizzonte in 16 direzioni fino a 12 km, in cache) × fattore nuvole misurato dai radiometri ARPA (entro ~15 km), altrove dalle nubi AROME HD (archivio `storico/nubi_hd/`).
+- Sole: posizione del sole, pendenza ed esposizione, ombre delle montagne (orizzonte in 16 direzioni fino a 12 km, in cache) × nuvole e cielo sereno della scheda Energia solare (`sole.py`: Meteosat corretto ora per ora con i radiometri ARPA, cielo sereno secondo la quota). Per i giorni senza quel file: radiometri ARPA entro ~15 km e nubi AROME HD (`storico/nubi_hd/`).
+- Albedo: 0,85 sulla neve nuova, cala fino a 0,55 su quella vecchia bagnata (prima 0,75 sempre).
 - Onde lunghe: cielo sereno di Brutsaert, più nuvole (AROME HD di notte, radiometri di giorno), parte del terreno col fattore di vista del cielo.
 - Energia > 0: la superficie fonde (acqua nello strato superficiale). Energia < 0: l'acqua rigela (crosta, ~1 cm per mm d'acqua, stima grossolana). Un ciclo = fusione di almeno 0,1 mm seguita da rigelo completo.
-- `rg.png`: R = cicli in 7 giorni, G = stato (0 senza neve, 1 asciutta, 2 crosta, 3 bagnata adesso), B = mm fusi nelle ultime 24 h ×10 se bagnata, cm di crosta ×10 se crosta.
+- `rg.png`: R = cicli in 7 giorni, G = stato (0 senza neve, 1 asciutta: mai fusa in 7 giorni o con almeno 3 cm di neve nuova sopra, 2 crosta, 3 bagnata adesso), B = mm fusi nelle ultime 24 h ×10 se bagnata, cm di crosta ×10 se crosta.
 - Confronto col radar Sentinel-1 (12-14 dic 2026, neve sopra 1.500 m): alle 13 UTC del 13 dic il modello dà la superficie in fusione sul 51 % dei punti che il radar vede bagnati e sul 19 % di quelli asciutti, alle 17 UTC 19 % contro 4 %.
 
 ## Strati deboli (sezione Neve, `neve/sd.png` + `neve/sd.json`, calcolati da `rigelo.py`)
 Dalle stesse ore del rigelo (finestra dalle 00 UTC di 7 giorni fa; lo stato a inizio finestra è letto dall'archivio `storico/strati/AAAA-MM-GG.png`, salvato ogni giorno, così gli strati sepolti restano anche dopo 7 giorni):
 - **brina di superficie**: notti serene (nubi < 40 %), calme (vento AROME HD < 3 m/s), con la superficie più fredda dell'aria e vapore che vi si deposita; ~0,3 mm per ora buona, spazzata via oltre 6 m/s, sparisce se la superficie fonde. Temperatura della superficie dal bilancio di energia;
-- **cristalli sfaccettati**: ore con gradiente nel manto (0 °C al suolo meno la superficie, diviso l'altezza neve dello strato Neve al suolo) oltre 0,1 °C/cm; con almeno 48 ore la superficie è "sfaccettata";
+- **cristalli sfaccettati**: ore con gradiente nel manto (0 °C al suolo meno la superficie, diviso l'altezza neve dello strato Neve al suolo) da 0,1 °C/cm (non conta) a 0,2 (ora piena); con almeno 48 ore piene la superficie è "sfaccettata"; un gradiente debole (< 0,05) li arrotonda e la fusione li cancella;
 - **croste** di rigelo (sopra);
-- **sepolti** quando nevica: ≥2 cm sulla brina, ≥10 cm sugli sfaccettati, ≥5 cm su una crosta. La nevicata è AROME HD × quota di neve × densità, scalata ogni giorno con i pluviometri ARPA (misurato / calcolato entro ~20 km): il 9-11 dic 2026 AROME portava in Piemonte fino a 17 mm al giorno di precipitazione dei crinali di confine, mentre i pluviometri ne misuravano 1-2. I nivometri sono troppo rumorosi per questo (±5-15 cm al giorno senza neve).
+- **sepolti** quando nevica: ≥2 cm sulla brina, ≥10 cm sugli sfaccettati, ≥5 cm su una crosta. La nevicata è quella di `comune.Nevicata`, uguale per tutte le schede. `storico/strati/versione.txt` dice con quale calcolo sono stati salvati gli strati: quando cambia (`VERS_STRATI`), il giro dopo li rifà dal primo giorno dell'archivio.
 - `sd.png`: R = brina in superficie mm ×10, G = brina sepolta mm ×10, B = bit 1 brina in superficie, 2 brina sepolta, 4 superficie sfaccettata, 8 sfaccettati sepolti, 16 crosta sepolta, 32 manto sotto 100 cm, 64 gradiente oltre 0,2 °C/cm. Sono indizi dal modello, non osservazioni.
 
 ## Correzioni dopo la revisione delle schede (14 dic 2026, pagina 73)
 
-- `comune.py`: una sola **neve presente** per Rigelo, Neve ventata e Strati deboli (Neve al suolo ≥ 5 cm, oppure ≥ 2 cm di neve fresca in 72 h; prima solo dove il satellite vedeva neve, che lasciava fuori il 31 %) e una sola **nevicata** (`Nevicata`): AROME HD ora per ora corretto con i pluviometri ARPA (somme su 5 ore, +25 % sotto +1 °C per la neve persa dai pluviometri), fattore archiviato in `storico/precip_fattore/`. I nivometri restano un controllo.
+- `comune.py`: una sola **neve presente** per Rigelo, Neve ventata e Strati deboli (Neve al suolo ≥ 5 cm, oppure ≥ 2 cm di neve fresca in 72 h; prima solo dove il satellite vedeva neve, che lasciava fuori il 31 %) e una sola **nevicata** (`Nevicata`): AROME HD ora per ora corretto con i pluviometri ARPA (somme su 5 ore), fattore archiviato in `storico/precip_fattore/`. *Dal 25 dic 2026 la neve si corregge con i nivometri e i pluviometri valgono solo per la pioggia, vedi "Revisione delle schede neve".*
 - `rigelo.py`: al massimo 3 mm d'acqua liquida in superficie (il resto entra nel manto, `acqua_nel_manto_24h_mm_max`); di notte le nuvole vengono da Meteosat (`storico/meteosat_clm/`, come la scheda Nuvole adesso).
 - `controllo.py` (gira dentro `temp.py`): **controllo delle stazioni**. Scarta i valori senza senso prima di ogni scheda (fuori scala, sensore fermo, picchi isolati, anemometro gelato, pluviometro bloccato o isolato, radiometro con sole di notte o sopra il cielo sereno); l'archivio grezzo resta com'è. Le temperature sempre lontane dalle vicine vengono solo segnalate (in Piemonte inversioni e fondovalle freddi danno davvero 5-9 °C). Risultato in `storico/controllo/scarti.json` e `AAAA-MM-GG.json`.
 - Pagina: neve bagnata in un solo dato (stato "bagnata" del rigelo, con la sua ora; tratteggio in Neve al suolo, colore in Rigelo, radar Sentinel-1 solo come controllo nel tocco); tasti "Nuvole previste" / "Nuvole adesso"; ora dei dati in Neve fresca, Neve ventata e Strati deboli.
@@ -589,3 +591,53 @@ Con la correzione ora per ora, 8-24 dic, togliendo la stazione stessa: errore de
 Da capo a fondo, 15-24 dic: errore medio 0,14 kWh/m² (prima 0,17).
 Lo stesso giorno attorno al Monviso c'erano macchie rosse a gradini: sopra la cima delle nuvole si dava pieno sole, ma nelle 205 ore di radiometro sopra la cima passa in media il 75% (ci sono altre nuvole più in alto).
 Ora vale l'80%, corretto con le stazioni alte: errore di k 0,24 invece di 0,31. Tempi sul telefono di Eli (pagina 106, 25 dic): cambio di giorno 0,6 s su tutta la regione, 1,0-1,5 s da vicino. Se cambia il calcolo dei giorni finiti si alza `VERSIONE` in `sole.py`: i 10 giorni mostrati si rifanno al primo giro.
+
+## Revisione delle schede neve (25-26 dic 2026)
+
+Nata da un caso di Eli: domenica 20 dic 2026, dopo una nevicata nella notte e vento in quota, Neve ventata non segnava niente. Il calcolo di quel giorno
+è stato rifatto dall'archivio (`ORA=2026-12-20T18:00 STORICO=<ramo storico> python3 nevefresca.py out --force`, poi `rigelo.py`, `trasporto.py`, `sci.py`;
+in `out/neve/` servono `meta.json` e `s.png` di quel giorno). Gli errori erano a catena:
+
+1. **Neve fresca 4-5 volte troppo bassa.** La neve si correggeva con i pluviometri, che sotto zero gelano (misurato / AROME HD: 2-9 % sotto 0 °C) e che
+   ARPA pubblica una volta l'ora ma con la pioggia di **10 minuti** ("Livello pioggia sui 10 minuti"), letta come se fosse di un'ora. Ora la neve si corregge con la salita dei
+   nivometri in 24 ore e la pioggia con i pluviometri × 6, solo sopra +1 °C (`comune.Nevicata`). 48 nivometri, 20 dic alle 18 UTC, mediane: 24 h misurati 13 cm, prima 2, ora 14;
+   72 h misurati 32, prima 6, ora 34. Togliendo la stazione stessa, notte 19-20 dic: errore medio 10,4 -> 7,7 cm. Lo stesso × 6 vale per Precipitazioni adesso.
+2. **Crosta anche sotto la neve nuova.** La superficie tornava sciolta solo con 1 cm di neve in una sola ora, e lo stato "crosta" restava per 7 giorni qualunque cosa cadesse sopra:
+   con 15 cm di neve nuova la scheda Neve diceva "crosta" sull'80 % della neve sopra 1.500 m.
+3. **Neve ventata: accumuli 10 volte troppo bassi** anche con la neve giusta (vedi la sezione sopra): ora indice di riparo, raffiche, bosco.
+4. **Strati deboli:** ogni ora con gradiente oltre 0,1 °C/cm contava per intero e la fusione non cancellava gli sfaccettati: il 25 dic risultava "sfaccettato" il 93 % della neve, anche quella bagnata.
+5. **Rigelo:** usava ancora le nubi di AROME; ora le nuvole corrette di Energia solare, il cielo sereno secondo la quota, l'albedo che invecchia e l'ombra del bosco.
+6. **Controllo stazioni:** un nivometro (Niquidetto) ha segnato 180 cm per 7 ore con 25 cm a terra; ora valori così sono scartati, anche in Copertura nevosa.
+
+7. **Anemometri gelati:** durante la nevicata del 18-20 dic i più alti si sono coperti di brina (Capanna Margherita 0 km/h, Rocca dell'Abisso raffica massima 20 km/h con 77-94 km/h
+   a Limone, Malanotte e Colle della Lombarda). Non correggevano la mappa, ma il riquadro del tocco li citava come prova che non c'era vento. Ora `gelati` in `trasporto.py` li segna.
+
+Prima e dopo, territorio vicino alle stazioni ARPA:
+
+| | prima | dopo |
+|---|---|---|
+| 20 dic, versanti caricati (almeno 5 cm), sopra 2.300 m | 0 % ovunque | N 11 %, NE 12 %, NO 7 %, E 7 %, S e SO 0,2 % |
+| 20 dic, neve sopra 1.500 m con superficie asciutta / crosta | 18 % / 82 % | 92 % / 8 % |
+| 20 dic, scheda Neve sopra 1.500 m: polvere | 17 % | 85 % |
+| 25 dic (vento da nord, fino a 8-12 °C a 1.500-2.000 m), versanti caricati sopra 1.800 m | - | SE 5 %, S 4 %, E 3 %, SO 2 % |
+| 21 dic, versanti caricati sopra 2.300 m | meno di 0,3 % | N 7 %, NE 10 %, E 8 %, NO 3 % |
+
+Il 21 dic i nivometri esposti hanno perso neve senza fusione (Vaccarone 37 cm, Lago Dietro La Torre 23, Passo del Moro 18, Gastaldi 13,5): lì il calcolo dà erosione fino a 41, 11, 9 e 26 cm.
+Il verso è giusto, ma le quantità restano incerte.
+
+Confronto con dati non usati nel calcolo:
+
+- **Bollettini valanghe AINEVA/Arpa.** Il 20 dic parlano di neve rimaneggiata dal vento da sud, neve ventata sopra 2.100-2.600 m su O, NO, N, NE, E e SE (non su S e SO) e neve fresca
+  spesso sopra una crosta dura: le esposizioni calcolate sono le stesse (S e SO 0,2 %). Nelle zone del nord danno 50-70 cm in tre giorni sopra 1.500 m; la mappa
+  (Pennine e Lepontine, 1.500-3.000 m) ha mediana 36 cm e un quarto delle celle oltre 63 (prima 6 e 11). Il 25 dic, con vento da nord, il calcolo carica soprattutto SE, S ed E, il bollettino (che conta anche gli accumuli
+  più vecchi di 72 ore) da NO a SE: l'accordo è solo parziale.
+- **Pioggia giornaliera ufficiale ARPA** (`utility.arpa.piemonte.it/meteoidro/dati_giornalieri_meteo/`), 16-20 dic, 393 giornate di pluviometro con almeno 5 mm: misurato / somma dei nostri
+  valori orari = 6,1; con il × 6 l'errore medio scende da 13,1 a 2,4 mm.
+
+Dati ancora da raccogliere: stazioni svizzere SLF IMIS (`measurement-api.slf.ch`, 38 nivometri vicini al confine, solo le ultime 24 ore, quindi da archiviare ogni ora) e stazioni della Valle d'Aosta.
+I dati nivologici giornalieri di ARPA si fermano al 30 giugno 2026.
+
+Provato e scartato: vento AROME HD a 100 m al posto di quello a 10 m sulle creste (15 anemometri sopra 1.800 m, 18-25 dic: errore 2,1 -> 2,9 m/s). Le raffiche a 10 m
+sono il dato del modello che segue meglio gli anemometri (correlazione 0,61 contro 0,35 del vento medio).
+Limiti: la taratura del trasporto viene da un solo episodio; il vento è quello di AROME HD a passi di 3 ore; un nivometro misura un punto, la mappa 100 m.
+Per controllare i prossimi episodi `valanghe.py` salva ogni bollettino in `storico/bollettino/AAAA-MM-GG.json` (problemi "neve ventata", "strati deboli", "neve bagnata").
