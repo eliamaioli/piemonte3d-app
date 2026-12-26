@@ -1562,6 +1562,7 @@ window.gestOk = true;
       else { info(); redraw(); }
     }
     window.drawTap = p => { if (!DR.on || !MT.on) return false; DR.v.push([p.X, p.Y]); drUpd(); return true; };
+    window.drActive = () => DR.on && MT.on;
     $('drOn').onclick = () => {
       if (DR.on) { drStop(true); return; }
       DR.on = true; DR.v = []; $('drOn').setAttribute('aria-pressed', 'true'); $('drOn').textContent = '■ Fine e salva'; $('drRow').hidden = false;
@@ -1613,7 +1614,7 @@ window.gestOk = true;
   }
 
   // ---- I miei punti: punti di interesse dell'utente, salvati nel telefono (localStorage). Si aggiungono dal riquadro del tocco
-  // («＋ salva come punto»), dalla posizione GPS o dai waypoint di un file GPX importato. Spilli arancioni sopra la mappa.
+  // (dito tenuto premuto sulla mappa), dalla posizione GPS o dai waypoint di un file GPX importato. Spilli arancioni sopra la mappa.
   {
     const KEY = 'p3d_punti', PT = {on: false, list: [], els: [], del: null, ed: null, occ: 0, tmo: 0};
     try { PT.list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { PT.list = []; }
@@ -1673,7 +1674,7 @@ window.gestOk = true;
         row.append(b, r, x); box.append(row);
       });
     }
-    const info = t => { $('ptInfo').textContent = t || 'Tocca la mappa e poi «＋ salva come punto» nel riquadro. Tocca un punto della lista per andarci, ✎ per cambiargli nome.'; };
+    const info = t => { $('ptInfo').textContent = t || 'Tieni premuto il dito sulla mappa per salvare un punto. Tocca uno spillo per il nome o per eliminarlo; tocca un punto della lista per andarci, ✎ per cambiargli nome.'; };
     function setOn(v){ PT.on = v; $('ptOn').setAttribute('aria-pressed', v); $('ptbox').hidden = !v; info(); list(); try { localStorage.setItem(KEY + '_on', v ? '1' : ''); } catch (e) {} }
     $('ptOn').onclick = () => setOn(!PT.on);
     if (localStorage.getItem(KEY + '_on') && PT.list.length) setOn(true);   // restano accesi alla riapertura
@@ -1684,14 +1685,20 @@ window.gestOk = true;
       add(me.x * 1000 + cx, cy - me.z * 1000, h ? h[0] : null, 'Posizione del ' + d.toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}) + ', ' + d.toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}));
       save(); info(); list();
     };
-    // nel riquadro del tocco: il nome dello spillo toccato, oppure il tasto per salvare il punto
+    // nel riquadro del tocco: il nome dello spillo toccato e il tasto per eliminarlo (Eli 26 dic 2026: il punto si mette tenendo
+    // premuto il dito, vedi ptLong; il tasto «＋ salva come punto» non c'è più)
     window.ptTxt = (X, Y, e, x0, y0) => {
-      if (PT.on) for (const p of PT.list) { if (p.hid) continue; const s = scr(p); if (s[2] < 1 && Math.hypot(s[0] - x0, s[1] - 18 - y0) < 22) return `<br><b style="color:#c2410c">● ${esc(p.n)}</b>`; }
-      return `<br><a class="ptk" data-x="${Math.round(X)}" data-y="${Math.round(Y)}" data-q="${Math.round(e)}">＋ salva come punto</a>`;
+      if (PT.on) for (const p of PT.list) { if (p.hid) continue; const s = scr(p); if (s[2] < 1 && Math.hypot(s[0] - x0, s[1] - 18 - y0) < 22) return `<br><b style="color:#c2410c">● ${p.id === PT.just ? 'salvato: ' : ''}${esc(p.n)}</b> <a class="ptk" data-del="${p.id}">Elimina</a>`; }
+      return '';
     };
-    $('tip').addEventListener('click', ev => { const a = ev.target.closest('a.ptk'); if (!a) return; ev.preventDefault(); ev.stopPropagation();
-      const p = add(+a.dataset.x, +a.dataset.y, +a.dataset.q); save(); if (PT.on) list(); else setOn(true);
-      const b = document.createElement('span'); b.innerHTML = `<b style="color:#c2410c">● </b>salvato: `; b.append(p.n); a.replaceWith(b); });
+    window.ptLong = (q, x, y) => {   // dito tenuto fermo sulla mappa: nuovo punto, poi il riquadro con il nome e «Elimina»
+      const p = add(q.X, q.Y, q.e); PT.just = p.id; save(); if (PT.on) list(); else setOn(true);
+      if (navigator.vibrate) navigator.vibrate(30); window.ptPlace(); if (window.reTap) reTap(x, y); setTimeout(() => { if (PT.just === p.id) PT.just = null; }, 4000);
+    };
+    $('tip').addEventListener('click', ev => { const a = ev.target.closest('a.ptk'); if (!a || !a.dataset.del) return; ev.preventDefault(); ev.stopPropagation();
+      if (!a.dataset.sure) { a.dataset.sure = 1; a.textContent = 'Sì, elimina'; a.style.background = '#c62828'; return; }   // secondo tocco per conferma, come nella lista
+      PT.list = PT.list.filter(p => String(p.id) !== a.dataset.del); PT.del = null; save(); list();
+      const b = document.createElement('span'); b.textContent = 'punto eliminato'; a.replaceWith(b); });
     window.addEventListener('pagehide', save);
   }
 
@@ -1801,6 +1808,12 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
     if (nptr === 1 && e.pointerType !== 'touch') { const p = pick(e); let k = 1; if (p) { const hx = (p.X - cx) / 1000, hz = -(p.Y - cy) / 1000, hy = p.e / 1000 * st.ex; k = Math.hypot(cam.position.x - hx, cam.position.y - hy, cam.position.z - hz) / Math.max(cam.position.distanceTo(ctl.target), 1e-3); } ctl.panSpeed = 1.6 * Math.min(40, Math.max(1, k)); } });
   const up = e => { nptr = Math.max(0, nptr - 1); };
   cv3.addEventListener('pointercancel', e => { up(e); down = null; });
+  // dito tenuto fermo ~0,5 s sulla mappa: nuovo punto in «I miei punti» (Eli 26 dic 2026). Non mentre si disegna un percorso.
+  let lpT = 0;
+  cv3.addEventListener('pointerdown', () => { clearTimeout(lpT); if (nptr !== 1 || !down || !window.ptLong) return; const d = down;
+    lpT = setTimeout(() => { if (down !== d || nptr !== 1 || (window.drActive && drActive())) return; const p = pick({clientX: d.x, clientY: d.y}); if (p) { down = null; ptLong(p, d.x, d.y); } }, 550); });
+  cv3.addEventListener('pointermove', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) clearTimeout(lpT); });
+  for (const k of ['pointerup', 'pointercancel']) cv3.addEventListener(k, () => clearTimeout(lpT));
   const tapUp = async e => {
     up(e); const d0 = down; down = null;
     if (!d0 || nptr > 0 || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 10 || performance.now() - d0.t > 400) return;
