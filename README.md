@@ -574,6 +574,18 @@ Prima e dopo, territorio vicino alle stazioni ARPA:
 Il 21 dic i nivometri esposti hanno perso neve senza fusione (Vaccarone 37 cm, Lago Dietro La Torre 23, Passo del Moro 18, Gastaldi 13,5): lì il calcolo dà erosione fino a 41, 11, 9 e 26 cm.
 Il verso è giusto, ma le quantità restano incerte.
 
+Confronto con dati non usati nel calcolo:
+
+- **Bollettini valanghe AINEVA/Arpa.** Il 20 dic parlano di neve rimaneggiata dal vento da sud, neve ventata sopra 2.100-2.600 m su O, NO, N, NE, E e SE (non su S e SO) e neve fresca
+  spesso sopra una crosta dura: le esposizioni calcolate sono le stesse (S e SO 0,2 %). Nelle zone del nord danno 50-70 cm in tre giorni sopra 1.500 m; la mappa
+  (Pennine e Lepontine, 1.500-3.000 m) ha mediana 36 cm e un quarto delle celle oltre 63 (prima 6 e 11). Il 25 dic, con vento da nord, il calcolo carica soprattutto SE, S ed E, il bollettino (che conta anche gli accumuli
+  più vecchi di 72 ore) da NO a SE: l'accordo è solo parziale.
+- **Pioggia giornaliera ufficiale ARPA** (`utility.arpa.piemonte.it/meteoidro/dati_giornalieri_meteo/`), 16-20 dic, 393 giornate di pluviometro con almeno 5 mm: misurato / somma dei nostri
+  valori orari = 6,1; con il × 6 l'errore medio scende da 13,1 a 2,4 mm.
+
+Dati ancora da raccogliere: stazioni svizzere SLF IMIS (`measurement-api.slf.ch`, 38 nivometri vicini al confine, solo le ultime 24 ore, quindi da archiviare ogni ora) e stazioni della Valle d'Aosta.
+I dati nivologici giornalieri di ARPA si fermano al 30 giugno 2026.
+
 Provato e scartato: vento AROME HD a 100 m al posto di quello a 10 m sulle creste (15 anemometri sopra 1.800 m, 18-25 dic: errore 2,1 -> 2,9 m/s). Le raffiche a 10 m
 sono il dato del modello che segue meglio gli anemometri (correlazione 0,61 contro 0,35 del vento medio).
 Limiti: la taratura del trasporto viene da un solo episodio; il vento è quello di AROME HD a passi di 3 ore; un nivometro misura un punto, la mappa 100 m.
