@@ -234,7 +234,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <div class="tleg" id="trleg" hidden><i style="background:#f0b02e"></i>T <i style="background:#e0302a"></i>E <i style="background:#9a1a14"></i>EE <i style="background:#1e1e1e"></i>EEA <i style="background:#c08a5a"></i>non classificato · tocca un sentiero per il profilo altimetrico
   </div>
   <div id="gxbox" hidden><div class="mtype" id="gxsp" role="group" aria-label="Tracce GPX per sport"></div><p class="hint" id="gxInfo">Scegli uno o più sport: le tracce compaiono sulla mappa. Tocca una traccia per il profilo e la scheda.</p></div>
-  <div id="mtbox" hidden><div class="row"><button id="mtRec" aria-pressed="false">● Registra una traccia</button><button id="mtImp">Importa un file GPX</button><input type="file" id="mtFile" multiple hidden></div><p class="hint" id="mtInfo"></p><div id="mtList"></div></div>
+  <div id="mtbox" hidden><div class="row"><button id="mtRec" aria-pressed="false">● Registra una traccia</button><button id="mtImp">Importa un file GPX</button><input type="file" id="mtFile" multiple hidden><button id="drOn" aria-pressed="false">✎ Disegna un percorso</button><button id="mtDots" aria-pressed="false">Linea a puntini</button></div><div class="row" id="drRow" hidden><button id="drUndo">↶ Togli l’ultimo punto</button><button id="drNo">Annulla il percorso</button></div><p class="hint" id="mtInfo"></p><div id="mtList"></div></div>
   <div id="ptbox" hidden><div class="row"><button id="ptMe">◎ Salva la mia posizione</button></div><p class="hint" id="ptInfo"></p><div id="ptList"></div></div>
   <span class="lab">Nomi (OpenStreetMap)</span>
   <div class="row">
@@ -1419,9 +1419,30 @@ window.gestOk = true;
 
   // ---- Le mie tracce: percorsi registrati con il GPS, salvati nel telefono (localStorage)
   {
-    const KEY = 'p3d_tracce', MT = {on: false, rec: null, list: [], grp: null, del: null};
+    const KEY = 'p3d_tracce', MT = {on: false, rec: null, list: [], grp: null, del: null, dots: !!localStorage.getItem('p3d_puntini')};
+    const DR = {on: false, v: [], t: null};   // percorso che si sta disegnando: punti toccati (UTM) e traccia fitta
     const TF = LM.clone(); TF.uniforms = {uW: {value: 4}, uRes: LM.uniforms.uRes, uC: {value: new THREE.Color(0x1f6feb)}, uEx: LM.uniforms.uEx};
     const TBk = LM.clone(); TBk.uniforms = {uW: {value: 7}, uRes: LM.uniforms.uRes, uC: {value: new THREE.Color(0xffffff)}, uEx: LM.uniforms.uEx};
+    // linea a puntini (percorsi disegnati, o tutte le tracce col tasto «Linea a puntini»): puntini tondi con bordo bianco, di misura
+    // fissa sullo schermo. dd = distanza lungo la linea (km). Il passo fra i puntini è una potenza di 2 vicina a 3,6 diametri: cambiando
+    // zoom i puntini si dimezzano o raddoppiano senza scorrere. vK = km per unità di schermo lungo il segmento (tondi anche in prospettiva).
+    const DM = new THREE.ShaderMaterial({uniforms: {uW: {value: 6}, uRes: LM.uniforms.uRes, uEx: LM.uniforms.uEx, uC: {value: new THREE.Color(0x1f6feb)}},
+      vertexShader: `attribute vec3 other; attribute float side; attribute float dd; attribute float gs; uniform float uW; uniform vec2 uRes; uniform float uEx; varying float vD; varying float vS; varying float vK; varying float vP;
+        void main(){ vec4 a = projectionMatrix * modelViewMatrix * vec4(position.x, position.y * uEx, position.z, 1.); vec4 b = projectionMatrix * modelViewMatrix * vec4(other.x, other.y * uEx, other.z, 1.);
+          vec2 sa = a.xy / a.w * uRes, sb = b.xy / b.w * uRes; vec2 dr = normalize(sb - sa + vec2(1e-6)); vec2 nn = vec2(-dr.y, dr.x);
+          vK = distance(position.xz, other.xz) / max(length(sb - sa), 1e-3); vP = exp2(ceil(log2(max(uW * 3.6 * vK, 1e-7))));
+          a.xy += nn * side * uW / uRes * a.w; a.z -= 0.002 * a.w; gl_Position = a; vD = dd; vS = gs; }`,
+      fragmentShader: `uniform float uW; uniform vec3 uC; varying float vD; varying float vS; varying float vK; varying float vP;
+        void main(){ float t = (vD - floor(vD / vP + .5) * vP) / vK, r = length(vec2(t, vS * uW));
+          if (r > uW) discard; gl_FragColor = vec4(r > uW - 1.6 ? vec3(1.) : uC, 1.); }`,
+      depthTest: false, depthWrite: false, side: THREE.DoubleSide});
+    function dotted(all){
+      const g0 = thick(all, DM, DM); g0.children[0].visible = false;   // una sola passata: il bordo bianco è nel puntino
+      const g = g0.children[1].geometry, n = g.attributes.side.count, G = new Float32Array(n), Dd = new Float32Array(n); let k = 0;
+      for (const q of all) { let d = 0; for (let i = 0; i < q.length - 1; i++, k++) { const s = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][2] - q[i][2]);
+        for (let j = 0; j < 4; j++) { Dd[k * 4 + j] = j < 2 ? d : d + s; G[k * 4 + j] = j & 1 ? -1 : 1; } d += s; } }   // gs: lato vero (side si inverte all'estremo b)
+      g.setAttribute('dd', new THREE.BufferAttribute(Dd, 1)); g.setAttribute('gs', new THREE.BufferAttribute(G, 1)); return g0;
+    }
     try { MT.list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { MT.list = []; }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(MT.list)); } catch (e) { $('mtInfo').textContent = 'Memoria del telefono piena: la traccia non si salva.'; } };
     const nf = (v, d = 0) => v.toLocaleString('it-IT', {maximumFractionDigits: d, minimumFractionDigits: d});
@@ -1445,9 +1466,16 @@ window.gestOk = true;
     function redraw(){
       if (MT.grp) { scene.remove(MT.grp); MT.grp.traverse(o => o.geometry && o.geometry.dispose()); MT.grp = null; }
       if (!MT.on) { dirty = 3; return; }
-      const all = []; for (const t of MT.list) all.push(...parts(t));
-      if (all.length) { MT.grp = thick(all, TBk, TF); MT.grp.children.forEach(m => m.renderOrder += 2); scene.add(MT.grp); }
-      dirty = 3;
+      const sol = [], dot = []; for (const t of MT.list) (t.dis || MT.dots ? dot : sol).push(...parts(t));
+      if (DR.on && DR.t) dot.push(...parts(DR.t));   // il percorso che si sta disegnando
+      MT.grp = new THREE.Group();
+      if (sol.length) { const g = thick(sol, TBk, TF); g.children.forEach(m => m.renderOrder += 2); MT.grp.add(g); }
+      if (dot.length) { const g = dotted(dot); g.children.forEach(m => m.renderOrder += 2); MT.grp.add(g); }
+      if (DR.on && DR.v.length) { const P = new Float32Array(DR.v.length * 3); DR.v.forEach((v, i) => { const x = (v[0] - cx) / 1000, z = -(v[1] - cy) / 1000, h = hFinest(x, z); P.set([x, ((h ? h[0] : 0) + 2) / 1000 * st.ex, z], i * 3); });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+        const pm = new THREE.Points(g, new THREE.PointsMaterial({color: 0xffffff, size: 13, sizeAttenuation: false, depthTest: false})), pc = new THREE.Points(g, new THREE.PointsMaterial({color: 0xe8590c, size: 8, sizeAttenuation: false, depthTest: false}));
+        pm.renderOrder = 9; pc.renderOrder = 10; pm.frustumCulled = pc.frustumCulled = false; MT.grp.add(pm, pc); }   // i punti toccati
+      scene.add(MT.grp); dirty = 3;
     }
     function list(){
       const box = $('mtList'); box.textContent = '';
@@ -1504,6 +1532,37 @@ window.gestOk = true;
       info(); list();
     };
     $('mtOn').onclick = () => { MT.on = !MT.on; $('mtOn').setAttribute('aria-pressed', MT.on); $('mtbox').hidden = !MT.on; if (!MT.on && sel) clearSel(); info(); list(); redraw(); };
+    // disegna un percorso: ogni tocco sulla mappa aggiunge un punto; fra due punti la linea va dritta e prende la quota del terreno
+    // ogni 20 m, così il profilo, i km e il dislivello sono subito quelli veri. Si salva fra le tracce, sempre a puntini (percorso previsto).
+    function drDense(){
+      const out = []; DR.v.forEach((v, i) => { if (!i) { out.push(v); return; } const u = DR.v[i - 1], n = Math.max(1, Math.ceil(Math.hypot(v[0] - u[0], v[1] - u[1]) / 20));
+        for (let k = 1; k <= n; k++) out.push([u[0] + (v[0] - u[0]) * k / n, u[1] + (v[1] - u[1]) * k / n]); });
+      return out.map(([X, Y]) => { const h = hFinest((X - cx) / 1000, -(Y - cy) / 1000); return [Math.round(X), Math.round(Y), h ? Math.round(h[0]) : null, 0]; });
+    }
+    function drUpd(){
+      DR.t = DR.v.length ? {p: drDense()} : null; const s0 = DR.t && DR.v.length > 1 ? stats(DR.t) : null;
+      $('mtInfo').textContent = !DR.on ? '' : !DR.v.length ? 'Tocca la mappa per mettere il primo punto del percorso, poi gli altri uno dopo l’altro.'
+        : DR.v.length === 1 ? 'Primo punto messo: tocca il prossimo.' : `Percorso: ${DR.v.length} punti, ${nf(s0.D / 1000, 1)} km, ↑ ${nf(s0.up)} m, ↓ ${nf(s0.dn)} m. Tocca «Fine e salva» quando hai finito.`;
+      $('drUndo').disabled = !DR.v.length; redraw();
+    }
+    function drStop(keep){
+      const t = DR.v.length > 1 && keep ? {id: Date.now(), n: '', p: drDense(), dis: 1} : null;
+      DR.on = false; DR.v = []; DR.t = null; $('drOn').setAttribute('aria-pressed', 'false'); $('drOn').textContent = '✎ Disegna un percorso'; $('drRow').hidden = true;
+      if (t) { const d = new Date(), sn = startName(t); t.n = 'Percorso del ' + d.toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}) + (sn ? ' · ' + sn : '');
+        MT.list.push(t); save(); list(); redraw(); showTrack(t); $('mtInfo').textContent = 'Percorso salvato fra le tue tracce (a puntini).'; }
+      else { info(); redraw(); }
+    }
+    window.drawTap = p => { if (!DR.on || !MT.on) return false; DR.v.push([p.X, p.Y]); drUpd(); return true; };
+    $('drOn').onclick = () => {
+      if (DR.on) { drStop(true); return; }
+      DR.on = true; DR.v = []; $('drOn').setAttribute('aria-pressed', 'true'); $('drOn').textContent = '■ Fine e salva'; $('drRow').hidden = false;
+      if (!MT.on) { MT.on = true; $('mtOn').setAttribute('aria-pressed', 'true'); $('mtbox').hidden = false; list(); }
+      if (sel) clearSel(); drUpd();
+    };
+    $('drUndo').onclick = () => { DR.v.pop(); drUpd(); };
+    $('drNo').onclick = () => drStop(false);
+    $('mtDots').setAttribute('aria-pressed', MT.dots);
+    $('mtDots').onclick = () => { MT.dots = !MT.dots; $('mtDots').setAttribute('aria-pressed', MT.dots); try { localStorage.setItem('p3d_puntini', MT.dots ? '1' : ''); } catch (e) {} redraw(); };
     // importa uno o più file GPX: tracce e percorsi (trk, rte) diventano «Le mie tracce», i waypoint (wpt) vanno in «I miei punti».
     // Le quote vengono dal modello del terreno, come per le tracce registrate; i punti fuori dalla mappa interrompono la linea.
     async function importGPX(files){
@@ -1734,6 +1793,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
     up(e); const d0 = down; down = null;
     if (!d0 || nptr > 0 || Math.hypot(e.clientX - d0.x, e.clientY - d0.y) > 10 || performance.now() - d0.t > 400) return;
     const p = pick(e); if (!p) return; window.lastTap = {x: e.clientX, y: e.clientY};
+    if (window.drawTap && drawTap(p)) return;   // Le mie tracce > Disegna un percorso: il tocco mette un punto
     const x = (p.X - cx) / 1000, z = -(p.Y - cy) / 1000, D = cam.position.distanceTo(ctl.target);
     { const g = (a, b) => { const h = hFinest(a, b); return h ? h[0] : p.e; }, q = .005; const sx = (g(x + q, z) - g(x - q, z)) / 10, sz = (g(x, z + q) - g(x, z - q)) / 10;
       const sl = Math.atan(Math.hypot(sx, sz)) * 180 / Math.PI, tip = $('tip');
