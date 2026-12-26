@@ -213,7 +213,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
     <button id="yuOn" aria-pressed="false"><i class="ic yu"></i>Yurta</button>
     <button data-m="sole"><i class="ic so"></i>Energia solare</button>
   </div>
-  <div class="row"><button id="cvOn" aria-pressed="false">Curve di livello</button></div>
+  <div class="row"><button id="cvOn" aria-pressed="false">Curve di livello</button><button id="invOn" aria-pressed="false">Foto d'inverno</button></div><p class="hint" id="invInfo" hidden></p>
   <div class="tleg" id="bleg" hidden><i style="background:#1a7333"></i>sempreverde (abete, peccio, pini) <i style="background:#f29e0d"></i>larice e cembro <i style="background:#8cd940"></i>latifoglie <i style="background:repeating-linear-gradient(135deg,#9961e6 0 3px,transparent 3px 6px);width:18px"></i>arbusteti (barre) <i style="background:#8c9e99"></i>alberi fuori carta, tipo non indicato · colore pieno = bosco fitto, puntini = bosco rado, puntini più radi = molto rado</div><p class="hint" id="bInfo" hidden>Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.</p>
   <div class="legend" id="aleg" hidden><div class="bar" id="bar"></div><div class="ticks" id="ticks"></div></div>
   <div class="tleg" id="sleg" hidden><span id="slegP" hidden><i style="background:#0d6bff"></i>piano </span><i style="background:#a8d96b"></i>10-20° <i style="background:#409e40"></i>20-27° <i style="background:#ffeb00"></i>27-30° <i style="background:#ff8c00"></i>30-35° <i style="background:#e6140d"></i>35-40° <i style="background:#9926b3"></i>40-45° <i style="background:#40404d"></i>oltre 45°</div>
@@ -554,6 +554,18 @@ async function loadTex(url, crop, half, bg){   // bg: in sottofondo, a mappa fer
     return t;
   } catch (e) { return null; }
 }
+// Foto d'inverno (territorio/inverno.py): da Sentinel-2, sugli stessi riquadri e con le stesse coordinate di quelle estive.
+// Cambia solo il file della foto (l'UV non dipende dai pixel): nessuna texture in più nello shader. Prima la cartella inv/ dei dati, se c'è, poi internet
+const INV = {on: localStorage.getItem('p3d_inverno') === '1', base: null, meta: null, busy: false, cerca: null}, INVW = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/inverno/';
+function invBase(){
+  if (INV.base) return Promise.resolve(INV.base);
+  return INV.cerca || (INV.cerca = (async () => { for (const b of ['inv/', INVW]) { try { const r = await fetch(b + 'inverno.json'); if (r.ok) { INV.meta = await r.json(); return INV.base = b; } } catch (e) {} } return null; })().finally(() => { INV.cerca = null; }));
+}
+// carica la foto della stagione accesa; se quella d'inverno non arriva resta l'estiva. userData.inv dice quale è, per invSync
+function fotoT(u, crop, half, bg){
+  const w = !!(INV.on && INV.base);
+  return (w ? loadTex(INV.base + u, crop, 0, bg) : Promise.resolve(null)).then(t => { if (t) { t.userData.inv = true; return t; } return loadTex(u, crop, half, bg); });
+}
 const nitide = [];   // foto che hanno appena ricevuto un livello più fine: ci si arriva in 200 ms, senza scatto
 function pumpUploads(ms, now){
   if (!upq.length && !nitide.length) return;
@@ -818,7 +830,7 @@ function wbuild0(key, msg){
 const gtc = new Map();
 function groupTex(g){
   if (gtc.has(g)) { const c = gtc.get(g); gtc.delete(g); gtc.set(g, c); return c.p; }
-  const c = {p: loadTex('go5/' + g + '.jpg', null, 2048).then(tex => { if (tex) { tex.userData.shared = true; tex.userData.meta = tex.image.width === 2048; } c.tex = tex; return tex; })};
+  const c = {p: fotoT('go5/' + g + '.jpg', null, 2048).then(tex => { if (tex) { tex.userData.shared = true; tex.userData.meta = tex.image.width === 2048; } c.tex = tex; return tex; })};
   gtc.set(g, c);
   while (gtc.size > 5) {
     const [old, oc] = gtc.entries().next().value;
@@ -831,7 +843,7 @@ function groupTex(g){
 // quando tutto il resto è pronto e si è vicini, le foto aperte a metà misura passano a quella intera (una alla volta, dalla più vicina)
 let fullB = false;
 async function fullTex(){
-  if (fullB || queue.length || busy || ready.length || upq.length || warm.length || fades.length || !WK) return;
+  if (fullB || queue.length || busy || ready.length || upq.length || warm.length || fades.length || !WK || INV.on) return;
   const tg = ctl.target; if (cam.position.distanceTo(tg) > 14) return;
   const l = [...L2.values()].filter(e => e.v && e.v.mat.map.userData.meta).sort((a, b) => rdist(sceneRect(a.t, 5), tg.x, tg.z) - rdist(sceneRect(b.t, 5), tg.x, tg.z)); if (!l.length) return;
   fullB = true; const g = l[0].t.g, old = l[0].v.mat.map; old.userData.meta = false;
@@ -860,7 +872,7 @@ function takeOver(p, v){
 async function jobW(job){
   const t = job.e.t;
   if (job.res === 5) {
-    const hd = !!t.hd && HI5.has(t.f), G = 2001, q = t.q, qo = q ? [q[0] * 500, q[1] * 500] : [0, 0], cs = q ? 501 : 1001;
+    const hd = !!t.hd && HI5.has(t.f) && !INV.on, G = 2001, q = t.q, qo = q ? [q[0] * 500, q[1] * 500] : [0, 0], cs = q ? 501 : 1001;
     const c0x = t.sx * 1000 + qo[0], c0y = t.sy * 1000 + qo[1];
     let uvo = hd ? null : {ou: c0x / G, ov: c0y / G, s: 1 / G}, hcrop = null;
     if (hd && q) { const HW = 4096, f = HW / 1001, X0 = Math.floor(qo[0] * f), Y0 = Math.floor(qo[1] * f), Wq = Math.min(HW - X0, Math.ceil(501 * f) + 2), Hq = Math.min(HW - Y0, Math.ceil(501 * f) + 2);
@@ -874,7 +886,7 @@ async function jobW(job){
     return [d, tex];
   }
   const [d, tex] = await Promise.all([wbuild(t.f, {url: job.dir + t.f + '.png', crop: null, r: job.res / 1000, sk: 150, bs: false, CH, LV}),
-    loadTex(job.odir + t.f + '.jpg')]);
+    fotoT(job.odir + t.f + '.jpg')]);
   return [d, tex];
 }
 // linee e celle appoggiate al terreno: un poco più vicine alla camera (3 m + 0,3% della distanza), così non affondano
@@ -933,7 +945,7 @@ let lastLod = 0, lodT = 0, lodD = 1;
 // HD photos on request: the button in Aerea loads the HD photo of the quadrants in view (max 4, below 2,5 km); leaving them frees them
 const HDQ = {sel:new Set(), ask:false, photo:true, d:99};
 function hdqShow(){
-  const show = HDQ.photo && HI5.size > 0 && HDQ.d < 2.5, b = $('hdq'); $('hdfb').hidden = !show; if (!show) return;
+  const show = HDQ.photo && HI5.size > 0 && HDQ.d < 2.5 && !INV.on, b = $('hdq'); $('hdfb').hidden = !show; if (!show) return;
   const n = HDQ.sel.size; b.setAttribute('aria-pressed', n > 0); b.disabled = HDQ.d >= 2.5;
   $('hdqm').textContent = HDQ.d >= 2.5 ? 'Avvicinati sotto i 2,5 km' : n ? 'HD su ' + n + ' riquadr' + (n > 1 ? 'i' : 'o') + ' (2,5 km). Spostandoti torna la foto normale' : '';
 }
@@ -956,7 +968,7 @@ function lod(now){
   const w5 = dz < (L2.size ? 24 : 18) ? want(idx5, 5, F.x, F.z, Math.min(dz, 16) * .55 + 2, 4) : [];
   const L2w = [], seen = new Set(); let nhd = 0;
   w5.forEach(tt => {
-    if ((HDQ.ask || [...HDQ.sel].some(k => k.startsWith(tt.f + '#'))) && d < 2.5 && HI5.has(tt.f) && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
+    if ((HDQ.ask || [...HDQ.sel].some(k => k.startsWith(tt.f + '#'))) && d < 2.5 && HI5.has(tt.f) && !INV.on && rdist(sceneRect(tt, 5), t.x, t.z) < d * .9 + .3 && WK) {
       const qs = [];
       for (let qy = 0; qy < 2; qy++) for (let qx = 0; qx < 2; qx++) { const qt = Object.assign(Object.create(tt), {q: [qx, qy], x0: tt.x0 + qx * 2500, y0: tt.y0 - qy * 2500, w: 501, h: 501}); qt.dd = rdist(sceneRect(qt, 5), t.x, t.z); qs.push(qt); }
       qs.sort((a, b) => a.dd - b.dd).forEach(qt => { const k = tt.f + '#' + qt.q.join(''), inV = qt.dd < d * .8 + .2;
@@ -968,8 +980,36 @@ function lod(now){
   for (const k of HDQ.sel) if (!seen.has(k)) HDQ.sel.delete(k);   // zoomed out or moved away: back to the normal photo
   HDQ.ask = false; HDQ.d = d; hdqShow();
   sync(L2, L2w, 5, H2, 'g5/', 'go5/');
-  holes();
+  holes(); invSync();
 }
+
+// cambia stagione senza ricaricare i riquadri: sostituisce la foto dove è dell'altra stagione, una alla volta e mai durante una dissolvenza
+function invSync(){
+  if (INV.busy || fades.length || !ov) return; const w = !!(INV.on && INV.base), no = t => t && t !== WHITE && !!t.userData.inv !== w;
+  let job = null;
+  if (no(ov.mat.map)) job = async () => { const t = await fotoT('overview.jpg'); if (!t) return; const o = ov.mat.map; ov.mat.map = t; o.dispose(); };
+  if (!job) for (const e of L1.values()) if (e.v && no(e.v.mat.map)) { job = async () => { const o = e.v.mat.map, t = await fotoT('o50/' + e.t.f + '.jpg'); if (!t) return; if (e.dead || !e.v || e.v.mat.map !== o) { t.dispose(); return; } e.v.mat.map = t; o.dispose(); }; break; }
+  if (!job) for (const [g, c] of gtc) if (no(c.tex)) { job = async () => { const o = c.tex, t = await fotoT('go5/' + g + '.jpg', null, 2048); if (!t) return; t.userData.shared = true; t.userData.meta = !t.userData.inv && t.image.width === 2048; let use = false;
+    for (const e of L2.values()) for (const v of [e.v, e.nv]) if (v && v.mat.map === o) { v.mat.map = t; use = true; }
+    if (gtc.get(g) === c && c.tex === o) { c.tex = t; c.p = Promise.resolve(t); o.dispose(); } else if (use) { t.userData.orphan = true; if (![...gtc.values()].some(q => q.tex === o)) o.dispose(); } else t.dispose(); }; break; }
+  // riquadri da 5 m con una foto già uscita da gtc (orfana): prendono quella del blocco della stagione giusta
+  if (!job) for (const e of L2.values()) if (e.v && !e.t.hd && no(e.v.mat.map)) { job = async () => { const o = e.v.mat.map, t = await groupTex(e.t.g); if (!t || t === o || no(t)) return;
+    for (const q of L2.values()) for (const v of [q.v, q.nv]) if (v && v.mat.map === o) v.mat.map = t; if (![...gtc.values()].some(c => c.tex === o)) o.dispose(); }; break; }
+  if (!job) return; INV.busy = true; job().catch(() => {}).finally(() => { INV.busy = false; dirty = Math.max(dirty, 2); lastLod = 0; });
+}
+function invTxt(){
+  const b = $('invInfo'), m = INV.meta; b.hidden = !INV.on; if (!INV.on) return;
+  if (!INV.base) { b.textContent = INV.cerca ? 'Cerco le foto d\'inverno…' : 'Foto d\'inverno non disponibili: serve la connessione a internet la prima volta. Resta la foto estiva.'; return; }
+  const g = d => { const [y, M, D] = d.split('-').map(Number); return D + ' ' + MON[M - 1] + ' ' + y; }, al = m && m.date ? m.date.filter(d => d !== m.giorno) : [];
+  b.innerHTML = `Satellite Sentinel-2 ${m && m.giorno ? 'del <b>' + g(m.giorno) + '</b>' : ''}${al.length ? ' (dove era nuvoloso: ' + al.map(g).join(', ') + ')' : ''}, 10 m per pixel: da vicino è meno nitida della foto estiva, che resta sotto. Foto HD solo con quella estiva.`
+    + (INV.base === INVW ? ' Le foto si scaricano da internet quando servono.' : '') + '<br><small>Contiene dati Copernicus Sentinel modificati (ESA)</small>';
+}
+$('invOn').setAttribute('aria-pressed', INV.on);
+$('invOn').onclick = async () => {
+  INV.on = !INV.on; $('invOn').setAttribute('aria-pressed', INV.on); try { localStorage.setItem('p3d_inverno', INV.on ? '1' : '0'); } catch (e) {}
+  HDQ.sel.clear(); hdqShow(); if (INV.on && !INV.base) { const p = invBase(); invTxt(); await p; } invTxt(); lastLod = 0;
+};
+if (INV.on) invBase().then(invTxt); else invTxt();
 
 // ---- tap readout
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
@@ -3498,7 +3538,7 @@ legend();
     for (const u of ['overview.png', 'overview.jpg', 't50/index.json', 'g5/index.json']) await need(u);
     const meta = await (await fetch('overview.json')).json();
     cx = meta.x0 + meta.w * meta.res / 2; cy = meta.y0 - meta.h * meta.res / 2;
-    const [z, otex, i50, i5] = await Promise.all([loadPNG('overview.png'), loadTex('overview.jpg'), fetch('t50/index.json').then(r => r.json()), fetch('g5/index.json').then(r => r.json())]);
+    const [z, otex, i50, i5] = await Promise.all([loadPNG('overview.png'), (INV.on ? Promise.race([invBase(), new Promise(r => setTimeout(r, 3000))]) : Promise.resolve()).then(() => fotoT('overview.jpg')), fetch('t50/index.json').then(r => r.json()), fetch('g5/index.json').then(r => r.json())]);
     idx50 = i50.tiles; idx5 = i5.tiles;
     try { const nd = await fetch('names.json').then(r => r.json()); NAMES = nd.map(n => { const g = {peak:'peak', pass:'peak', place:'place', town:'place', hut:'hut', water:'water', glacier:'water', ref:'ref'}[n[0]]; return [n[0], n[1], 0, n[4], n[5], n[6], g, (n[2] - cx) / 1000, -(n[3] - cy) / 1000]; }); } catch (e) {}
     try { trailIdx = new Set(await fetch('trails/index.json').then(r => r.json())); } catch (e) {}

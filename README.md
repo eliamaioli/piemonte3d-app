@@ -16,6 +16,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 |---|---|---|---|
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
 | Energia solare | nella pagina (worker `soleCalc`); `meteo-server/sole.py` per le nuvole; `territorio/sole_rilievo.py` per le montagne oltre confine | quote della mappa nel telefono; `territorio/sole/rilievo.json`, `rilievo.png`; ramo `meteo`: `sole/indice.json` e `sole/AAAA-MM-GG.png` (oggi e previsione); ramo `storico`: `sole/AAAA-MM-GG.png` (giorni finiti) | energia del sole nel giorno scelto con le nuvole di quel giorno, dal blu al rosso, fino a 5 m |
+| Foto d'inverno | `territorio/inverno.py` (una volta) | `inv/` nei dati della mappa, se c'è; altrimenti ramo `inverno`: `inverno.json`, `overview.jpg`, `o50/`, `go5/` | foto Sentinel-2 invernale al posto di quella estiva |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
 | Topografia valanghifera | `territorio/valanghe_potenziali.py` | `territorio/valanghe/potenziali/potenziali.json`, `p100.png`, `p25/` (e la griglia di `valanghe.json`) | stima del terreno da cui possono partire valanghe (viola) e di fin dove arrivano (righe blu), livello al tocco |
@@ -490,6 +491,25 @@ Funziona senza rete.
 - **Copia i dati**: copia tutto come testo, da incollare in un messaggio. Si chiude con ✕, «Chiudi» o il tasto indietro.
 
 Tasto 112, SMS di posizione e "trovami" richiedono Java: restano a Eli (Issue #62).
+
+## Foto d'inverno (Aerea > Foto d'inverno, 26 dic 2026)
+
+Non esiste un'ortofoto invernale della Regione: la foto viene dal satellite **Sentinel-2** (Copernicus, 10 m per pixel, libera
+con attribuzione «contiene dati Copernicus Sentinel modificati»). `territorio/inverno.py` legge le bande 4-3-2 della scena L2A
+(non il TCI, che satura a riflettanza 0,2 e appiattisce la neve) dal catalogo pubblico di Microsoft Planetary Computer
+(token anonimo, nessun account) e le ritaglia sugli **stessi riquadri delle foto estive**: `overview.jpg` (stessa misura),
+`o50/<f>.jpg` (2048 px, ~10 m) e `go5/<g>.jpg` (1024 px, ~10 m). Le tessere Sentinel-2 del fuso 32 sono già in UTM 32N: nessuna
+riproiezione. Giorno principale 31 marzo 2025 (quasi senza nuvole su tutto il Piemonte); nuvole e buchi presi dal 19, 4 e 6
+marzo 2025 (maschera SCL); dove non c'è nulla di buono resta la foto estiva. `inverno.json` = `{giorno, date, fonte}`.
+Circa 25 minuti: `python3 territorio/inverno.py <cartella Piemonte3D> <uscita> [--date 2025-03-31,...]`.
+
+Nella pagina cambia **solo il file della foto**: l'UV dei riquadri non dipende dalla misura in pixel, quindi la foto
+d'inverno si appoggia agli stessi riquadri, nessun sampler in più nello shader (sono già 16) e nessun lavoro a ogni immagine.
+`fotoT()` carica la foto della stagione accesa (se quella d'inverno non arriva, resta l'estiva) e la segna con
+`userData.inv`; `invSync()`, chiamata dal `lod`, sostituisce una alla volta le foto dell'altra stagione già sullo schermo
+(panoramica, riquadri da 50 m, blocchi da 5 m), così il cambio non ricarica le quote. Con la foto d'inverno il tasto Foto HD
+non c'è. Si cerca prima `inv/` nella cartella dei dati della mappa e poi il ramo `inverno` del repository su GitHub; scelta
+salvata in `p3d_inverno`.
 
 ## Vista ripresa, I miei punti e GPX importati (26 dic 2026)
 
