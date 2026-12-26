@@ -103,6 +103,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #gps{display:none}
 .app #gps,.app #cmp{display:grid;place-items:center;position:fixed;right:16px;z-index:4;width:58px;height:58px;border-radius:50%;background:#fff;color:#1b2024;border:0;box-shadow:0 2px 6px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.2);padding:0}
 .app #gps,.app #cmp{left:14px;right:auto;width:52px;height:52px}.app #cmp{top:calc(74px + env(safe-area-inset-top))}.app #gps{top:calc(138px + env(safe-area-inset-top))}.app #gps svg{width:30px;height:30px}.app #gps[aria-pressed=true]{color:#1a73e8}
+#sosb{display:none}.app #sosb{display:grid;place-items:center;position:fixed;left:14px;top:calc(202px + env(safe-area-inset-top));z-index:4;width:52px;height:52px;border-radius:50%;background:#c62828;color:#fff;border:0;font:700 16px Barlow,system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 2px 6px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.2);padding:0}
+#sos{position:fixed;inset:0;z-index:20;background:var(--bg);color:var(--ink);overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));font-size:16px;line-height:1.35}
+#sos h2{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;font:700 20px Barlow,system-ui,sans-serif;color:#c62828}#sos h2 button{width:44px;height:44px;font-size:22px;padding:0}
+#sos .st{border-radius:8px;padding:8px 10px;margin:0 0 10px;font-weight:600}#sos .st.ok{background:#1b7f3b22;color:light-dark(#145c2c,#7fd69a)}#sos .st.ma{background:#e6a10033;color:light-dark(#7a5200,#ffd27a)}#sos .st.no{background:#c6282833;color:light-dark(#9b1c1c,#ff9c9c)}
+#sos .co{font:700 30px "Barlow Condensed",sans-serif;letter-spacing:.3px;margin:2px 0}#sos .co.utm{font-size:22px}#sos .co span{white-space:nowrap}#sos .vo{color:var(--mut);font-size:14px;margin:0 0 6px}
+#sos .bl{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}#sos .bl b{font-weight:700}#sos .rf{margin:5px 0}#sos .rf a{font-weight:700;font-size:18px;white-space:nowrap}#sos small{color:var(--mut)}
+#sos .bt{display:flex;gap:8px;margin-top:12px}#sos .bt button{flex:1;min-height:46px;font-size:16px}
 #cmp{display:none}#cmp svg{width:34px;height:34px;transition:transform .05s linear}
 .app .panel{display:block;position:fixed;top:0;bottom:0;left:auto;right:0;width:min(330px,86vw);max-height:none;border-radius:14px 0 0 14px;padding-top:calc(14px + env(safe-area-inset-top));transform:translateX(100%);transition:transform .25s ease;z-index:6}
 .app .panel.open{transform:translateX(0)}.app .panel.drag{transition:none}
@@ -255,6 +262,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 <div id="edge"></div><div id="ptab" role="button" aria-label="Apri il pannello"></div>
 <button id="gps" aria-pressed="false" aria-label="La mia posizione"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="15" cy="15" r="8.5"/><path d="M15 2.5v4M15 23.5v4M2.5 15h4M23.5 15h4"/></svg></button>
 <div id="me"></div>
+<button id="sosb" aria-label="SOS: la mia posizione da dettare ai soccorsi">SOS</button>
+<div id="sos" hidden role="dialog" aria-label="SOS, la mia posizione"></div>
 <div id="upd" hidden>Nuova versione della mappa scaricata <button id="updGo">Ricarica</button></div>
 <div id="snowbar" hidden><div class="sbr"><div class="sbp" role="tablist" aria-label="Schede neve"><button data-j="nsOn"><i style="background:conic-gradient(#2f7df6 0 25%,#0f9c8c 0 45%,#b8641a 0 62%,#d0558f 0 80%,#c9d3de 0)"></i>Neve</button><s></s><button data-j="snOn"><i style="background:linear-gradient(135deg,#e0f0ff,#4f96f0 55%,#6e33bf)"></i>Copertura</button><button data-j="hfOn"><i style="background:linear-gradient(135deg,#fff2a8,#ff9a2e 55%,#c21f5a)"></i>Fresca</button><s></s><button data-j="tvOn"><i style="background:linear-gradient(135deg,#f4a6c4,#b0175e 60%,#3a7bd5 60%)"></i>Ventata</button><button data-j="rgOn"><i style="background:linear-gradient(135deg,#a9c9ec 0 33%,#e9b46a 0 66%,#0f9c8c 0)"></i>Rigelo</button><button data-j="sdOn"><i style="background:repeating-linear-gradient(0deg,#d7263d 0 3px,#f6f6f6 3px 6px,#7b2cbf 6px 9px,#f6f6f6 9px 12px)"></i>Strati</button></div><button class="sbx" aria-label="Spegni la neve">×</button></div><div class="sbl"><div class="sbg" id="sbLeg"></div><span id="sbT"></span></div></div>
 <div id="valbar" hidden><div class="sbr"><div class="vbp" role="group" aria-label="Valanghe"><button id="voOn" aria-pressed="false"><i style="background:conic-gradient(#ccff66 0 20%,#ffff00 0 40%,#ff9900 0 60%,#ff0000 0 80%,#a00000 0)"></i>Bollettino</button><button id="vaOn" aria-pressed="false"><i style="background:linear-gradient(135deg,#cc1220 0 40%,#ed6b14 0 70%,#f5c72e 0)"></i>Valanghe storiche</button><button id="vpOn" aria-pressed="false"><i style="background:repeating-linear-gradient(135deg,#8c1fcc 0 4px,#1a4de6 4px 6px)"></i>Possibili valanghe</button><button id="vqOn" aria-pressed="false"><i style="background:#c9d3de"></i>Quantificazione del rischio</button></div><button class="sbx" id="vlX" aria-label="Spegni le valanghe">×</button></div><div class="vbl">
@@ -1884,6 +1893,95 @@ if (window.App && App.importaHD && App.trovaHD) {
   window.prog = (p, m) => { if (p < 0) { $('hdmsg').textContent = m; $('hdbtn').disabled = false; } else $('hdmsg').textContent = p >= 100 ? m + ': ricarico la mappa…' : 'Installazione foto HD ' + p + '%'; };
 }
 $('gps').onclick = gpsToggle;
+// ---- scheda SOS (tasto rosso sotto il GPS, Riccardo 26 dic 2026, Issue #62 idea 1): quello che l'operatore del 112 chiede se la
+// posizione automatica del telefono non arriva. Tutto senza rete: GPS, quota dal DTM, nomi della mappa e rifugi con telefono
+// (territorio/rifugi.json, da OpenStreetMap, tenuto nel telefono e aggiornato una volta alla settimana quando c'è rete).
+{
+  const RK = 'p3d_rifugi', S = {w: null, fix: null, err: null, t0: 0, tick: 0};
+  let RIF = null; try { RIF = JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) {}
+  const rifGet = () => { if (RIF && Date.now() - RIF.t < 7 * 864e5) return;
+    getJSON(BOS + 'rifugi.json', 864e5).then(d => { RIF = {t: Date.now(), d}; try { localStorage.setItem(RK, JSON.stringify(RIF)); } catch (e) {} if (!$('sos').hidden) draw(); }).catch(() => {}); };
+  setTimeout(rifGet, 15000);   // a mappa avviata: così è già nel telefono quando serve
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+  const U20 = ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove'];
+  const DEC = ['', '', 'venti', 'trenta', 'quaranta', 'cinquanta', 'sessanta', 'settanta', 'ottanta', 'novanta'];
+  const parola = n => n < 20 ? U20[n] : (u => (u === 1 || u === 8 ? DEC[Math.floor(n / 10)].slice(0, -1) : DEC[Math.floor(n / 10)]) + (u ? (u === 3 ? 'tré' : U20[u]) : ''))(n % 10);
+  const voce = (v, d) => { const [i, f] = Math.abs(v).toFixed(d).split('.'); return parola(+i) + ' virgola ' + [...f].map(c => U20[+c]).join(' '); };   // da leggere al telefono
+  const gms = v => { const a = Math.abs(v), g = Math.floor(a), m = Math.floor((a - g) * 60), s = ((a - g) * 60 - m) * 60; return `${g}° ${String(m).padStart(2, '0')}′ ${s.toFixed(1).padStart(4, '0')}″`; };
+  const num = (v, d = 0) => v.toLocaleString('it-IT', {maximumFractionDigits: d, minimumFractionDigits: d});
+  const km = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : num(m / 1000, m < 10000 ? 1 : 0) + ' km';
+  const verso = (X0, Y0, X, Y) => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(((Math.atan2(X - X0, Y - Y0) * 180 / Math.PI + 360) % 360) / 45) % 8];
+  const dz = (q0, q) => q0 == null || q == null ? '' : Math.abs(q - q0) < 30 ? ', alla stessa quota' : `, ${num(Math.abs(Math.round((q - q0) / 10) * 10))} m più ${q > q0 ? 'in alto' : 'in basso'}`;
+  const dove = (X0, Y0, q0, X, Y, q) => `${km(Math.hypot(X - X0, Y - Y0))} verso ${verso(X0, Y0, X, Y)}${dz(q0, q)}`;
+  function vicino(X0, Y0, ok){ let b = null, bd = 1e18; for (const n of NAMES) { if (!ok(n[0], n[5])) continue; const X = n[7] * 1000 + cx, Y = cy - n[8] * 1000, d = (X - X0) ** 2 + (Y - Y0) ** 2; if (d < bd) { bd = d; b = [n[1], X, Y, n[3] || null, n[0]]; } } return b; }
+  function rifugi(X0, Y0){
+    let L = RIF && RIF.d ? RIF.d.r.map(r => [r[1], r[2], r[3], r[4], r[0], r[5]]) : NAMES.filter(n => n[0] === 'hut').map(n => [n[1], n[7] * 1000 + cx, cy - n[8] * 1000, n[3] || null, 'r', '']);
+    L = L.map(r => [Math.hypot(r[1] - X0, r[2] - Y0), r]).sort((a, b) => a[0] - b[0]);
+    const out = L.slice(0, 3).map(x => x[1]); if (!out.some(r => r[5])) { const t = L.find(x => x[1][5]); if (t && t[0] < 25000) out.push(t[1]); }   // almeno uno con il telefono, se entro 25 km
+    return out;
+  }
+  function stato(){
+    const now = Date.now();
+    if (!navigator.geolocation) return ['no', 'Questo telefono non dà la posizione alla mappa. Al 112 descrivi il posto: valle, sentiero, ultimo paese o rifugio passato.'];
+    if (S.err === 1) return ['no', 'Permesso di posizione negato: abilitalo per l\'app nelle impostazioni di Android. Intanto al 112 descrivi il posto.'];
+    if (!S.fix) { const s = Math.round((now - S.t0) / 1000);
+      if (me) return ['ma', `Cerco un segnale GPS nuovo (${s} s)… Intanto uso l'ultima posizione del GPS della mappa, ±${Math.round(me.acc)} m.`];
+      return s > 60 ? ['no', `Posizione GPS non disponibile dopo ${Math.floor(s / 60)} min. Spostati all'aperto, lontano da pareti e alberi; intanto al 112 descrivi il posto.`]
+        : ['ma', `Cerco il segnale GPS (${s} s)… All'aperto e lontano dalle pareti ci vuole meno.`]; }
+    const age = Math.max(0, Math.round((now - S.fix.timestamp) / 1000)), acc = Math.round(S.fix.coords.accuracy);
+    const qt = age < 90 ? `di ${age} s fa` : `di ${Math.round(age / 60)} min fa`;
+    if (age > 120) return ['no', `Attenzione: posizione ${qt} (precisione ±${acc} m). Se ti sei spostato non è più giusta: aspetta un segnale nuovo.`];
+    if (acc > 50) return ['no', `Posizione imprecisa: ±${acc} m (${qt}). Dillo all'operatore; all'aperto migliora in pochi minuti.`];
+    if (acc > 20) return ['ma', `Posizione GPS ${qt}, precisione ±${acc} m.`];
+    return ['ok', `Posizione GPS ${qt}, precisione ±${acc} m.`];
+  }
+  let TXT = '';
+  function draw(){
+    const [cl, st] = stato(), box = $('sos');
+    let X0 = null, Y0 = null, la, lo, galt = null;
+    if (S.fix) { la = S.fix.coords.latitude; lo = S.fix.coords.longitude; [X0, Y0] = toUTM(la, lo); galt = S.fix.coords.altitude; }
+    else if (me && S.err !== 1) { X0 = me.x * 1000 + cx; Y0 = cy - me.z * 1000; [la, lo] = fromUTM(X0, Y0); galt = me.alt; }
+    let h = `<h2>SOS · la mia posizione <button id="sosx" aria-label="Chiudi">✕</button></h2><div class="st ${cl}">${esc(st)}</div>`;
+    TXT = 'Posizione: ' + st + '\n';
+    if (X0 != null) {
+      const hh = hFinest((X0 - cx) / 1000, -(Y0 - cy) / 1000), q0 = hh ? Math.round(hh[0]) : null;
+      const N = la.toFixed(5), E = lo.toFixed(5), ux = Math.round(X0), uy = Math.round(Y0), sp = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      h += `<div class="co"><span>${N.replace('.', ',')} N</span> &nbsp; <span>${E.replace('.', ',')} E</span></div><div class="vo">«${voce(la, 5)} nord, ${voce(lo, 5)} est» · ${gms(la)} N ${gms(lo)} E</div>`
+        + `<div class="co utm"><span>UTM 32T</span> <span>${sp(ux)} E</span> <span>${sp(uy)} N</span></div>`
+        + `<div>Quota <b>${q0 != null ? num(q0) + ' m' : 'fuori dalla mappa'}</b>${q0 != null ? ' (dal terreno)' : ''}${galt != null ? ` · GPS ${num(Math.round(galt))} m` : ''}</div>`;
+      TXT += `Coordinate: ${N} N, ${E} E (${gms(la)} N ${gms(lo)} E)\nUTM 32T ${ux} E ${uy} N\nQuota: ${q0 != null ? q0 + ' m (DTM)' : '?'}${galt != null ? ', GPS ' + Math.round(galt) + ' m' : ''}\n`;
+      const v = vicino(X0, Y0, t => t === 'peak' || t === 'pass' || t === 'water' || t === 'glacier' || t === 'hut'), p = vicino(X0, Y0, (t, k) => t === 'town' || t === 'place' && k >= 15), lc = vicino(X0, Y0, t => t === 'place');   // paese: solo località importanti (OSM village/town); località: anche alpeggi e borgate
+      const tn = {peak: 'cima', pass: 'colle', water: 'lago', glacier: 'ghiacciaio', hut: 'rifugio'};
+      h += '<div class="bl">';
+      if (v) { h += `<div>Vicino a <b>${esc(v[0])}</b> (${tn[v[4]] || ''}${v[3] ? ' ' + num(v[3]) + ' m' : ''}): ${dove(X0, Y0, q0, v[1], v[2], v[3])}</div>`; TXT += `Vicino a: ${v[0]}, ${km(Math.hypot(v[1] - X0, v[2] - Y0))} verso ${verso(X0, Y0, v[1], v[2])}\n`; }
+      if (lc && p && lc[0] !== p[0] && Math.hypot(lc[1] - X0, lc[2] - Y0) < Math.hypot(p[1] - X0, p[2] - Y0)) { h += `<div>Località: <b>${esc(lc[0])}</b>, ${km(Math.hypot(lc[1] - X0, lc[2] - Y0))} verso ${verso(X0, Y0, lc[1], lc[2])}</div>`; TXT += `Località: ${lc[0]}, ${km(Math.hypot(lc[1] - X0, lc[2] - Y0))} verso ${verso(X0, Y0, lc[1], lc[2])}\n`; }
+      if (p) { h += `<div>Paese più vicino: <b>${esc(p[0])}</b>, ${km(Math.hypot(p[1] - X0, p[2] - Y0))} verso ${verso(X0, Y0, p[1], p[2])}</div>`; TXT += `Paese più vicino: ${p[0]}, ${km(Math.hypot(p[1] - X0, p[2] - Y0))} verso ${verso(X0, Y0, p[1], p[2])}\n`; }
+      h += '</div><div class="bl"><b>Rifugi e bivacchi più vicini</b>';
+      const tipo = r => /rifug|bivac|capann|cabane|hütte|huette|refuge|baita|casera|rif\.|biv\./i.test(r[0]) ? '' : (r[4] === 'b' ? 'Bivacco ' : 'Rifugio ');   // il tipo solo se il nome non lo dice già
+      for (const r of rifugi(X0, Y0)) { h += `<div class="rf">${tipo(r)}<b>${esc(r[0])}</b>${r[3] ? ' ' + num(r[3]) + ' m' : ''}: ${dove(X0, Y0, q0, r[1], r[2], r[3])}${r[5] ? `<br>☎ <a href="tel:${esc(r[5].replace(/[^\d+]/g, ''))}">${esc(r[5])}</a>` : ''}</div>`;
+        TXT += `${tipo(r)}${r[0]}: ${km(Math.hypot(r[1] - X0, r[2] - Y0))} verso ${verso(X0, Y0, r[1], r[2])}${r[5] ? ', tel. ' + r[5] : ''}\n`; }
+      h += `<small>${RIF ? 'Telefoni da OpenStreetMap: possono mancare o essere vecchi; d\'inverno molti rifugi sono chiusi.' : 'Telefoni dei rifugi non ancora scaricati (serve rete una volta): qui solo i nomi della mappa.'}</small></div>`;
+    }
+    h += `<div class="bl"><b>Chiama il 112</b> e leggi questi dati. Funziona anche senza credito e con la rete di un altro operatore; se non c'è campo sali di quota o spostati verso una cresta. Non chiudere la chiamata per primo.</div>`
+      + `<div class="bl"><b>Radio</b> (solo se ne hai una):<div class="rf">PMR446 <b>canale 8, sottotono 16</b>: canale di chiamata della Rete Radio Montana. Libero, ma non ufficiale e non sempre ascoltato: serve qualcuno vicino.</div>`
+      + `<div class="rf"><b>Canale E, 161,300 MHz</b>: soccorso in montagna in Valle d'Aosta, Svizzera e Alta Savoia, con una radio VHF apposita. In Piemonte non risulta attivo.</div></div>`
+      + `<div class="bt"><button id="sosc">Copia i dati</button><button id="sosk">Chiudi</button></div>`;
+    box.innerHTML = h; $('sosx').onclick = $('sosk').onclick = close; $('sosc').onclick = copia;
+  }
+  function copia(){
+    const ok = () => { $('sosc').textContent = 'Copiati'; setTimeout(() => { if ($('sosc')) $('sosc').textContent = 'Copia i dati'; }, 2000); };
+    const old = () => { const t = document.createElement('textarea'); t.value = TXT; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) {} t.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(TXT).then(ok, old); else old();
+  }
+  function open(){
+    $('sos').hidden = false; S.fix = null; S.err = null; S.t0 = Date.now(); rifGet();
+    if (navigator.geolocation) S.w = navigator.geolocation.watchPosition(p => { S.fix = p; S.err = null; draw(); }, e => { S.err = e.code; draw(); }, {enableHighAccuracy: true, maximumAge: 0, timeout: 60000});
+    S.tick = setInterval(draw, 3000); draw();   // l'età della posizione cresce anche senza segnali nuovi
+  }
+  function close(){ $('sos').hidden = true; if (S.w !== null && navigator.geolocation) navigator.geolocation.clearWatch(S.w); S.w = null; clearInterval(S.tick); }
+  $('sosb').onclick = open;
+  const prevBack = window.appBack; window.appBack = () => { if (!$('sos').hidden) { close(); return true; } return prevBack ? prevBack() : false; };
+}
 {
   const pn = document.querySelector('.panel'), W = () => pn.getBoundingClientRect().width;
   let d = null;
