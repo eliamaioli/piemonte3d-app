@@ -1731,8 +1731,9 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
     let ALL = null;
     const getAll = () => ALL || (ALL = fetch('tracce/tracce.json').then(r => r.ok ? r.json() : null).catch(() => null)
       .then(loc => loc || getJSON(BOS + 'tracce/tracce.json', 864e5).catch(() => null)).then(d => {
-        const out = {}; if (d) for (const t of d.t) (out[t[0]] = out[t[0]] || []).push(prep(t.slice(1), t[0])); return out; }));
-    async function load(k){ const S = GX.sp[k]; if (!S.list) S.list = (await getAll())[k] || []; return S.list; }
+        if (!d) { ALL = null; return null; }   // download fallito: non si tiene in memoria, al prossimo tocco si riprova
+        const out = {}; for (const t of d.t) (out[t[0]] = out[t[0]] || []).push(prep(t.slice(1), t[0])); return out; }));
+    async function load(k){ const S = GX.sp[k], all = await getAll(); if (!all) return null; if (!S.list) S.list = all[k] || []; return S.list; }
     function draw1(k){
       const S = GX.sp[k];
       if (S.grp) { scene.remove(S.grp); S.grp.children[0].geometry.dispose(); S.grp = null; }
@@ -1750,7 +1751,9 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
       GX.sp[k] = {on: false, list: null, grp: null, mat, b, nm, c};
       b.onclick = async () => { const S = GX.sp[k]; S.on = !S.on; b.setAttribute('aria-pressed', S.on);
         if (!S.on && sel && sel.gx && sel.gx.sp === k) clearSel(); info();
-        if (S.on) { await load(k); if (!S.list.length) $('gxInfo').textContent = 'Nessuna traccia per ' + nm.toLowerCase() + '.'; else info(); }
+        if (S.on) { const L = await load(k);
+          if (!L) { S.on = false; b.setAttribute('aria-pressed', 'false'); $('gxInfo').textContent = 'Tracce non scaricate: controlla la connessione a internet e riprova.'; }
+          else if (!L.length) $('gxInfo').textContent = 'Nessuna traccia per ' + nm.toLowerCase() + '.'; else info(); }
         draw1(k); };
     }
     $('gxOn').onclick = () => { GX.on = !GX.on; $('gxOn').setAttribute('aria-pressed', GX.on); $('gxbox').hidden = !GX.on;
