@@ -66,6 +66,8 @@ le cartelle `arome/` ed `ecmwf/`:
 
 Ogni ora della previsione è una fascia di righe delle immagini. Si pubblica solo quando c'è una corsa nuova.
 Per rifare il calcolo subito: Actions → meteo → Run workflow.
+Tempo: ogni script ha il suo limite (`run <minuti> script.py`), ma il calcolo in tutto non supera 80 minuti (il lavoro ne ha 100):
+finito il tempo gli script rimasti si saltano con un avviso e si pubblica quello che è pronto; le schede saltate tengono i file dell'ora prima.
 
 ## Copertura nevosa, prima "Neve al suolo" (ramo `meteo`, cartella `neve/`)
 
@@ -486,6 +488,31 @@ Funziona senza rete.
 - **Copia i dati**: copia tutto come testo, da incollare in un messaggio. Si chiude con ✕, «Chiudi» o il tasto indietro.
 
 Tasto 112, SMS di posizione e "trovami" richiedono Java: restano a Eli (Issue #62).
+
+## Vista ripresa, I miei punti e GPX importati (26 dic 2026)
+
+Niente calcolo e niente file nel repository: tutto resta nel telefono (`localStorage` della pagina, come Le mie tracce).
+
+- **Vista ripresa.** Ogni 3 secondi, e quando l'app va in secondo piano, la pagina salva il punto guardato e la posizione della
+  camera (`p3d_vista`). Alla riapertura la mappa riparte da lì invece che dalla vista di tutto il Piemonte.
+- **I miei punti** (Sentieri > I miei punti). Si tocca la mappa e nel riquadro c'è «＋ salva come punto»; nella tendina c'è
+  anche «Salva la mia posizione» (GPS). Il nome di partenza è «Vicino a …» (il nome OSM più vicino) e si cambia con ✎.
+  Sulla mappa sono spilli arancioni con il nome, nascosti dietro le montagne come i nomi; toccando uno spillo il riquadro
+  mostra il suo nome. File nel telefono: `p3d_punti` = `[{id, n: nome, X, Y: UTM 32N in metri, q: quota in metri}, ...]`.
+- **Importa un file GPX** (Sentieri > Le mie tracce). Tracce e percorsi (`trk`, `rte`) diventano tracce di Le mie tracce
+  (profilo, km, salita, discesa; il tempo solo se il GPX ha gli orari), i waypoint (`wpt`) diventano I miei punti. Le quote
+  vengono dal DTM, i punti fuori dalla mappa interrompono la linea, punti più vicini di 5 m saltati, al massimo circa 8.000
+  punti per traccia (la memoria della pagina è di pochi MB).
+
+- **Disegna un percorso** (Sentieri > Le mie tracce). Ogni tocco sulla mappa mette un punto; fra due punti la linea va dritta e
+  prende la quota del DTM ogni 20 m, così km, salita, discesa e profilo sono subito quelli veri. «Togli l'ultimo punto» e «Annulla»;
+  «Fine e salva» lo mette fra le tracce con `dis: 1`.
+- **Linea a puntini.** I percorsi disegnati (previsti) sono sempre a puntini, quelli registrati o importati continui; il tasto
+  «Linea a puntini» mette a puntini tutte le tracce (`p3d_puntini`). Puntini di misura fissa sullo schermo, disegnati dallo shader
+  con la distanza lungo la linea (stessa geometria di `thick()`): niente lavoro a ogni immagine e nessuna texture.
+
+**Limite.** Il tasto usa `<input type="file">`: nel browser funziona, nell'app si apre la scelta del file solo se il
+`WebChromeClient` dell'app gestisce `onShowFileChooser`. Se nell'app il tasto non fa nulla serve quella modifica Java (spetta a Eli).
 
 ## Pulizia delle schede (15 dic 2026)
 - Pagina: un solo blocco per scaricare, decodificare, accendere e aggiornare le schede meteo e neve (prima 9 copie quasi uguali);
