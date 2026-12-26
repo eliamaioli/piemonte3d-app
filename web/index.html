@@ -1736,6 +1736,8 @@ const MET = 'https://raw.githubusercontent.com/eliamaioli/piemonte3d-app/meteo/'
 // shared by every data layer: JSON with a cache key that changes every ttl ms, PNG pixels as stored (no colour management),
 // data textures, grid -> uniform (scene km), cell of a grid, nearest ARPA station (list rows [name, x, y, height, ...])
 const getJSON = (u, ttl = 6e5) => fetch(u + '?' + Math.floor(Date.now() / ttl)).then(r => { if (!r.ok) throw new Error('dati non raggiungibili'); return r.json(); });
+// testo dell'errore per chi usa l'app: senza rete il browser dà solo «Failed to fetch» (Chrome), «NetworkError…» (Firefox) o «Load failed»
+const errTxt = err => err instanceof TypeError || /fetch|network|load failed/i.test(String(err && err.message)) ? 'nessuna connessione a internet' : String((err && err.message) || err);
 async function getPx(u){
   const b = await fetch(u).then(r => { if (!r.ok) throw new Error('dati non raggiungibili'); return r.blob(); });
   const bm = await createImageBitmap(b, {premultiplyAlpha:'none', colorSpaceConversion:'none'}), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height;
@@ -1749,7 +1751,7 @@ const cellAt = (g, X, Y) => { const c = Math.floor((X - g.x0) / g.res), r = Math
 function nearest(list, X, Y, e, kz, max, ok){ let best = null, bd = max; for (const q of list) { if (ok && !ok(q)) continue; const d = Math.hypot(q[1] - X, q[2] - Y) + kz * Math.abs(q[3] - e); if (d < bd) { bd = d; best = q; } } return best; }
 // tap = on/off; the first download writes in the layer's hint, then it is refreshed every few minutes while on
 function layer(L, id, info, load, apply, wait, fail, every = 6e5, pre){
-  const get = quiet => { L.load = load().then(apply).catch(err => { if (!quiet && !L.tex) $(info).textContent = fail + ': ' + (err.message || err) + '.'; }).finally(() => { L.load = null; }); };
+  const get = quiet => { L.load = load().then(apply).catch(err => { if (!quiet && !L.tex) $(info).textContent = fail + ': ' + errTxt(err) + '.'; }).finally(() => { L.load = null; }); };
   L.start = () => { if (!L.load && !L.tex) { $(info).hidden = false; $(info).textContent = wait; get(false); } };
   L.toggle = () => { if (pre) pre(); L.on = !L.on; if (L.on && !L.load) { if (!L.tex) { $(info).hidden = false; $(info).textContent = wait; } get(false); } apply(); };
   if ($(id)) $(id).onclick = () => L.toggle();
@@ -1993,11 +1995,12 @@ function ztCheck(){
 // ---- precipitation now (Adesso): last complete hour, AROME HD x ARPA rain gauges (meteo-server/pioggia.py). The type: the 3D
 // layers of the model at that hour (precip.py), moved up or down by the measured - model temperature at the snow line
 const PN = {meta:null, R:null, load:null, d:null};
+const pnErr = () => { if (!PN.meta && !PN.load && PN.err) $('mvP').innerHTML = '<br>Precipitazioni dell\'ultima ora non disponibili: ' + PN.err + '.'; };   // dopo pnTxt: senza dati non resta «Scarico…»
 function pnGo(){
   if (PN.load || (PN.meta && Date.now() - PN.got < 6e5)) return;
   PN.load = getJSON(MET + 'pioggia/meta.json').then(async m => { if (!PN.meta || PN.meta.made !== m.made) { const {w, h, px} = await getPx(MET + 'pioggia/r.png?' + m.made), R = new Float32Array(w * h);
       for (let i = 0; i < w * h; i++) R[i] = (px[i * 4] / 40) ** 2; PN.R = R; PN.meta = m; PN.d = null; } PN.got = Date.now(); })
-    .catch(() => {}).finally(() => { PN.load = null; if (MV.p) pnTxt(); if (mvNow() && MV.p) ztApply(true); });
+    .catch(err => { PN.err = errTxt(err); }).finally(() => { PN.load = null; if (MV.p) { pnTxt(); pnErr(); } if (mvNow() && MV.p) ztApply(true); });
   if (!TA.meta && !TA.load && !TA.qload) TA.qload = taLoad().catch(() => {}).finally(() => { TA.qload = null; if (mvNow() && MV.p) { PN.d = null; ztApply(true); } });   // the measured temperature moves the snow line
 }
 function prNow(){
@@ -2214,7 +2217,7 @@ function boApply(){
   U.uBos.value = BO.on && BO.tex ? 1 : 0; $('bleg').hidden = !(BO.on && BO.tex); $('bInfo').hidden = !BO.on;
   if (BO.on && !BO.tex && !BO.load) { $('bInfo').textContent = 'Scarico la carta del bosco…';
     BO.load = boLoad().then(() => { $('bInfo').textContent = 'Tipo dalla Carta forestale 2016 della Regione; densità delle chiome dall\'ortofoto 2010 e dalle altezze degli alberi (Meta/WRI), griglia 50 m, 10 m da vicino. Solo nei riquadri del dettaglio 5 m. Tocca la mappa per il nome del bosco.'; boApply(); })
-      .catch(err => { $('bInfo').textContent = 'Carta del bosco non disponibile: ' + (err.message || err) + '.'; }).finally(() => { BO.load = null; }); }
+      .catch(err => { $('bInfo').textContent = 'Carta del bosco non disponibile: ' + errTxt(err) + '.'; }).finally(() => { BO.load = null; }); }
   dirty = 3;
 }
 // ---- Energia solare (Mappe del territorio > Energia solare, Eli 25 dic 2026): energia che ogni punto riceve dal sole nel giorno
@@ -2461,7 +2464,7 @@ function yuApply(){
   FL.yu = YU.on; flApply();   // the blue flat zones would hide the places
   if (YU.on && !YU.d && !YU.load) { $('yuInfo').textContent = 'Scarico i posti per la yurta…';
     YU.load = fetch(BOS + 'yurta.json?' + Math.floor(Date.now() / 36e5)).then(r => { if (!r.ok) throw new Error('dati non raggiungibili'); return r.json(); })
-      .then(d => { YU.d = d; if (YU.on) yuBuild(); }).catch(err => { $('yuInfo').textContent = 'Posti per la yurta non disponibili: ' + (err.message || err) + '.'; }).finally(() => { YU.load = null; }); }
+      .then(d => { YU.d = d; if (YU.on) yuBuild(); }).catch(err => { $('yuInfo').textContent = 'Posti per la yurta non disponibili: ' + errTxt(err) + '.'; }).finally(() => { YU.load = null; }); }
   else if (YU.on && YU.d && !YU.pts) yuBuild();
   else if (!YU.on) yuDispose();
   dirty = 3;
@@ -2567,7 +2570,7 @@ function vaApply(){
     VA.load = vaGet().then(() => { VA.ok = true; }).then(() => { const k = [0, 0, 0, 0], q = [0, 0, 0], C = VA.d.campi.indexOf('fonte'), n = v => v.toLocaleString('it-IT');
       VA.d.valanghe.forEach(r => { const fo = C < 0 ? 0 : r[C] || 0; if (fo) q[fo]++; else k[r[0]]++; });
       $('vaInfo').innerHTML = `${n(k[1] + k[2])} valanghe documentate da Arpa Piemonte (${n(k[1])} sul terreno o da testimonianze, ${n(k[2])} da foto aerea e archivio)${q[1] ? `, ${n(q[1])} dall'Archivio storico della Provincia di Cuneo` : ''}${q[2] ? `, ${n(q[2])} segnalazioni storiche senza perimetro (cerchio sul luogo)` : ''} e ${n(k[3])} viste solo da foto aerea. Il perimetro è il limite massimo noto. Tocca una valanga per la scheda.<br><small>Fonte: Arpa Piemonte - SIVA (CC BY 4.0)</small>`; vaApply(); })
-      .catch(err => { $('vaInfo').textContent = 'Valanghe storiche non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VA.load = null; }); }
+      .catch(err => { $('vaInfo').textContent = 'Valanghe storiche non disponibili: ' + errTxt(err) + '.'; }).finally(() => { VA.load = null; }); }
   dirty = 3;
 }
 $('vaOn').onclick = () => { VA.on = !VA.on; vaApply(); };
@@ -2599,7 +2602,7 @@ function vpApply(){
   if (VP.on && VP.d) vpText();
   else if (VP.on && !VP.load) { $('vpInfo').textContent = 'Scarico le possibili valanghe…';
     VP.load = vpLoad().then(vpApply)
-      .catch(err => { $('vpInfo').textContent = 'Possibili valanghe non disponibili: ' + (err.message || err) + '.'; }).finally(() => { VP.load = null; }); }
+      .catch(err => { $('vpInfo').textContent = 'Possibili valanghe non disponibili: ' + errTxt(err) + '.'; }).finally(() => { VP.load = null; }); }
   dirty = 3;
 }
 $('vpOn').onclick = () => { VP.on = !VP.on; vpApply(); };
@@ -2652,7 +2655,7 @@ function voApply(){
     $('voDays').innerHTML = G.map((g, i) => `<button data-i="${i}">${i ? voGiorno(g) : 'Oggi'}</button>`).join('');
     $('voDays').querySelectorAll('button').forEach(e => { e.onclick = () => { VO.day = +e.dataset.i; voSet(); }; }); voSet(); }
   if (VO.on && !VO.d && !VO.load) { $('voInfo').textContent = 'Scarico il bollettino…';
-    VO.load = voLoad().then(voApply).catch(err => { $('voInfo').textContent = 'Bollettino non disponibile: ' + (err.message || err) + '.'; }).finally(() => { VO.load = null; }); }
+    VO.load = voLoad().then(voApply).catch(err => { $('voInfo').textContent = 'Bollettino non disponibile: ' + errTxt(err) + '.'; }).finally(() => { VO.load = null; }); }
   dirty = 3;
 }
 $('voOn').onclick = () => { VO.on = !VO.on; voApply(); };
@@ -3030,10 +3033,10 @@ function mvFlags(){   // which layers are on, for the variables switched on and 
   for (const L of [TA, WI, NC]) if (L.on) L.start();
   if (MV.t && !TA.tex && !TA.load) TA.start();   // measured temperatures: also the start of the forecast correction
   taApply(); wiApply(); ncApply();
-  $('ztInfo').hidden = !(MV.t || MV.w || MV.c || MV.p) || now; $('mvHint').hidden = !(MV.t || MV.w || MV.c || MV.p); $('mvP').hidden = !(MV.p && now); if (MV.p && now) pnTxt();
+  $('ztInfo').hidden = !(MV.t || MV.w || MV.c || MV.p) || now; $('mvHint').hidden = !(MV.t || MV.w || MV.c || MV.p); $('mvP').hidden = !(MV.p && now); if (MV.p && now) { pnTxt(); pnErr(); }
   $('taOn').setAttribute('aria-pressed', MV.t); $('wiOn').setAttribute('aria-pressed', MV.w); $('clOn').setAttribute('aria-pressed', MV.c); $('prOn').setAttribute('aria-pressed', MV.p);
 }
-function ztGo(){ const run = () => ztLoad().catch(err => { if (ZT.steps.length < 2) $('ztInfo').textContent = 'Previsioni non disponibili: ' + (err.message || err) + '.'; });
+function ztGo(){ const run = () => ztLoad().catch(err => { if (ZT.steps.length < 2) $('ztInfo').textContent = 'Previsioni non disponibili: ' + errTxt(err) + '.'; });
   ZT.load = (ZT.load || Promise.resolve()).then(run).finally(() => { ZT.load = null; }); }
 function mvToggle(k){ MV[k] = !MV[k]; if (MV[k]) ztGo(); ZT.wasNow = undefined; ztApply(); }
 for (const [id, k] of [['taOn', 't'], ['wiOn', 'w'], ['clOn', 'c'], ['prOn', 'p']]) $(id).onclick = () => mvToggle(k);
