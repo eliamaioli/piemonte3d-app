@@ -129,6 +129,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #prof h3{margin:0 34px 2px 0;font-size:16px;line-height:1.25}#prof .st{color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 6px}#prof .st b{color:var(--ink)}
 #prof canvas{width:100%;height:150px;display:block;touch-action:none}#prof .x{position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;background:none;font-size:24px;color:var(--mut)}
 #prof .rd{position:absolute;right:46px;top:12px;font-weight:600}
+#prof .sk{display:block;width:100%;margin-top:6px;min-height:38px;font-weight:600}
+#rsk{position:fixed;top:0;right:0;bottom:0;z-index:7;width:min(420px,94vw);box-sizing:border-box;overflow:auto;background:var(--pan);backdrop-filter:blur(6px);border-left:1px solid var(--line);box-shadow:-4px 0 18px #0003;padding:10px 14px calc(16px + env(safe-area-inset-bottom));font-size:14px;color:var(--ink)}
+#rsk[hidden]{display:none}#rsk .x{position:absolute;right:6px;top:4px;width:38px;height:38px;border:0;background:none;font-size:26px;color:var(--mut)}
+#rsk h3{margin:2px 40px 2px 0;font-size:17px;line-height:1.25}#rsk h4{margin:16px 0 6px;font-size:14.5px;border-top:1px solid var(--line);padding-top:10px}#rsk p{margin:4px 0}#rsk .st{color:var(--mut);margin:2px 0 6px}
+#rsk .rsum{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);margin:4px 0 8px}#rsk .rsum b{color:var(--ink)}
+#rsk .rsint{list-style:none;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:10px}#rsk .rsint li{margin:3px 0;padding-left:18px;position:relative;line-height:1.3}#rsk .rsint i{position:absolute;left:0;top:3px;width:11px;height:11px;border-radius:3px;border:1px solid #0003}
+#rsk canvas{width:100%;height:150px;display:block;touch-action:none;margin-top:6px}#rsk .rsrd{min-height:18px;font-size:12.5px;color:var(--mut)}#rsk .rsrd b{color:var(--ink)}
+#rsk .rsleg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:var(--mut);margin:2px 0}#rsk .rsleg i,#rsk i.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#rsk .rsbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:2px 0 6px}#rsk .rsflex{display:flex;gap:10px;align-items:center;justify-content:space-between}#rsk .rsrose{text-align:center;color:var(--mut);line-height:1.1}
+#rsk .vk{border-collapse:collapse}#rsk .vk td{padding:2px 12px 2px 0;vertical-align:top}#rsk .vk td:first-child{color:var(--mut)}
+#rsk .rsl{padding-left:18px;margin:4px 0}#rsk .rsl li{margin:5px 0}#rsk .rsl small{color:var(--mut)}#rsk .rsdays{display:flex;gap:6px;margin:2px 0 8px}
+#rsk .rsg{border:1px solid var(--line);background:none;color:var(--acc);border-radius:8px;padding:0 6px;font:inherit;font-size:12.5px;min-height:24px;cursor:pointer}
 #metbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--pan);border-top:1px solid var(--line);box-shadow:0 -2px 10px #0002;padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;box-sizing:border-box}
 #metbar[hidden]{display:none!important}#metbar .mid{flex:1;min-width:0}
 #ztHv{display:flex;justify-content:center;align-items:center;gap:8px;font:600 15px Barlow,sans-serif;color:var(--ink);white-space:nowrap;margin:0 0 7px;line-height:20px}
@@ -285,7 +297,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 </div></div>
 <div id="mtag" hidden></div><div id="metbar" hidden><button id="ztPrev" aria-label="Ora precedente">‹</button><div class="mid"><b id="ztHv">–</b><div id="metDays"></div><div id="tlw"><div id="tl" aria-label="Ora della previsione: scorri"><div id="tlIn"><div id="tlR"></div></div></div></div></div><button id="ztNext" aria-label="Ora successiva">›</button></div>
 <div id="gpsinfo"></div>
-<div id="prof"><button class="x" id="pfx" aria-label="Chiudi">×</button><div class="rd" id="pfrd"></div><h3 id="pft"></h3><div class="st" id="pfs"></div><canvas id="pfc"></canvas></div>
+<div id="prof"><button class="x" id="pfx" aria-label="Chiudi">×</button><div class="rd" id="pfrd"></div><h3 id="pft"></h3><div class="st" id="pfs"></div><canvas id="pfc"></canvas><button class="sk" id="pfsk">Scheda del percorso: pendenze, valanghe, neve ›</button></div>
+<div id="rsk" hidden role="dialog" aria-label="Scheda del percorso"><button class="x" id="rskx" aria-label="Chiudi">×</button><div id="rskC"></div></div>
 
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
@@ -1348,7 +1361,7 @@ window.gestOk = true;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('other', new THREE.BufferAttribute(O, 3)); g.setAttribute('side', new THREE.BufferAttribute(S, 1)); g.setIndex(I);
     const grp = new THREE.Group(), m1 = new THREE.Mesh(g, mb), m2 = new THREE.Mesh(g, mf); m1.renderOrder = 5; m2.renderOrder = 6; m1.frustumCulled = m2.frustumCulled = false; grp.add(m1, m2); return grp;
   }
-  function clearSel(){ if (hl) { scene.remove(hl); hl.children[0].geometry.dispose(); hl = null; } if (dot) { scene.remove(dot); dot = null; } sel = null; prof.style.display = 'none'; dirty = 3; }
+  function clearSel(){ if (window.rsHide) rsHide(); if (hl) { scene.remove(hl); hl.children[0].geometry.dispose(); hl = null; } if (dot) { scene.remove(dot); dot = null; } sel = null; prof.style.display = 'none'; dirty = 3; }
   $('pfx').onclick = clearSel;
   const oldBack = window.appBack; window.appBack = () => { if (sel) { clearSel(); return true; } return oldBack ? oldBack() : false; };
   function nearestRoute(x, z, tol){
@@ -1383,7 +1396,7 @@ window.gestOk = true;
       pts.push([D, p[2], p[0], p[1]]);
     }
     const hs = pts.map(p => p[1]), hmax = Math.max(...hs), hmin = Math.min(...hs);
-    sel = {pts, hmax, hmin, D};
+    sel = {pts, hmax, hmin, D, k: 'osm'};
     hl = thick(parts.map(q => q.map(p => [(p[0] - cx) / 1000, (p[2] + 3) / 1000, -(p[1] - cy) / 1000]))); scene.add(hl);
     const title = (r[0] ? 'Sentiero ' + r[0] : '') + (r[0] && r[1] ? ' · ' : '') + (r[1] || '') || 'Tratto di sentiero senza nome';
     const near = (X, Y) => { const x = (X - cx) / 1000, z = -(Y - cy) / 1000; let b = null, bd = .7;
@@ -1395,7 +1408,7 @@ window.gestOk = true;
     $('pft').textContent = title; $('pfrd').textContent = '';
     $('pfs').innerHTML = via + con + `<span>Lunghezza <b>${(D / 1000).toLocaleString('it-IT', {maximumFractionDigits: 1})} km</b></span><span>Da <b>${Math.round(hs[0]).toLocaleString('it-IT')} m</b> a <b>${Math.round(hs[hs.length - 1]).toLocaleString('it-IT')} m</b></span><span>Max <b>${Math.round(hmax).toLocaleString('it-IT')}</b> · min <b>${Math.round(hmin).toLocaleString('it-IT')}</b></span><span>Discesa <b>${Math.round(dn).toLocaleString('it-IT')} m</b> · salita <b>${Math.round(up).toLocaleString('it-IT')} m</b></span><span>${CL[r[2]] || ''}</span>`;
     { const bs = $('pfs').querySelectorAll('span:first-child b'); const names = [pa, pb && pb !== pa ? pb : null].filter(Boolean); if (via) bs.forEach((b, i) => { b.textContent = names[i] || ''; }); }
-    prof.style.display = 'block'; draw(-1); dirty = 3;
+    prof.style.display = 'block'; draw(-1); dirty = 3; rsAuto();
   }
   function draw(mark){
     if (!sel) return;
@@ -1425,6 +1438,224 @@ window.gestOk = true;
   }
   cvp.addEventListener('pointerdown', e => { cvp.setPointerCapture(e.pointerId); scrub(e); });
   cvp.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') scrub(e); });
+
+  // ---- Scheda del percorso (Riccardo 28 dic 2026, #98): pannello a lato con quello che l'app sa lungo il percorso scelto
+  // (sentiero, traccia registrata o importata, percorso disegnato, traccia GPX per sport): pendenze ed esposizioni dal terreno,
+  // bollettino valanghe con i tratti ripidi dove esposizione e quota coincidono con un problema, valanghe storiche attraversate
+  // (SIVA, 10 m), possibili valanghe (25 m), neve stimata di oggi, cime e rifugi vicini. Un campione ogni 20 m, calcolato solo
+  // quando la scheda si apre; usa i file già scaricati dalle schede (stessi indirizzi, quindi la stessa cache).
+  {
+    const rsk = $('rsk'), RS = {re: 0, n: 0, day: -1, S: null, A: null, t: new Map(), err: {}, wait: false};
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+    const nf = (v, d = 0) => v.toLocaleString('it-IT', {maximumFractionDigits: d, minimumFractionDigits: d});
+    const km = m => nf(m / 1000, 1) + ' km', mt = m => m >= 1000 ? km(m) : nf(Math.max(10, Math.round(m / 10) * 10)) + ' m';
+    const SLK = ['#b9c9b0', '#8fbf6a', '#f4d03f', '#f39c12', '#d62728'], SLN = ['sotto 25°', '25-30°', '30-35°', '35-40°', 'oltre 40°'];
+    const GRC = ['#ccc', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#a00000'], NOP = /no_distinct|favourable/;
+    const KIND = {osm: 'Sentiero della mappa', rec: 'Traccia registrata', dis: 'Percorso disegnato', imp: 'Traccia importata', gx: 'Traccia GPX'};
+    const dirOf = az => Math.round(az / 45) % 8;
+    const samples = () => {   // [D, h, X, Y] del profilo -> un campione ogni ~20 m con pendenza ed esposizione del terreno
+      const P = sel.pts, S = [];
+      const q = .005, terr = (x, z) => {   // i quattro punti dallo stesso riquadro del terreno: fra due riquadri di dettaglio diverso la pendenza verrebbe falsa
+        let v = null; for (const Lv of [L2, L1]) { for (const e of Lv.values()) if (e.v && hAt(e.v, x - q, z - q) && hAt(e.v, x + q, z + q) && hAt(e.v, x - q, z + q) && hAt(e.v, x + q, z - q)) { v = e.v; break; } if (v) break; }
+        if (!v && ov && hAt(ov, x - q, z - q) && hAt(ov, x + q, z + q)) v = ov; if (!v) return [null, 0, 0];
+        const g = (a, b) => (hAt(v, a, b) || hAt(v, x, z))[0], sx = (g(x + q, z) - g(x - q, z)) / 10, sz = (g(x, z + q) - g(x, z - q)) / 10;
+        return [Math.atan(Math.hypot(sx, sz)) * 180 / Math.PI, (Math.atan2(-sx, sz) * 180 / Math.PI + 360) % 360, v.r * 1000]; };
+      const add = (d, X, Y, h, w) => { const x = (X - cx) / 1000, z = -(Y - cy) / 1000, [sl, az, res] = terr(x, z); S.push({d, X, Y, h, w, x, z, sl, az, res}); };
+      P.forEach((b, i) => { if (!i) { add(b[0], b[2], b[3], b[1], 0); return; }
+        const a = P[i - 1], L = b[0] - a[0]; if (L <= 0) return;   // salto fra due pezzi della traccia: non si conta
+        const n = Math.max(1, Math.round(L / 20)); for (let k = 1; k <= n; k++) { const f = k / n; add(a[0] + L * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f, a[1] + (b[1] - a[1]) * f, L / n); } });
+      return S;
+    }
+    // riquadri 10 km delle valanghe storiche (10 m) e delle possibili valanghe (25 m) toccati dal percorso
+    const tiles = async (S) => {
+      const d = VA.d, G = d.griglia, need = new Set();
+      for (const s of S) need.add(Math.floor((s.X - G.x0) / G.blocco) + '_' + Math.floor((G.y0 - s.Y) / G.blocco));
+      if (RS.t.size > 12) RS.t.clear();
+      await Promise.all([...need].map(async n => {
+        const o = RS.t.get(n) || {va: null, vp: null}, wa = !o.va && d.v10.blocchi.includes(n), wp = !o.vp && VP.d && VP.d.p25.blocchi.includes(n);
+        const [a, b] = await Promise.all([wa ? getPx(VAU + 'v10/' + n + '.png?v=' + d.v).catch(() => null) : null, wp ? getPx(VPU + 'p25/' + n + '.png?v=' + VP.d.v).catch(() => null) : null]);
+        if (a) { o.va = new Uint16Array(1e6); for (let i = 0; i < 1e6; i++) o.va[i] = a.px[i * 4 + 1] << 8 | a.px[i * 4 + 2]; }
+        if (b) { o.vp = new Uint8Array(16e4); for (let i = 0; i < 16e4; i++) o.vp[i] = b.px[i * 4]; }
+        RS.t.set(n, o); }));
+    }
+    const tileAt = (X, Y) => { const G = VA.d.griglia, gx = Math.floor((X - G.x0) / G.blocco), gy = Math.floor((G.y0 - Y) / G.blocco), o = RS.t.get(gx + '_' + gy);
+      return o ? [o, X - (G.x0 + gx * G.blocco), G.y0 - gy * G.blocco - Y] : null; };
+    const vaId = (X, Y) => { const t = tileAt(X, Y); if (t && t[0].va) return t[0].va[Math.floor(t[2] / 10) * 1000 + Math.floor(t[1] / 10)]; const k = cellAt(VA.d.v100, X, Y); return k < 0 ? 0 : VA.ovId[k]; }
+    const vpRaw = (X, Y) => {   // distacco 0-3 nei bit 1-2, arrivo 0-3 nei bit 4-8 (come nei file p25)
+      const t = tileAt(X, Y); if (t && t[0].vp) return t[0].vp[Math.floor(t[2] / 25) * 400 + Math.floor(t[1] / 25)];
+      const k = VP.ov ? cellAt(VA.d.v100, X, Y) : -1; if (k < 0) return 0; const b = VP.ov[k]; return (b >> 3 & 3) | (b >> 5) << 2; }
+    const calc = (S) => {
+      const A = {up: 0, dn: 0, sl: [0, 0, 0, 0, 0], smax: 0, smaxS: null, asp: new Array(8).fill(0), res: 0, nos: 0, va: new Map(), rel: [0, 0, 0, 0], run: [0, 0, 0, 0],
+        mz: new Map(), gm: new Array(6).fill(0), crit: [], ns: new Array(12).fill(0), hs: [], hn: 0, acc: 0, accMx: 0, ero: 0, wl: [0, 0, 0], bo: [0, 0], near: [], hi: S[0]};
+      const vo = VO.d && VO.mz, g = vo && VO.d.giorni[RS.day], B = vo && VO.d.bollettino[g];
+      let ref = null;
+      S.forEach((s, i) => {
+        const w = s.w;
+        if (ref === null) ref = s.h; else if (s.h - ref >= 5) { A.up += s.h - ref; ref = s.h; } else if (ref - s.h >= 5) { A.dn += ref - s.h; ref = s.h; }
+        if (s.h > A.hi.h) A.hi = s;
+        s.c = -1; if (s.sl != null) { const c = s.sl < 25 ? 0 : s.sl < 30 ? 1 : s.sl < 35 ? 2 : s.sl < 40 ? 3 : 4; s.c = c; A.sl[c] += w; A.res = Math.max(A.res, s.res);
+          if (s.sl > A.smax) { A.smax = s.sl; A.smaxS = s; } if (s.sl >= 30) A.asp[dirOf(s.az)] += w; } else A.nos += w;
+        s.va = 0; s.rel = 0; s.run = 0;
+        if (VA.d) { const id = vaId(s.X, s.Y); s.va = id; if (id) { let e = A.va.get(id); if (!e) A.va.set(id, e = {id, d0: s.d, m: 0, s}); e.m += w; }
+          if (VP.d) { const v = vpRaw(s.X, s.Y); s.rel = v & 3; s.run = v >> 2; A.rel[s.rel] += w; A.run[s.run] += w; } }
+        s.cr = null; s.gr = 0;
+        if (vo) { const k = voAt(s.X, s.Y); if (k) { const z = B && B[k]; let e = A.mz.get(k); if (!e) A.mz.set(k, e = {k, m: 0, h0: 1e9, h1: -1e9, z}); e.m += w; e.h0 = Math.min(e.h0, s.h); e.h1 = Math.max(e.h1, s.h);
+          if (z) { const gr = z.zb == null || s.h < z.zb ? z.g[0] : z.g[1]; s.gr = gr; A.gm[gr] += w;
+            if (s.sl >= 30) { const dr = dirOf(s.az), P = z.p.filter(p => !NOP.test(p[0]) && (p[1] >> dr & 1) && (p[2] <= 0 || s.h >= p[2]) && (p[3] >= 9999 || s.h <= p[3]));
+              if (P.length) { s.cr = P.map(p => p[0]); const L = A.crit[A.crit.length - 1];
+                if (L && s.d - L.d1 <= 60) { L.d1 = s.d; L.m += w; L.h0 = Math.min(L.h0, s.h); L.h1 = Math.max(L.h1, s.h); L.dirs.add(dr); s.cr.forEach(p => L.p.add(p)); L.smax = Math.max(L.smax, s.sl); }
+                else A.crit.push({d0: s.d, d1: s.d, m: w, h0: s.h, h1: s.h, dirs: new Set([dr]), p: new Set(s.cr), smax: s.sl, s, k}); } } } } }
+        const at = L => L.px && L.meta ? cellAt(L.meta.grid, s.X, s.Y) : -1;
+        { const k = at(NS); if (k >= 0) { const c = NS.px[k * 4]; A.ns[c] += w; if (c) A.hs.push(NS.px[k * 4 + 1]); A.hn = Math.max(A.hn, NS.px[k * 4 + 2]); } }
+        { const k = at(TV); if (k >= 0) { const dp = TV.px[k * 4], er = TV.px[k * 4 + 1]; if (dp >= 2) { A.acc += w; A.accMx = Math.max(A.accMx, dp); } else if (er >= 2) A.ero += w; } }
+        { const k = at(SD); if (k >= 0) { const f = SD.px[k * 4 + 2]; if (f & 2) A.wl[0] += w; if (f & 8) A.wl[1] += w; if (f & 16) A.wl[2] += w; } }
+        if (BO.meta) { const v = boAt(s.X, s.Y); if (v !== null) A.bo[v ? 1 : 0] += w; }
+      });
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const s of S) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); }
+      for (const n of NAMES) { if (n[0] !== 'peak' && n[0] !== 'pass' && n[0] !== 'hut') continue; const tol = n[0] === 'hut' ? .3 : .15;
+        if (n[7] < x0 - tol || n[7] > x1 + tol || n[8] < z0 - tol || n[8] > z1 + tol) continue;
+        let bd = tol, bs = null; for (const s of S) { const dd = Math.hypot(s.x - n[7], s.z - n[8]); if (dd < bd) { bd = dd; bs = s; } } if (bs) A.near.push([bs.d, n, bd, bs]); }
+      A.near.sort((a, b) => a[0] - b[0]);
+      return A;
+    }
+    const rose = (asp) => {   // esposizioni dei tratti sopra 30°: 8 spicchi, raggio con la radice dei metri
+      const mx = Math.max(...asp); if (!mx) return '';
+      let p = ''; asp.forEach((m, i) => { if (!m) return; const r = 8 + 30 * Math.sqrt(m / mx), a0 = (i * 45 - 22.5) * Math.PI / 180, a1 = (i * 45 + 22.5) * Math.PI / 180;
+        p += `<path d="M40 40 L${(40 + r * Math.sin(a0)).toFixed(1)} ${(40 - r * Math.cos(a0)).toFixed(1)} A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(40 + r * Math.sin(a1)).toFixed(1)} ${(40 - r * Math.cos(a1)).toFixed(1)}Z" fill="#f39c12" stroke="#fff" stroke-width="1"/>`; });
+      return `<svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="none" stroke="currentColor" stroke-opacity=".25"/>${p}<text x="40" y="9" text-anchor="middle" font-size="8" fill="currentColor">N</text></svg>`;
+    }
+    const where = s => `<button class="rsg" data-i="${RS.S.indexOf(s)}">km ${nf(s.d / 1000, 1)}</button>`;
+    const vaRow = (e) => {
+      const d = VA.d, C = d.campi, r = d.valanghe[e.id - 1]; if (!r) return '';
+      const f = k => r[C.indexOf(k)], ev = f('eventi') || [], fq = f('frequenza') || '', fo = f('fonte') || 0;
+      const ecc = /^annuale/.test(fq) ? 'frequente (ogni anno)' : /^periodica/.test(fq) ? 'periodica (ogni 2-30 anni)' : /^eccezionale/.test(fq) ? '<b>eccezionale</b> (oltre 30 anni)' : /^storica/.test(fq) ? '<b>storica</b> (circa 100 anni)' : '';
+      const nm = f('nome') || (fo === 2 ? 'Valanga segnalata' : f('classe') === 3 ? 'Valanga vista da foto aerea' : 'Valanga senza nome'), ul = ev.length ? ev[ev.length - 1] : null;
+      const q = f('q_max') != null ? `distacco fino a ${nf(f('q_max'))} m, arresto a ${vaNum(f('q_min'))} m` : '';
+      return `<li><b>${esc(nm)}</b> ${where(e.s)}<br><small>${[ecc, ul ? 'ultimo evento ' + vaData(ul[0]) + (ev.length > 1 ? ` (${ev.length} in archivio)` : '') : '', q, 'attraversata per ' + mt(e.m)].filter(Boolean).join(' · ')}</small></li>`;
+    }
+    const render = () => {
+      const S = RS.S, A = RS.A = calc(S), D = sel.D, nm = $('pft').textContent, T = A.up / 300 + A.dn / 500, H = D / 4000, tm = Math.max(T, H) + Math.min(T, H) / 2;
+      const hs = S.map(s => s.h), hmin = Math.min(...hs), hmax = Math.max(...hs), ld = RS.wait ? '<p class="st">Carico i dati delle valanghe e della neve…</p>' : '';
+      const bad = (k, t) => RS.err[k] ? `<p class="st">${t} non disponibile: ${esc(errTxt(RS.err[k]))}.</p>` : '';
+      let h = `<h3>${esc(nm)}</h3><p class="st">${KIND[sel.k] || 'Percorso'} · ${km(D)}</p>`
+        + `<div class="rsum"><span>Salita <b>${nf(A.up)} m</b></span><span>Discesa <b>${nf(A.dn)} m</b></span><span>Quota <b>${nf(hmin)}–${nf(hmax)} m</b></span><span>A piedi <b>~${Math.floor(tm)} h ${String(Math.round(tm % 1 * 60)).padStart(2, '0')}</b></span></div>`;
+      // sintesi in cima: le cose che servono per decidere
+      const steep = A.sl[2] + A.sl[3] + A.sl[4], gmax = A.gm.reduce((a, m, i) => m > 0 ? i : a, 0), crm = A.crit.reduce((a, c) => a + c.m, 0), nva = A.va.size, rel = A.rel[2] + A.rel[3];
+      const li = (c, t) => `<li><i style="background:${c}"></i>${t}</li>`;
+      h += '<ul class="rsint">'
+        + (VO.d ? (gmax ? li(GRC[gmax], `Bollettino ${RS.day ? voGiorno(VO.d.giorni[RS.day]) : 'di oggi'}: fino a <b>${VGRADO[gmax]}</b> lungo il percorso`) : li(GRC[0], 'Bollettino: percorso fuori dalle microzone o non pubblicato')) : '')
+        + (VO.d ? li(crm ? '#d26a00' : '#8fbf6a', crm ? `<b>${A.crit.length} ${A.crit.length === 1 ? 'tratto ripido' : 'tratti ripidi'}</b> (${mt(crm)}) con esposizione e quota di un problema del bollettino` : 'Nessun tratto ripido con esposizione e quota dei problemi del bollettino') : '')
+        + li(steep ? SLK[A.smax >= 40 ? 4 : A.smax >= 35 ? 3 : 2] : SLK[1], steep ? `<b>${mt(steep)}</b> su terreno oltre 30° (max ${Math.round(A.smax)}°)` : `Niente terreno oltre 30° (max ${Math.round(A.smax)}°)`)
+        + (VA.d ? li(nva ? '#cc1220' : '#8fbf6a', nva ? `Attraversa <b>${nva} ${nva === 1 ? 'valanga storica' : 'valanghe storiche'}</b>` : 'Nessuna valanga storica attraversata') : '')
+        + (VP.d ? li(rel ? '#7a1fb8' : '#8fbf6a', rel ? `<b>${mt(rel)}</b> dove possono partire valanghe (stima)` : 'Nessuna zona di distacco probabile o possibile') : '')
+        + '</ul>' + ld;
+      h += `<canvas id="rscv"></canvas><div class="rsrd" id="rsrd">Tocca il profilo per leggere un punto</div><div class="rsleg">`
+        + SLN.map((t, i) => `<span><i style="background:${SLK[i]}"></i>${t}</span>`).join('') + `<span><i style="background:#cc1220"></i>valanga storica</span><span><i style="background:#7a1fb8"></i>distacco</span><span><i style="background:#2b6cb0"></i>arrivo</span><span><i style="background:#d26a00"></i>bollettino</span></div>`;
+      // pendenza
+      h += '<h4>Pendenza del terreno</h4><div class="rsbar">' + A.sl.map((m, i) => m ? `<i style="flex:${m};background:${SLK[i]}"></i>` : '').join('') + '</div><div class="rsflex"><table class="vk">'
+        + A.sl.map((m, i) => `<tr><td><i class="dot" style="background:${SLK[i]}"></i>${SLN[i]}</td><td>${m ? mt(m) : '–'}</td></tr>`).join('') + '</table>'
+        + (steep ? `<div class="rsrose">${rose(A.asp)}<small>esposizione<br>oltre 30°</small></div>` : '') + '</div>'
+        + (A.smaxS ? `<p class="st">Più ripido: ${Math.round(A.smax)}° verso ${VDIR[dirOf(A.smaxS.az)]} a ${nf(A.smaxS.h)} m ${where(A.smaxS)}</p>` : '')
+        + (A.res > 30 || A.nos > D * .05 ? '<p class="st"><small>Pendenze dal terreno meno dettagliato: avvicina la mappa al percorso e riapri la scheda per quelle a 5 m.</small></p>' : '');
+      // bollettino
+      h += '<h4>Bollettino valanghe</h4>';
+      if (VO.d) {
+        h += '<div class="row rsdays">' + VO.d.giorni.map((g, i) => `<button data-d="${i}" aria-pressed="${i === RS.day}">${i ? voGiorno(g) : 'Oggi'}</button>`).join('') + '</div>';
+        if (!A.mz.size) h += '<p class="st">Il percorso non passa nelle microzone del bollettino di Arpa Piemonte.</p>';
+        for (const e of A.mz.values()) { const z = e.z;
+          h += `<p><b>Microzona ${esc(e.k.slice(6))}</b> <small>(${mt(e.m)}, da ${nf(e.h0)} a ${nf(e.h1)} m)</small><br>`;
+          if (!z) { h += 'bollettino non ancora pubblicato per questo giorno</p>'; continue; }
+          h += `pericolo <b style="background:${GRC[z.g[0]]};color:#111;padding:0 4px;border-radius:3px">${VGRADO[z.g[0]]}</b>` + (z.zb != null && z.g[0] !== z.g[1] ? ` sotto ${nf(z.zb)} m, <b style="background:${GRC[z.g[1]]};color:#111;padding:0 4px;border-radius:3px">${VGRADO[z.g[1]]}</b> sopra` : '')
+            + z.p.filter((p, i, P) => P.findIndex(q => q.join() === p.join()) === i).map(p => `<br><small>${VPROB[p[0]] || esc(p[0])}${NOP.test(p[0]) ? '' : ': ' + voAsp(p[1]) + ', ' + voQ(p[2], p[3])}</small>`).join('') + '</p>'; }
+        if (A.crit.length) h += '<p><b>Tratti ripidi (oltre 30°) dove esposizione e quota sono quelle di un problema</b></p><ul class="rsl">' + A.crit.map(c =>
+          `<li>${where(c.s)} per ${mt(c.m)} · ${[...c.dirs].map(i => VDIR[i]).join(', ')} · ${c.h0 === c.h1 ? nf(c.h0) : nf(c.h0) + '–' + nf(c.h1)} m · fino a ${Math.round(c.smax)}°<br><small>${[...c.p].map(p => VPROB[p] || p).join(', ')}</small></li>`).join('') + '</ul>';
+        h += '<p class="st"><small>Fonte: Arpa Piemonte, bollettino valanghe su AINEVA (CC BY 4.0). Il bollettino vale per la microzona: leggilo per intero prima di partire.</small></p>';
+      } else h += bad('vo', 'Bollettino') || (RS.wait ? '' : '<p class="st">Bollettino non disponibile.</p>');
+      // valanghe storiche
+      h += '<h4>Valanghe storiche attraversate</h4>';
+      if (VA.d) { const L = [...A.va.values()].sort((a, b) => a.d0 - b.d0);
+        h += L.length ? '<ul class="rsl">' + L.map(vaRow).join('') + '</ul>' : '<p class="st">Il percorso non attraversa perimetri di valanghe del SIVA.</p>';
+        h += '<p class="st"><small>Il perimetro è il limite massimo noto. Fonte: Arpa Piemonte - SIVA (CC BY 4.0).</small></p>'; }
+      else h += bad('va', 'Valanghe storiche');
+      // possibili valanghe
+      h += '<h4>Possibili valanghe (terreno)</h4>';
+      if (VP.d) h += `<table class="vk"><tr><td>distacco probabile</td><td>${A.rel[3] ? mt(A.rel[3]) : '–'}</td></tr><tr><td>distacco possibile</td><td>${A.rel[2] ? mt(A.rel[2]) : '–'}</td></tr><tr><td>distacco poco probabile</td><td>${A.rel[1] ? mt(A.rel[1]) : '–'}</td></tr>`
+        + `<tr><td>arrivo di valanghe frequenti</td><td>${A.run[3] ? mt(A.run[3]) : '–'}</td></tr><tr><td>arrivo di valanghe rare</td><td>${A.run[2] ? mt(A.run[2]) : '–'}</td></tr><tr><td>arrivo solo eccezionali</td><td>${A.run[1] ? mt(A.run[1]) : '–'}</td></tr></table>`
+        + '<p class="st"><small>Dove il terreno somiglia a quello delle valanghe documentate e fin dove arrivano. Non dice se oggi c\'è pericolo.</small></p>';
+      else h += bad('va', 'Possibili valanghe');
+      // neve
+      h += '<h4>Neve (stima di oggi)</h4>';
+      if (NS.px) { const tot = A.ns.reduce((a, b) => a + b, 0), cl = A.ns.map((m, i) => [m, i]).filter(a => a[0] && a[1]).sort((a, b) => b[0] - a[0]);
+        h += A.hs.length ? `<p>Neve su <b>${Math.round(100 * (tot - A.ns[0]) / Math.max(tot, 1))}%</b> del percorso, spessore ~${Math.min(...A.hs)}–${Math.max(...A.hs)} cm${A.hn >= 1 ? `, fresca 72 h fino a ~${A.hn} cm` : ''} · ${oraDati(NS.meta.t)}</p>`
+          + '<table class="vk">' + cl.map(([m, i]) => `<tr><td><i class="dot" style="background:${NSC[i]}"></i>${NSN[i]}</td><td>${mt(m)}</td></tr>`).join('') + '</table>' : `<p>Niente neve lungo il percorso (${oraDati(NS.meta.t)}).</p>`; }
+      else h += bad('ns', 'Neve');
+      if (TV.px && (A.acc || A.ero)) h += `<p>Neve ventata 72 h: ${A.acc ? `accumuli su <b>${mt(A.acc)}</b> (fino a ~${A.accMx} cm)` : ''}${A.acc && A.ero ? ', ' : ''}${A.ero ? `erosione su ${mt(A.ero)}` : ''}</p>`;
+      if (SD.px && (A.wl[0] || A.wl[1] || A.wl[2])) h += `<p>Possibili strati deboli: ${[[0, '<b style="color:#d7263d">brina sepolta</b>'], [1, '<b style="color:#7b2cbf">cristalli sfaccettati sepolti</b>'], [2, '<b>crosta sepolta</b>']].filter(a => A.wl[a[0]]).map(a => `${a[1]} su ${mt(A.wl[a[0]])}`).join(', ')} <small>(indizi dal modello)</small></p>`;
+      if (NS.px) h += '<p class="st"><small>Stime dai dati, non osservazioni. Dettagli e spiegazioni nella scheda Neve.</small></p>';
+      // vicino al percorso
+      if (A.near.length) h += '<h4>Lungo il percorso</h4><ul class="rsl">' + A.near.map(([d, n, , s]) => `<li>${{peak: '▲', pass: ')(', hut: '⌂'}[n[0]]} <b>${esc(n[1])}</b>${n[3] ? ' (' + nf(n[3]) + ' m)' : ''} ${where(s)}</li>`).join('') + '</ul>';
+      // altri dati già scaricati dalle altre schede
+      const ot = [];
+      if (BO.meta && A.bo[0] + A.bo[1]) ot.push(`Nel bosco per <b>${Math.round(100 * A.bo[1] / (A.bo[0] + A.bo[1]))}%</b> del percorso`);
+      if (TA.meta) { const v = taAt(A.hi.X, A.hi.Y, A.hi.h); if (v != null) ot.push(`Temperatura adesso nel punto più alto (${nf(A.hi.h)} m): <b>~${fmtC(Math.round(v), 0)} °C</b>`); }
+      if (WI.meta) { const w = wiAt(A.hi.X, A.hi.Y); if (w) ot.push(`Vento adesso nel punto più alto: <b>${w.s < 3 ? 'calmo' : Math.round(w.s) + ' km/h da ' + dirTxt(w.dir) + ', raffiche ' + Math.round(w.g)}</b>`); }
+      if (ot.length) h += '<h4>Altri dati</h4><p>' + ot.join('<br>') + '</p>';
+      h += '<p class="st rsfo"><small>Tempo a piedi con la regola DIN 33466 (4 km/h, 300 m/h in salita, 500 m/h in discesa), senza soste. Salita e discesa nel verso del profilo. Queste informazioni aiutano a preparare la gita: non sostituiscono il bollettino completo né la valutazione sul posto.</small></p>';
+      $('rskC').innerHTML = h;
+      $('rskC').querySelectorAll('.rsdays button').forEach(b => { b.onclick = () => { RS.day = +b.dataset.d; render(); }; });
+      $('rskC').querySelectorAll('.rsg').forEach(b => { b.onclick = () => go(RS.S[+b.dataset.i]); });
+      const cv = $('rscv'); cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pick(e); }; cv.onpointermove = e => { if (e.buttons || e.pointerType === 'touch') pick(e); };
+      strip(-1);
+    }
+    const strip = (mark) => {   // profilo colorato con la pendenza del terreno e, sotto, quattro bande: storiche, distacco, arrivo, bollettino
+      const cv = $('rscv'); if (!cv) return; const S = RS.S, dpr = Math.min(devicePixelRatio, 2), W = cv.clientWidth, Hh = cv.clientHeight; cv.width = W * dpr; cv.height = Hh * dpr;
+      const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+      const ink = getComputedStyle(rsk).color, L = 36, R = 4, T = 4, BH = 5, PB = Hh - 4 * (BH + 2) - 16, D = Math.max(S[S.length - 1].d, 1);
+      let lo = Math.floor(Math.min(...S.map(s => s.h)) / 100) * 100, hi = Math.ceil(Math.max(...S.map(s => s.h)) / 100) * 100; if (hi - lo < 200) hi = lo + 200;
+      const X = d => L + d / D * (W - L - R), Y = h => T + (hi - h) / (hi - lo) * (PB - T);
+      for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i], x0 = X(a.d), x1 = Math.max(X(b.d), x0 + .6);
+        g.fillStyle = b.c >= 0 ? SLK[b.c] : '#ccc'; g.beginPath(); g.moveTo(x0, PB); g.lineTo(x0, Y(a.h)); g.lineTo(x1, Y(b.h)); g.lineTo(x1, PB); g.fill();
+        const band = (k, c) => { if (c) { g.fillStyle = c; g.fillRect(x0, PB + 3 + k * (BH + 2), x1 - x0, BH); } };
+        band(0, b.va ? '#cc1220' : ''); band(1, b.rel >= 2 ? '#7a1fb8' : b.rel === 1 ? '#c9a3e6' : ''); band(2, b.run >= 2 ? '#2b6cb0' : b.run === 1 ? '#9cc0e6' : ''); band(3, b.cr ? '#d26a00' : ''); }
+      g.beginPath(); S.forEach((s, i) => i ? g.lineTo(X(s.d), Y(s.h)) : g.moveTo(X(s.d), Y(s.h))); g.lineWidth = 1.5; g.strokeStyle = ink; g.stroke();
+      g.font = '10px system-ui'; g.fillStyle = ink; g.globalAlpha = .75; g.fillText(nf(hi), 2, Y(hi) + 9); g.fillText(nf(lo), 2, PB - 2);
+      for (let k = 0; k < 4; k++) { g.globalAlpha = .12; g.fillRect(L, PB + 3 + k * (BH + 2), W - L - R, BH); }
+      g.globalAlpha = .75; g.fillText('0', L, Hh - 2); const t = km(D); g.fillText(t, W - R - g.measureText(t).width, Hh - 2); g.globalAlpha = 1;
+      if (mark >= 0) { const s = S[mark]; g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.moveTo(X(s.d), T); g.lineTo(X(s.d), PB + 4 * (BH + 2)); g.stroke(); g.fillStyle = '#ffe600'; g.beginPath(); g.arc(X(s.d), Y(s.h), 4, 0, 7); g.fill(); g.stroke(); }
+      RS.X = X;
+    }
+    const spot = (s) => {   // punto rosso sulla mappa, come nel profilo in basso
+      if (!dot) { dot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({color: 0xff2d00, depthTest: false})); dot.renderOrder = 7; scene.add(dot); }
+      dot.position.set(s.x, (s.h + 5) / 1000 * st.ex, s.z); dot.scale.setScalar(cam.position.distanceTo(ctl.target) * .008); dirty = 3;
+    }
+    const pick = (e) => {
+      const S = RS.S, x = e.clientX - $('rscv').getBoundingClientRect().left; let bi = 0, bd = 1e9; S.forEach((s, i) => { const d = Math.abs(RS.X(s.d) - x); if (d < bd) { bd = d; bi = i; } });
+      const s = S[bi]; strip(bi); spot(s);
+      const va = s.va && VA.d && VA.d.valanghe[s.va - 1], vn = va ? va[VA.d.campi.indexOf('nome')] : '';
+      $('rsrd').innerHTML = `km ${nf(s.d / 1000, 1)} · <b>${nf(s.h)} m</b>${s.sl != null ? ` · ${Math.round(s.sl)}° ${VDIR[dirOf(s.az)]}` : ''}${s.gr ? ` · pericolo ${VGRADO[s.gr]}` : ''}${s.va ? ` · <b style="color:#cc1220">valanga storica</b>${vn ? ' ' + esc(vn) : ''}` : ''}${s.rel >= 2 ? ' · distacco ' + VPD[s.rel] : ''}${s.cr ? ` · <b style="color:#d26a00">${s.cr.map(p => VPROB[p] || p).join(', ')}</b>` : ''}`;
+    }
+    const go = (s) => {   // porta la mappa sul punto; sul telefono la scheda si chiude per lasciar vedere la mappa
+      if (innerWidth < 700) hide(false);
+      goTo(s.x, s.h / 1000 * st.ex, s.z, 1.2); setTimeout(() => spot(s), 50);
+    }
+    const hide = (re) => { RS.re = re && !rsk.hidden ? performance.now() : 0; rsk.hidden = true; RS.n++; }
+    const open = async () => {
+      if (!sel || !sel.pts || sel.pts.length < 2) return;
+      const n = ++RS.n; rsk.hidden = false; rsk.scrollTop = 0; RS.S = samples(); RS.err = {};
+      if (RS.day < 0 || (VO.d && RS.day >= VO.d.giorni.length)) RS.day = VO.day || 0;
+      const need = !VA.d || !VP.d || !VO.d || !NS.px || !TV.px || !SD.px; RS.wait = need; render();
+      const va = vaGet().then(() => VP.d || VP.load || vpLoad()).then(() => tiles(RS.S)).catch(e => { RS.err.va = e; });
+      const vo = va.then(() => VO.d || VO.load || voLoad()).catch(e => { RS.err.vo = e; });
+      const sn = Promise.all([[NS, nsLoad, 'ns'], [TV, tvLoad, 'tv'], [SD, sdLoad, 'sd']].map(([L, f, k]) => L.px ? null : (L.load || f()).catch(e => { RS.err[k] = e; })));
+      await Promise.all([va, vo, sn]);
+      if (n !== RS.n || rsk.hidden || !sel) return; RS.wait = false; render();
+    }
+    $('pfsk').onclick = open;
+    $('rskx').onclick = () => hide(false);
+    window.rsHide = () => hide(true);   // da clearSel: se si sceglie subito un altro percorso la scheda si riapre su quello
+    window.rsAuto = () => { if (RS.re && performance.now() - RS.re < 3000) open(); RS.re = 0; };
+    const pb = window.appBack; window.appBack = () => { if (!rsk.hidden) { hide(false); return true; } return pb ? pb() : false; };
+  }
 
   // ---- Le mie tracce: percorsi registrati con il GPS, salvati nel telefono (localStorage)
   {
@@ -1512,11 +1743,11 @@ window.gestOk = true;
       clearSel(); const pts = []; let D = 0;
       ps.forEach((p, i) => { if (i) { const s = Math.hypot(p[0] - ps[i - 1][0], p[1] - ps[i - 1][1]); if (s < 500) D += s; } pts.push([D, p[2], p[0], p[1]]); });
       const hs = pts.map(p => p[1]), s0 = stats(t);
-      sel = {pts, hmax: Math.max(...hs), hmin: Math.min(...hs), D};
+      sel = {pts, hmax: Math.max(...hs), hmin: Math.min(...hs), D, k: t.dis ? 'dis' : t.imp ? 'imp' : 'rec'};
       hl = thick(parts(t)); hl.children.forEach(m => m.renderOrder += 4); scene.add(hl);
       $('pft').textContent = (t.n || 'Traccia del ' + label(t)); $('pfrd').textContent = '';
       $('pfs').innerHTML = `<span>Lunghezza <b>${nf(D / 1000, 1)} km</b></span><span>Salita <b>${nf(s0.up)} m</b></span><span>Discesa <b>${nf(s0.dn)} m</b></span>${s0.sec > 0 ? `<span>Tempo <b>${dur(s0.sec)}</b></span>` : ''}<span>Max <b>${nf(sel.hmax)} m</b></span>`;
-      prof.style.display = 'block'; draw(-1);
+      prof.style.display = 'block'; draw(-1); rsAuto();
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of ps) { const x = (p[0] - cx) / 1000, z = -(p[1] - cy) / 1000; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
       const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, h = hFinest(mx, mz); goTo(mx, (h ? h[0] : hs[0]) / 1000 * st.ex, mz, Math.max(1.2, Math.hypot(x1 - x0, z1 - z0) * 1.6));
       dirty = 3;
@@ -1777,7 +2008,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
     function show(r){
       clearSel(); const t = r.t, flat = []; for (const q of r.parts) for (const p of q) flat.push(p);
       const pts = []; let D = 0; flat.forEach((p, i) => { if (i) { const s = Math.hypot(p[0] - flat[i - 1][0], p[1] - flat[i - 1][1]); if (s < 500) D += s; } pts.push([D, p[2], p[0], p[1]]); });
-      const hs = pts.map(p => p[1]); sel = {pts, hmax: Math.max(...hs), hmin: Math.min(...hs), D, gx: r};
+      const hs = pts.map(p => p[1]); sel = {pts, hmax: Math.max(...hs), hmin: Math.min(...hs), D, gx: r, k: 'gx'};
       const S = GX.sp[r.sp], hm = LM.clone(); hm.uniforms = {uW: {value: 5}, uRes: LM.uniforms.uRes, uC: {value: new THREE.Color(0xffe600)}, uEx: LM.uniforms.uEx};
       hl = thick(r.km, LB, hm); hl.children.forEach(m => m.renderOrder += 4); scene.add(hl);
       const nf = v => Math.round(v).toLocaleString('it-IT'), esc = v => String(v).replace(/[<>&"]/g, '');
@@ -1786,7 +2017,7 @@ float e = abs(vS); gl_FragColor = vec4(mix(uC, vec3(1.), smoothstep(.5, .66, e))
         + `<span>Lunghezza <b>${(D / 1000).toLocaleString('it-IT', {maximumFractionDigits: 1})} km</b></span><span>Salita <b>${nf(t[3])} m</b></span>`
         + `<span>Da <b>${nf(hs[0])} m</b> · max <b>${nf(sel.hmax)} m</b></span>`
         + (t[5] ? `<span style="flex-basis:100%"><a href="${esc(t[5])}" target="_blank" rel="noopener">scheda su ${FONTE[t[1]] || t[1]}</a></span>` : '');
-      prof.style.display = 'block'; draw(-1); dirty = 3;
+      prof.style.display = 'block'; draw(-1); dirty = 3; rsAuto();
     }
     // tocco sulla mappa: la traccia più vicina tra gli sport accesi
     window.gxTap = (x, z, D) => {
