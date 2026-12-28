@@ -16,6 +16,7 @@ Sentieri e Nomi usano solo i dati della mappa già nel telefono.
 |---|---|---|---|
 | Bosco | `terreno/bosco.py` → `territorio/bosco_app.py` | `territorio/bosco.json`, `bosco.png`, `bosco10/` | tipo e densità del bosco, 50 m (10 m da vicino) |
 | Energia solare | nella pagina (worker `soleCalc`); `meteo-server/sole.py` per le nuvole; `territorio/sole_rilievo.py` per le montagne oltre confine | quote della mappa nel telefono; `territorio/sole/rilievo.json`, `rilievo.png`; ramo `meteo`: `sole/indice.json` e `sole/AAAA-MM-GG.png` (oggi e previsione); ramo `storico`: `sole/AAAA-MM-GG.png` (giorni finiti) | energia del sole nel giorno scelto con le nuvole di quel giorno, dal blu al rosso, fino a 5 m |
+| Scheda del percorso | nella pagina (nessun calcolo nuovo) | gli stessi file di Valanghe storiche (`v10/`), Topografia valanghifera (`p25/`), Bollettino valanghe, Neve (`ns`, `tv`, `sd`); quote della mappa nel telefono | pannello a lato per un sentiero, una traccia o un percorso disegnato: pendenze ed esposizioni, bollettino e tratti ripidi coincidenti con i suoi problemi, valanghe storiche attraversate, possibili valanghe, neve, cime e rifugi vicini |
 | Foto d'inverno | `territorio/inverno.py` (una volta) | `inv/` nei dati della mappa, se c'è; altrimenti ramo `inverno`: `inverno.json`, `overview.jpg`, `o50/`, `go5/` | foto Sentinel-2 invernale al posto di quella estiva |
 | Yurta | `territorio/yurta.py` | `territorio/yurta.json` | posti piani 1.850-2.200 m |
 | Valanghe storiche | `territorio/valanghe_storico.py` | `territorio/valanghe/valanghe.json`, `v100.png`, `v10/` | perimetri del SIVA di Arpa in 3 classi, scheda al tocco |
@@ -662,3 +663,20 @@ Provato e scartato: vento AROME HD a 100 m al posto di quello a 10 m sulle crest
 sono il dato del modello che segue meglio gli anemometri (correlazione 0,61 contro 0,35 del vento medio).
 Limiti: la taratura del trasporto viene da un solo episodio; il vento è quello di AROME HD a passi di 3 ore; un nivometro misura un punto, la mappa 100 m.
 Per controllare i prossimi episodi `valanghe.py` salva ogni bollettino in `storico/bollettino/AAAA-MM-GG.json` (problemi "neve ventata", "strati deboli", "neve bagnata").
+
+## Scheda del percorso (Sentieri, 28 dic 2026, #98)
+
+Sotto il profilo di un sentiero, di una traccia (registrata, importata, disegnata) o di una traccia GPX per sport, il tasto
+«Scheda del percorso» apre un pannello a lato. Il percorso viene diviso in campioni ogni ~20 m e per ognuno la pagina legge:
+
+- **pendenza ed esposizione** dalle quote della mappa nel telefono (gradiente su ±5 m, sempre dentro lo stesso riquadro del terreno;
+  se il riquadro caricato è poco dettagliato la scheda lo dice);
+- **valanghe storiche** dai riquadri `v10/` (10 m) toccati dal percorso, altrimenti da `v100.png`; **possibili valanghe** da `p25/`;
+- **bollettino**: microzona e grado alla quota del campione; un campione è un *tratto ripido coincidente* se la pendenza è
+  almeno 30° e la sua esposizione e la sua quota sono quelle di un problema del bollettino (esclusi «nessun problema evidente» e
+  «situazione favorevole»); i campioni a meno di 60 m l'uno dall'altro formano un tratto;
+- **neve** da `ns`, `tv`, `sd` della cartella `neve/` del ramo `meteo` (stesse soglie delle schede: accumulo e erosione ≥ 2 cm);
+- bosco, temperatura e vento solo se quelle schede sono già state aperte (dati già in memoria).
+
+Salita e discesa con una soglia di 5 m, tempo a piedi con la regola DIN 33466. La scheda non scarica file nuovi: usa gli stessi
+indirizzi delle altre schede (quindi la stessa cache) e nessuna texture dello shader.
