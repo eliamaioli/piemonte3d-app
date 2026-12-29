@@ -270,7 +270,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 </div>
 <div id="tip"></div>
 <button id="cmp" aria-label="Bussola: tocca per mettere il nord in alto"><svg viewBox="0 0 34 34"><path d="M17 2 L22 17 L12 17 Z" fill="#e3342f"/><path d="M17 32 L22 17 L12 17 Z" fill="#fff" stroke="#9aa0a6" stroke-width="1.2" stroke-linejoin="round"/></svg></button>
-<div id="sbar"><input id="sq" type="search" placeholder="Cerca cime, paesi, rifugi, laghi…" autocomplete="off" enterkeyhint="search"><div id="sres"></div></div>
+<div id="sbar"><input id="sq" type="search" placeholder="Cerca cime, paesi, rifugi, laghi, coordinate…" autocomplete="off" enterkeyhint="search"><div id="sres"></div></div>
 <div id="edge"></div><div id="ptab" role="button" aria-label="Apri il pannello"></div>
 <button id="gps" aria-pressed="false" aria-label="La mia posizione"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="15" cy="15" r="8.5"/><path d="M15 2.5v4M15 23.5v4M2.5 15h4M23.5 15h4"/></svg></button>
 <div id="me"></div>
@@ -1237,8 +1237,48 @@ $('cmp').onclick = () => { fly = null; orbit(q => { q.theta = 0; }); };
   const KL = {peak: 'Cima', pass: 'Colle', place: 'Località', town: 'Paese', hut: 'Rifugio', water: 'Lago', glacier: 'Ghiacciaio'};
   const IC = {peak: '▲', pass: ')(', place: '•', town: '●', hut: '⌂', water: '≈', glacier: '❄'};
   let IDX = null, pick = null;
+  // coordinate scritte nella barra: gradi decimali (45.07, 7.68 o 45,07 7,68), gradi primi secondi (45°04'12" N 7°41' E), UTM 32 (372345 4998765)
+  const coord = t => {
+    let s = t.toUpperCase().replace(/\bNORD\b/g, 'N').replace(/\bSUD\b/g, 'S').replace(/\bEST\b/g, 'E').replace(/\bOVEST\b/g, 'W');
+    const u = s.match(/^\s*(?:32\s*[A-Z]?\s+)?0?(\d{6})(?:[.,]\d+)?\s*(?:M\s*)?E?[\s,;]+(\d{7})(?:[.,]\d+)?\s*(?:M\s*)?N?\s*$/);
+    if (u) { const [la, lo] = fromUTM(+u[1], +u[2]); return {X: +u[1], Y: +u[2], la, lo, ok: true}; }
+    if (!/\./.test(s) && /\d,\d+\s*[°'"′″NSEWO]*\s*[\s;\/]\s*[NSEWO]?\s*-?\d/.test(s)) s = s.replace(/(\d),(\d)/g, '$1.$2');   // virgola dei decimali
+    const tk = s.replace(/,/g, ' ').match(/-?\d+(?:\.\d+)?|(?<![A-Z])[NSEWO](?![A-Z])/g) || [];
+    if (s.replace(/(?<![A-Z])[NSEWO](?![A-Z])/g, '').match(/[A-Z]{2,}/) && !/[@=:]/.test(s)) return null;   // altre parole: è un nome, non coordinate
+    const C = []; let cur = {v: []}, pre = /^[NSEWO]$/.test(tk[0] || '');
+    for (const k of tk) { if (/^[NSEWO]$/.test(k)) { if (pre) { if (cur.v.length || cur.h) C.push(cur); cur = {v: [], h: k}; } else { cur.h = k; C.push(cur); cur = {v: []}; } } else cur.v.push(+k); }
+    if (cur.v.length) C.push(cur);
+    let A = C; if (A.length === 1 && !A[0].h && [2, 4, 6].includes(A[0].v.length)) { const v = A[0].v, n = v.length / 2; A = [{v: v.slice(0, n)}, {v: v.slice(n)}]; }
+    if (A.length !== 2 || A.some(c => !c.v.length || c.v.length > 3 || c.v.slice(1).some(x => x < 0 || x >= 60))) {   // link di Google Maps e simili: i primi due numeri con il punto
+      const g = s.match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/); if (!g) return null; A = [{v: [+g[1]]}, {v: [+g[2]]}]; }
+    const dg = c => { const [d, m = 0, x = 0] = c.v, a = Math.abs(d) + m / 60 + x / 3600; return (d < 0 || c.h === 'S' || c.h === 'W' || c.h === 'O' ? -a : a); };
+    let la = dg(A[0]), lo = dg(A[1]); const h0 = A[0].h, h1 = A[1].h;
+    if ((h0 && /[EWO]/.test(h0)) || (h1 && /[NS]/.test(h1)) || (!h0 && !h1 && la > 4 && la < 11 && lo > 43 && lo < 48)) [la, lo] = [lo, la];   // longitudine scritta per prima
+    if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) return null;
+    if (!h0 && !h1 && !(la > 43 && la < 47.5 && lo > 5 && lo < 11)) return null;   // due numeri qualsiasi senza N/E: solo se cadono vicino al Piemonte
+    const [X, Y] = toUTM(la, lo); return {X, Y, la, lo, ok: Math.abs(lo - 9) < 6};
+  };
+  // puntina rossa sul punto cercato; resta finché non si cancella la ricerca
+  const PIN = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    x.beginPath(); x.moveTo(32, 32); x.bezierCurveTo(26, 22, 18, 17, 18, 10); x.arc(32, 10, 14, Math.PI, 0); x.bezierCurveTo(46, 17, 38, 22, 32, 32); x.closePath();
+    x.fillStyle = '#d7263d'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#fff'; x.stroke(); x.beginPath(); x.arc(32, 10, 5, 0, 7); x.fillStyle = '#fff'; x.fill();
+    const m = new THREE.PointsMaterial({size: 44 * RES.cur, sizeAttenuation: false, map: new THREE.CanvasTexture(c), transparent: true, alphaTest: .3, depthTest: false, depthWrite: false});
+    RES.cb.push(() => { m.size = 44 * RES.cur; }); return {m, o: null}; })();
+  const pinOff = () => { if (!PIN.o) return; scene.remove(PIN.o); PIN.o.geometry.dispose(); PIN.o = null; window.cercaPt = null; dirty = 3; };
+  const pinAt = (x, y, z) => { pinOff(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x, y, z]), 3));
+    PIN.o = new THREE.Points(g, PIN.m); PIN.o.scale.y = st.ex; PIN.o.frustumCulled = false; PIN.o.renderOrder = 12; scene.add(PIN.o); window.cercaPt = {x, z}; dirty = 3; };
+  setInterval(() => { if (PIN.o && PIN.o.scale.y !== st.ex) { PIN.o.scale.y = st.ex; dirty = 3; } }, 500);
   const run = () => {
     const q = norm($('sq').value.trim()), box = $('sres');
+    if (!q) pinOff();
+    const P = q.length >= 3 && /\d/.test(q) ? coord($('sq').value) : null;
+    if (P) { const x = (P.X - cx) / 1000, z = -(P.Y - cy) / 1000, h = P.ok ? hFinest(x, z) : null, b = document.createElement('button');
+      const dms = v => { const t = Math.round(Math.abs(v) * 3600), d = Math.floor(t / 3600), m = Math.floor(t / 60) % 60; return `${d}°${String(m).padStart(2, '0')}'${String(t % 60).padStart(2, '0')}"`; };
+      b.innerHTML = `<span>⌖</span><span>${P.la.toFixed(5)}, ${P.lo.toFixed(5)}<br><small style="margin:0">${dms(P.la)} ${P.la < 0 ? 'S' : 'N'} ${dms(P.lo)} ${P.lo < 0 ? 'O' : 'E'} · UTM 32T ${Math.round(P.X)} E ${Math.round(P.Y)} N</small></span><small>${h ? Math.round(h[0]).toLocaleString('it-IT') + ' m' : 'fuori dalla mappa'}</small>`;
+      if (!h) b.disabled = true;
+      else b.onclick = () => { $('sq').blur(); box.style.display = 'none'; if (pick) { pick[5] = pick._v; pick = null; }
+        const y = h[0] / 1000; pinAt(x, y, z); fly = null; goTo(x, y * st.ex, z, 4); if (window.appBack) appBack(); dirty = 3; dirtyNm = true; };
+      box.innerHTML = ''; box.appendChild(b); box.style.display = 'block'; return; }
     if (q.length < 2 || !NAMES.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
     if (!IDX) IDX = NAMES.map(n => [norm(n[1]), n]);
     const words = q.split(/\s+/), out = [];
@@ -1255,7 +1295,7 @@ $('cmp').onclick = () => { fly = null; orbit(q => { q.theta = 0; }); };
       b.innerHTML = `<span>${IC[n[0]] || '•'}</span><span></span><small>${KL[n[0]] || ''}${ele}</small>`;
       b.children[1].textContent = n[1];
       b.onclick = () => {
-        $('sq').value = n[1]; $('sq').blur(); box.style.display = 'none';
+        $('sq').value = n[1]; $('sq').blur(); box.style.display = 'none'; pinOff();
         if (pick) pick[5] = pick._v; n._v = n[5]; n[5] = 1e6; pick = n;
         fly = null; goTo(n[7], n[4] / 1000 * st.ex, n[8], n[0] === 'town' ? 9 : n[0] === 'place' ? 5 : 4);
         if (window.appBack) appBack(); dirty = 3; dirtyNm = true;
